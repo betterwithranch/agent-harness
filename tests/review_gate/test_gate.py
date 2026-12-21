@@ -31,6 +31,8 @@ class TestPushBlocked:
             "git push",
             "git -C repo push origin HEAD",
             "git --no-pager push",
+            "git -c core.x=1 push",
+            "git push;ls",
             "cd x && git push --force-with-lease",
         ],
     )
@@ -45,6 +47,7 @@ class TestPushBlocked:
             "git commit -m x",
             'git commit -m "push fix"',
             "git log --grep push",
+            "git -c push.default=current status",
             "git pull",
             "gh pr ready 1",
             "ls",
