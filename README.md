@@ -33,7 +33,8 @@ claude plugin install agent-harness@betterwithranch
   were fixed.
 - `max_runs` is advisory. From that run on, Claude is told not to run the skill again,
   but further runs aren't blocked.
-- Only `git push` through the Bash tool is gated.
+- Only `git push` through the Bash tool is gated. A push made another way, such as
+  through `bash -c`, a full path to git, an alias or a script, is not caught.
 
 ### Resetting the count
 
