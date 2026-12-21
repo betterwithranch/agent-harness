@@ -20,6 +20,7 @@
         "hooks": [
           {
             "type": "command",
+            "if": "Bash(git*push*)",
             "command": "python3",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/review_gate/hook.py"

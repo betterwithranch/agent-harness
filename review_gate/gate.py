@@ -6,10 +6,13 @@ Knows nothing of Claude Code: it works on skill names and shell commands.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from push_command import pushes
+QUOTED = re.compile(r""" "(?:\\.|[^"\\])*" | '[^']*' """, re.VERBOSE)
+# `git push`, allowing global options such as `-C dir` or `-c key=value` before `push`.
+PUSH_COMMAND = re.compile(r"\bgit(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+push(?![\w.-])")
 
 
 @dataclass(frozen=True)
@@ -84,7 +87,7 @@ class ReviewGate:
         return RunCapReached(skill, runs, self._config.max_runs)
 
     def push_blocked(self, command: str) -> MissingReviews | None:
-        if not pushes(command):
+        if not PUSH_COMMAND.search(QUOTED.sub('""', command)):
             return None
         missing = tuple(s for s in self._config.required_skills if not self._counts.of(s))
         return MissingReviews(missing, self._config.max_runs) if missing else None

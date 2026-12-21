@@ -25,8 +25,33 @@ class TestPushBlocked:
         review_gate.skill_ran("pr-review")
         assert review_gate.push_blocked("git push") is None
 
-    def test_allows_a_command_that_does_not_push(self, review_gate):
-        assert review_gate.push_blocked("git status") is None
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git push",
+            "git -C repo push origin HEAD",
+            'git -C "my repo" push',
+            "git -c core.x=1 push",
+            "git --no-pager push",
+            "cd x && git push --force-with-lease",
+        ],
+    )
+    def test_blocks_push(self, review_gate, command):
+        assert review_gate.push_blocked(command) == MissingReviews(
+            ("code-review", "pr-review"), max_runs=3
+        )
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git status",
+            'git commit -m "explain the git push gate"',
+            "git log --grep push",
+            "git -c push.default=current status",
+        ],
+    )
+    def test_allows_commands_that_do_not_push(self, review_gate, command):
+        assert review_gate.push_blocked(command) is None
 
     def test_message_names_the_missing_skills_and_the_cap(self):
         message = MissingReviews(("code-review", "pr-review"), max_runs=3).message
