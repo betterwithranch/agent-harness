@@ -1,0 +1,7 @@
+{
+  "name": "betterwithranch",
+  "owner": { "name": "betterwithranch" },
+  "plugins": [
+    { "name": "agent-harness", "source": "./" }
+  ]
+}

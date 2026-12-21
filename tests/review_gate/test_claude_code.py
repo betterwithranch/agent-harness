@@ -1,0 +1,112 @@
+import pytest
+from claude_code import BashCommand, SkillRun, handle, parse_event
+from gate import MissingReviews, RunCapReached
+
+
+class RecordingGate:
+    def __init__(self, cap=None, missing=None):
+        self.cap = cap
+        self.missing = missing
+        self.skills = []
+        self.commands = []
+
+    def skill_ran(self, skill):
+        self.skills.append(skill)
+        return self.cap
+
+    def push_blocked(self, command):
+        self.commands.append(command)
+        return self.missing
+
+
+def bash(command):
+    return {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": {"command": command},
+    }
+
+
+class TestParseEvent:
+    def test_skill_tool_run_names_the_skill_without_its_plugin_prefix(self):
+        payload = {
+            "hook_event_name": "PostToolUse",
+            "tool_name": "Skill",
+            "tool_input": {"skill": "pr-review:pr-review"},
+        }
+
+        assert parse_event(payload) == SkillRun("PostToolUse", "pr-review")
+
+    def test_expanded_slash_command_is_a_skill_run(self):
+        payload = {"hook_event_name": "UserPromptExpansion", "command_name": "code-review"}
+
+        assert parse_event(payload) == SkillRun("UserPromptExpansion", "code-review")
+
+    def test_bash_tool_use_is_a_bash_command(self):
+        assert parse_event(bash("git push")) == BashCommand("git push")
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            {"hook_event_name": "UserPromptSubmit", "prompt": "/code-review"},
+            {"hook_event_name": "UserPromptExpansion"},
+            {"hook_event_name": "PostToolUse", "tool_name": "Skill", "tool_input": {}},
+            {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {}},
+            {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {}},
+        ],
+    )
+    def test_any_other_event_is_ignored(self, payload):
+        assert parse_event(payload) is None
+
+
+class TestHandle:
+    def test_skill_run_calls_the_gate_with_the_skill(self):
+        gate = RecordingGate()
+        payload = {"hook_event_name": "UserPromptExpansion", "command_name": "pr-review"}
+
+        assert handle(payload, gate) is None
+        assert gate.skills == ["pr-review"]
+
+    def test_bash_command_calls_the_gate_with_the_command(self):
+        gate = RecordingGate()
+
+        assert handle(bash("git status"), gate) is None
+        assert gate.commands == ["git status"]
+
+    def test_run_cap_becomes_additional_context_for_the_event(self):
+        gate = RecordingGate(cap=RunCapReached("code-review", runs=3, max_runs=3))
+        payload = {
+            "hook_event_name": "PostToolUse",
+            "tool_name": "Skill",
+            "tool_input": {"skill": "code-review"},
+        }
+
+        assert handle(payload, gate) == {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": (
+                    "`code-review` has run 3 times, the cap of 3 runs. "
+                    "Don't run it again. Fix what it found, or report what remains."
+                ),
+            }
+        }
+
+    def test_missing_reviews_become_a_denial(self):
+        gate = RecordingGate(missing=MissingReviews(("pr-review",), max_runs=3))
+
+        assert handle(bash("git push"), gate) == {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": (
+                    "Before pushing, run /pr-review in this session and fix what it finds. "
+                    "Run each at most 3 times."
+                ),
+            }
+        }
+
+    def test_other_events_do_not_reach_the_gate(self):
+        gate = RecordingGate()
+
+        assert handle({"hook_event_name": "Stop"}, gate) is None
+        assert (gate.skills, gate.commands) == ([], [])
