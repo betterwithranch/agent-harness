@@ -6,11 +6,10 @@ Knows nothing of Claude Code: it works on skill names and shell commands.
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
-PUSH_COMMAND = re.compile(r"\bgit\b(?:\s+-\S+(?:\s+\S+)?)*\s+push(?=$|[\s;&|)])")
+from push_command import pushes
 
 
 @dataclass(frozen=True)
@@ -85,7 +84,7 @@ class ReviewGate:
         return RunCapReached(skill, runs, self._config.max_runs)
 
     def push_blocked(self, command: str) -> MissingReviews | None:
-        if not PUSH_COMMAND.search(command):
+        if not pushes(command):
             return None
         missing = tuple(s for s in self._config.required_skills if not self._counts.of(s))
         return MissingReviews(missing, self._config.max_runs) if missing else None
