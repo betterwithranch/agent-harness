@@ -1,0 +1,5 @@
+{
+  "name": "agent-harness",
+  "description": "Hooks and skills that steer coding agents across projects.",
+  "version": "0.1.0"
+}

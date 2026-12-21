@@ -1,0 +1,4 @@
+{
+  "max_runs": 3,
+  "required_skills": ["code-review", "pr-review"]
+}
