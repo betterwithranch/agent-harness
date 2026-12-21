@@ -27,14 +27,29 @@ class TestPushBlocked:
 
     @pytest.mark.parametrize(
         "command",
-        ["git push", "git -C repo push origin HEAD", "cd x && git push --force-with-lease"],
+        [
+            "git push",
+            "git -C repo push origin HEAD",
+            "git --no-pager push",
+            "cd x && git push --force-with-lease",
+        ],
     )
     def test_blocks_push(self, review_gate, command):
         assert review_gate.push_blocked(command) == MissingReviews(
             ("code-review", "pr-review"), max_runs=3
         )
 
-    @pytest.mark.parametrize("command", ["git commit -m x", "git pull", "gh pr ready 1", "ls"])
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git commit -m x",
+            'git commit -m "push fix"',
+            "git log --grep push",
+            "git pull",
+            "gh pr ready 1",
+            "ls",
+        ],
+    )
     def test_allows_commands_that_do_not_push(self, review_gate, command):
         assert review_gate.push_blocked(command) is None
 

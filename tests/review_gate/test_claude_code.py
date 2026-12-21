@@ -37,10 +37,10 @@ class TestParseEvent:
 
         assert parse_event(payload) == SkillRun("PostToolUse", "pr-review")
 
-    def test_slash_command_prompt_is_a_skill_run(self):
-        payload = {"hook_event_name": "UserPromptSubmit", "prompt": "/code-review 5"}
+    def test_expanded_slash_command_is_a_skill_run(self):
+        payload = {"hook_event_name": "UserPromptExpansion", "command_name": "code-review"}
 
-        assert parse_event(payload) == SkillRun("UserPromptSubmit", "code-review")
+        assert parse_event(payload) == SkillRun("UserPromptExpansion", "code-review")
 
     def test_bash_tool_use_is_a_bash_command(self):
         assert parse_event(bash("git push")) == BashCommand("git push")
@@ -48,7 +48,8 @@ class TestParseEvent:
     @pytest.mark.parametrize(
         "payload",
         [
-            {"hook_event_name": "UserPromptSubmit", "prompt": "fix the bug"},
+            {"hook_event_name": "UserPromptSubmit", "prompt": "/code-review"},
+            {"hook_event_name": "UserPromptExpansion"},
             {"hook_event_name": "PostToolUse", "tool_name": "Skill", "tool_input": {}},
             {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {}},
             {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {}},
@@ -61,7 +62,7 @@ class TestParseEvent:
 class TestHandle:
     def test_skill_run_calls_the_gate_with_the_skill(self):
         gate = RecordingGate()
-        payload = {"hook_event_name": "UserPromptSubmit", "prompt": "/pr-review 12"}
+        payload = {"hook_event_name": "UserPromptExpansion", "command_name": "pr-review"}
 
         assert handle(payload, gate) is None
         assert gate.skills == ["pr-review"]
