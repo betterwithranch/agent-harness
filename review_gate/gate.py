@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-PUSH_COMMAND = re.compile(r"\bgit\b[^;&|]*\bpush\b")
+PUSH_COMMAND = re.compile(r"\bgit\b(?:\s+-\S+(?:\s+\S+)?)*\s+push\b")
 
 
 @dataclass(frozen=True)

@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
-import tempfile
 from pathlib import Path
 
 from claude_code import handle, session_id
 from gate import GateConfig, ReviewGate, RunCounts
 
 CONFIG = Path(__file__).resolve().parent / "config.json"
-MARKER_DIRECTORY = Path(tempfile.gettempdir()) / "review-gate"
+MARKER_DIRECTORY = Path(os.environ["CLAUDE_PLUGIN_DATA"]) / "review-gate"
 
 
 def main() -> None:
