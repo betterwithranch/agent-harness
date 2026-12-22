@@ -7,7 +7,8 @@ import re
 from dataclasses import dataclass
 
 DEFAULT_TIMEOUT_SECONDS = 600
-EXACT_MATCHER = re.compile(r"[A-Za-z0-9_\- ,|]*")
+SEPARATORS = "|,"
+EXACT_MATCHER = re.compile(rf"[A-Za-z0-9_\- {SEPARATORS}]*")
 UNSUPPORTED_FIELDS = ("if", "async", "asyncRewake")
 
 
@@ -46,15 +47,21 @@ def matches(matcher: object, subject: str) -> bool:
     if not isinstance(matcher, str):
         raise TypeError("a matcher must be a string")
     if EXACT_MATCHER.fullmatch(matcher):
-        return subject in {part.strip() for part in re.split(r"[|,]", matcher)}
+        return subject in {part.strip() for part in re.split(f"[{SEPARATORS}]", matcher)}
     return re.search(matcher, subject) is not None
+
+
+def declares_hooks(settings: dict[str, object]) -> bool:
+    """Whether the settings declare any hook that isn't disabled."""
+    declared = _object(settings, "settings")
+    return not declared.get("disableAllHooks") and declared.get("hooks", {}) != {}
 
 
 def parse(
     settings: dict[str, object], event: str, subject: str | None
 ) -> list[CommandHook | Rejected]:
     """The hooks for one event. A None subject means the event takes no matcher."""
-    if _object(settings, "settings").get("disableAllHooks"):
+    if not declares_hooks(settings):
         return []
     hooks: list[CommandHook | Rejected] = []
     groups = _object(settings.get("hooks", {}), "`hooks`").get(event, [])

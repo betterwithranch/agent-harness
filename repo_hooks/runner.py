@@ -33,7 +33,7 @@ def run(hook: CommandHook | Rejected, event: RepoEvent) -> Report:
     except (OSError, ValueError) as error:  # ValueError: a NUL character in the command
         return _unrun(f"{label} failed to start: {error}")
     except subprocess.TimeoutExpired:
-        return _unrun(f"{label} timed out after {timeout:.0f} seconds.")
+        return _unrun(f"{label} timed out after {round(timeout, 1):g} seconds.")
     return interpret(event.name, label, code, stdout.strip(), stderr.strip())
 
 

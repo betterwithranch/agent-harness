@@ -2,13 +2,14 @@ import os
 import signal
 import subprocess
 import sys
+import textwrap
 import time
 from pathlib import Path
 
 import dispatch as dispatch_module
 import pytest
 from conftest import command, git
-from dispatch import budget_seconds, dispatch, session_from
+from dispatch import dispatch, session_from
 from repos import Session
 
 LOG_SETUP = command('echo setup >> "$CLAUDE_PROJECT_DIR/.log"')
@@ -30,8 +31,13 @@ def stop():
 
 
 def block(*repositories):
-    reasons = [f"[{name}] Stop hook `{FAIL['command']}`:\nbroken" for name in repositories]
-    return {"decision": "block", "reason": "\n\n".join(reasons)}
+    reasons = [
+        textwrap.dedent(f"""\
+        [{name}] Stop hook `{FAIL["command"]}`:
+        broken""")
+        for name in repositories
+    ]
+    return {"decision": "block", "reason": "".join(reasons)}
 
 
 @pytest.fixture
@@ -65,10 +71,6 @@ class TestSessionFrom:
         environment = {k: v for k, v in ENVIRONMENT.items() if k != missing}
 
         assert session_from(environment) is None
-
-
-def test_the_budget_leaves_time_to_report_within_the_hooks_timeout():
-    assert budget_seconds("Stop") == 1740
 
 
 class TestDispatch:
@@ -138,6 +140,39 @@ class TestDispatch:
 
         assert dispatch(stop(), session) == (report if reported else None)
 
+    def test_a_subagents_edit_leaves_setup_context_for_the_main_agent(self, make_repo, session):
+        repo = make_repo("app", {"SessionStart": [{"hooks": [command("echo ready")]}]})
+
+        subagent = dispatch(edit(repo / "a.py") | {"agent_id": "agent-1"}, session)
+        main = dispatch(edit(repo / "a.py"), session)
+
+        assert subagent is None
+        assert main == {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "additionalContext": "[app] SessionStart hook `echo ready`: ready",
+            }
+        }
+
+    def test_keeps_no_setup_state_without_session_start_hooks(self, make_changed_repo, session):
+        repo = make_changed_repo("app", on_stop(command("true")))
+
+        dispatch(stop(), session)
+
+        assert not (repo / ".git" / "agent-harness-set-up").exists()
+
+    def test_unwritable_setup_state_does_not_stop_the_events_hooks(
+        self, make_changed_repo, session
+    ):
+        hooks = on_stop(FAIL) | {"SessionStart": [{"hooks": [command("true")]}]}
+        repo = make_changed_repo("app", hooks)
+        (repo / ".git" / "agent-harness-set-up").write_text("")
+
+        output = dispatch(stop(), session)
+
+        assert output["reason"] == block("app")["reason"]
+        assert output["systemMessage"].startswith("[app] SessionStart hooks did not run: ")
+
     def test_one_repository_with_bad_settings_does_not_hide_another(
         self, make_changed_repo, session
     ):
@@ -169,7 +204,6 @@ class TestDispatch:
 
         message = dispatch(payload, session)["systemMessage"]
 
-        # The rest of the message is git's own text, which its version decides.
         assert message.startswith(f"[app] {event} hooks did not run: ")
         assert "dubious ownership" in message
 

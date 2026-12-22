@@ -1,10 +1,7 @@
 from conftest import git
-from hook_settings import CommandHook
 from report import Report
 from repos import Repo
 from set_up import locked
-
-HOOK = CommandHook("key", "true", None, 1)
 
 
 def test_one_repository_being_set_up_does_not_block_another(make_repo):
@@ -14,14 +11,15 @@ def test_one_repository_being_set_up_does_not_block_another(make_repo):
         pass
 
 
-def test_a_worktree_removed_and_made_again_is_set_up_again(make_repo, tmp_path):
+def test_a_worktree_removed_and_made_again_is_set_up_again(make_repo, make_hook, tmp_path):
+    hook = make_hook("true")
     repo, tree = make_repo("app"), tmp_path / "tree"
     git(repo, "worktree", "add", "-q", "--detach", str(tree))
     with locked(Repo(tree), "session-1") as record:
-        record.add(HOOK, Report())
+        record.add(hook, Report())
 
     git(repo, "worktree", "remove", str(tree))
     git(repo, "worktree", "add", "-q", "--detach", str(tree))
 
     with locked(Repo(tree), "session-1") as record:
-        assert not record.done(HOOK)
+        assert not record.done(hook)

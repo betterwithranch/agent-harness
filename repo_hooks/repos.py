@@ -7,7 +7,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_BRANCH_REFS = ("origin/HEAD", "origin/main", "origin/master")
+# Full names, checked exactly, so that a tag or branch of the same short name can't stand in.
+DEFAULT_BRANCH_REFS = tuple(f"refs/remotes/origin/{name}" for name in ("HEAD", "main", "master"))
 SETTINGS_PATH = ".claude/settings.json"
 
 
@@ -16,20 +17,22 @@ class GitError(OSError):
 
 
 def git(directory: Path, *arguments: str) -> str:
-    result = _run_git(directory, arguments)
-    if result.returncode != 0:
-        raise GitError(result.stderr.strip())
-    return result.stdout.strip()
+    return _run_git(directory, arguments).stdout.strip()
 
 
-def _run_git(directory: Path, arguments: tuple[str, ...]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
+def _run_git(
+    directory: Path, arguments: tuple[str, ...], *, expected: tuple[int, ...] = (0,)
+) -> subprocess.CompletedProcess[str]:
+    result = subprocess.run(
         # Without optional locks, `status` can't make another process's git command fail.
         ["git", "--no-optional-locks", "-C", str(directory), *arguments],
         capture_output=True,
         text=True,
         check=False,
     )
+    if result.returncode not in expected:
+        raise GitError(result.stderr.strip())
+    return result
 
 
 def is_checkout(directory: Path) -> bool:
@@ -46,25 +49,21 @@ class Repo:
 
     def default_ref(self) -> str | None:
         for ref in DEFAULT_BRANCH_REFS:
-            result = _run_git(self.path, ("rev-parse", "--verify", "--quiet", ref))
-            if result.returncode == 0:
+            verify = ("show-ref", "--verify", "--quiet", ref)
+            if _run_git(self.path, verify, expected=(0, 1)).returncode == 0:
                 return ref
-            if result.returncode != 1:
-                raise GitError(result.stderr.strip())
         return None
 
-    def settings(self, ref: str) -> dict[str, object]:
-        """The settings as committed at `ref`, not as in the working tree."""
-        if not git(self.path, "ls-tree", ref, "--", SETTINGS_PATH):
-            return {}
-        text = git(self.path, "show", f"{ref}:{SETTINGS_PATH}")
+    def settings(self, ref: str | None) -> dict[str, object]:
+        """The settings as committed at `ref`, or as checked out when there is no ref."""
+        if ref is None:
+            file = self.path / SETTINGS_PATH
+            text = file.read_text() if file.exists() else ""
+        elif git(self.path, "ls-tree", ref, "--", SETTINGS_PATH):
+            text = git(self.path, "show", f"{ref}:{SETTINGS_PATH}")
+        else:
+            text = ""
         return json.loads(text) if text else {}
-
-    def declares_hooks(self) -> bool:
-        """Whether the checked-out settings declare any, for when no default branch says."""
-        file = self.path / SETTINGS_PATH
-        settings = json.loads(file.read_text()) if file.exists() else None
-        return isinstance(settings, dict) and bool(settings.get("hooks"))
 
     def has_changes(self, ref: str) -> bool:
         """Uncommitted changes, or commits that `ref` doesn't have.

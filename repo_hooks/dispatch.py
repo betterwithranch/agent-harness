@@ -15,24 +15,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 
-from hook_settings import parse
+from hook_settings import declares_hooks, parse
 from report import RepoEvent, Report, is_edit
 from repos import Repo, Session
 from runner import run
 from set_up import locked
+from time_budget import budget_seconds
 
 # What malformed settings or JSON, and a failing git or filesystem, raise here.
 EXPECTED_ERRORS = (OSError, ValueError)
-HOOKS_FILE = Path(__file__).resolve().parents[1] / "hooks" / "hooks.json"
-# Left of this script's own timeout, so what has been collected is still reported.
-REPORT_SECONDS = 60
-
-
-def budget_seconds(event: str) -> float:
-    """How long the hooks of one `event` may take together."""
-    groups = json.loads(HOOKS_FILE.read_text())["hooks"][event]
-    timeouts = (hook["timeout"] for group in groups for hook in group["hooks"] if "timeout" in hook)
-    return next(timeouts) - REPORT_SECONDS
 
 
 def session_from(environment: Mapping[str, str]) -> Session | None:
@@ -78,24 +69,35 @@ def set_up_repo(repo: Repo, settings: dict[str, object], event: RepoEvent) -> Re
     """Run the repository's SessionStart hooks that haven't succeeded yet, ahead of `event`."""
     payload = event.payload | {"hook_event_name": "SessionStart", "source": "startup"}
     start = RepoEvent(event.directory, payload, event.deadline)
+    hooks = parse(settings, start.name, subject(payload))
     report = Report()
-    with locked(repo, str(payload["session_id"])) as record:
-        for hook in parse(settings, start.name, subject(payload)):
-            if record.done(hook):
-                continue
-            said = run(hook, start)
-            record.add(hook, said)
-            report.add(said)
-        # Context on a stop keeps the agent going, so it waits for the next edit.
-        report.context = record.take_context() if is_edit(event.name) else []
+    if not hooks:
+        return report
+    # Context goes to the main agent's next edit: on a stop it would keep the agent going,
+    # and at a subagent's edit only the subagent would read it.
+    takes_context = is_edit(event.name) and "agent_id" not in event.payload
+    try:
+        with locked(repo, str(payload["session_id"])) as record:
+            for hook in hooks:
+                if record.done(hook):
+                    continue
+                said = run(hook, start)
+                record.add(hook, said)
+                report.add(said)
+            report.context = record.take_context() if takes_context else []
+    except OSError as error:  # an unwritable git directory must not stop the event's own hooks
+        report.context = []
+        report.messages.append(start.skipped(str(error)))
     return report
 
 
 def run_repo(repo: Repo, event: RepoEvent) -> Report:
-    """A stop concerns only a repository with changes."""
+    """What the repository's hooks say about `event`: nothing at a stop without changes, and
+    only a notice when it has hooks but no default branch to read them from.
+    """
     ref = repo.default_ref()
     if ref is None:
-        if not repo.declares_hooks():
+        if not declares_hooks(repo.settings(ref)):
             return Report()
         why = "no default branch found. Set it with `git remote set-head origin --auto`."
         return Report(messages=[event.skipped(why)])

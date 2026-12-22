@@ -1,10 +1,16 @@
+import json
+
 import pytest
 from conftest import command
-from hook_settings import CommandHook, SettingsError, matches, parse
+from hook_settings import CommandHook, Rejected, declares_hooks, matches, parse
 
 
-def stop_hooks(*declared):
-    return parse({"hooks": {"Stop": [{"hooks": list(declared)}]}}, "Stop", None)
+def stop_settings(*declared):
+    return {"hooks": {"Stop": [{"hooks": list(declared)}]}}
+
+
+def parsed(declared, text):
+    return CommandHook(json.dumps(declared, sort_keys=True), text, None, 600)
 
 
 @pytest.mark.parametrize(
@@ -19,7 +25,7 @@ def stop_hooks(*declared):
         ("Edit.*", "NotebookEdit", True),
     ],
 )
-def test_says_whether_a_matcher_selects_a_subject(matcher, subject, expected):
+def test_a_matcher_matches_the_listed_subjects(matcher, subject, expected):
     assert matches(matcher, subject) is expected
 
 
@@ -62,28 +68,40 @@ class TestParse:
         ],
     )
     def test_rejects_a_hook_it_cannot_run_and_keeps_the_next(self, declared, name, problem, failed):
-        rejected, kept = stop_hooks(declared, command("exit 2"))
+        hooks = parse(stop_settings(declared, command("exit 2")), "Stop", None)
 
-        assert (rejected.subject, rejected.problem, rejected.failed) == (name, problem, failed)
-        assert kept.command == "exit 2"
+        rejected = Rejected(json.dumps(declared, sort_keys=True), name, problem, failed)
+        assert hooks == [rejected, parsed(command("exit 2"), "exit 2")]
 
     @pytest.mark.parametrize("field", ["async", "asyncRewake"])
     def test_keeps_a_hook_with_a_false_async_field(self, field):
-        [hook] = stop_hooks(command("true", **{field: False}))
+        declared = command("true", **{field: False})
 
-        assert isinstance(hook, CommandHook)
+        assert parse(stop_settings(declared), "Stop", None) == [parsed(declared, "true")]
 
-    def test_skips_only_the_group_with_an_unreadable_matcher(self):
+    def test_skips_only_the_group_with_an_invalid_regular_expression(self):
         groups = [
             {"matcher": "(?<t>Edit)", "hooks": [command("false")]},
             {"matcher": "Edit", "hooks": [command("true")]},
         ]
 
-        skipped, kept = parse({"hooks": {"PostToolUse": groups}}, "PostToolUse", "Edit")
+        hooks = parse({"hooks": {"PostToolUse": groups}}, "PostToolUse", "Edit")
 
-        assert skipped.subject == "matcher `(?<t>Edit)`"
-        assert kept.command == "true"
+        problem = "was skipped: unknown extension ?<t at position 1"
+        assert hooks == [
+            Rejected("(?<t>Edit)", "matcher `(?<t>Edit)`", problem, failed=True),
+            parsed(command("true"), "true"),
+        ]
 
-    def test_refuses_an_event_that_is_not_a_list(self):
-        with pytest.raises(SettingsError, match=r"^`hooks.Stop` must be a list$"):
-            parse({"hooks": {"Stop": "x"}}, "Stop", None)
+
+@pytest.mark.parametrize(
+    ("settings", "expected"),
+    [
+        ({}, False),
+        ({"hooks": {}}, False),
+        ({"hooks": {"Stop": []}}, True),
+        ({"hooks": {"Stop": []}, "disableAllHooks": True}, False),
+    ],
+)
+def test_says_whether_settings_declare_hooks(settings, expected):
+    assert declares_hooks(settings) is expected

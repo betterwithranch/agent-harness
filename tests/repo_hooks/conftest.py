@@ -4,6 +4,7 @@ import time
 
 import pytest
 from dispatch import session_from
+from hook_settings import parse
 from report import RepoEvent
 
 
@@ -18,6 +19,16 @@ def git(directory, *arguments):
 
 def command(text, **fields):
     return {"type": "command", "command": text, **fields}
+
+
+@pytest.fixture
+def make_hook():
+    def make(text, **fields):
+        settings = {"hooks": {"Stop": [{"hooks": [command(text, **fields)]}]}}
+        [hook] = parse(settings, "Stop", None)
+        return hook
+
+    return make
 
 
 @pytest.fixture

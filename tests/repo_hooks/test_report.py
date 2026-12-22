@@ -1,9 +1,15 @@
+import textwrap
+
 from report import Report
 
 
-def test_blocks_from_several_hooks_are_one_reason():
+def test_added_reports_join_their_reasons():
     report = Report(reasons=["first"])
 
     report.add(Report(reasons=["second"]))
 
-    assert report.output("Stop") == {"decision": "block", "reason": "first\n\nsecond"}
+    reason = textwrap.dedent("""\
+        first
+
+        second""")
+    assert report.output("Stop") == {"decision": "block", "reason": reason}

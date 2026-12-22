@@ -1,3 +1,4 @@
+import pytest
 from conftest import git
 from repos import Repo
 
@@ -41,16 +42,23 @@ class TestRepo:
         path = make_repo("app")
         (path / ".claude" / "settings.json").write_text('{"disableAllHooks": true}')
 
-        assert Repo(path).settings("origin/main") == {"hooks": {}}
+        assert Repo(path).settings("refs/remotes/origin/main") == {"hooks": {}}
 
     def test_a_commit_not_on_the_default_branch_is_a_change(self, make_repo):
         path = make_repo("app")
         git(path, "commit", "-qm", "more", "--allow-empty")
 
-        assert Repo(path).has_changes("origin/main")
+        assert Repo(path).has_changes("refs/remotes/origin/main")
 
     def test_a_linked_worktree_inside_a_checkout_is_not_a_change_to_it(self, make_repo):
         path = make_repo("app")
         git(path, "worktree", "add", "-q", str(path / "trees" / "one"))
 
-        assert not Repo(path).has_changes("origin/main")
+        assert not Repo(path).has_changes("refs/remotes/origin/main")
+
+    @pytest.mark.parametrize("tag", ["origin/main", "refs/remotes/origin/HEAD"])
+    def test_a_tag_named_like_a_default_branch_does_not_stand_in_for_it(self, make_repo, tag):
+        path = make_repo("app")
+        git(path, "tag", tag)
+
+        assert Repo(path).default_ref() == "refs/remotes/origin/main"
