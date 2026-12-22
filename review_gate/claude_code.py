@@ -2,19 +2,22 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from pathlib import Path
 
-from gate import GateConfig, MissingReviews, ReviewGate, RunCapReached
+from gate import Denial, GateConfig, NotCounted, ReviewGate, RunCapReached
 
 
 @dataclass(frozen=True)
 class SkillRun:
     event_name: str
     skill: str
+    cwd: Path
 
 
 @dataclass(frozen=True)
 class BashCommand:
     command: str
+    cwd: Path
 
 
 def gate_config(manifest: dict[str, dict], environ: Mapping[str, str]) -> GateConfig:
@@ -51,26 +54,27 @@ def parse_event(payload: dict[str, object]) -> SkillRun | BashCommand | None:
     event_name = str(payload["hook_event_name"])
     tool_input = payload.get("tool_input")
     tool_input = tool_input if isinstance(tool_input, dict) else {}
+    cwd = Path(str(payload.get("cwd", ".")))
     if event_name == "UserPromptExpansion":
         command_name = text_at(payload, "command_name")
-        return SkillRun(event_name, skill_name(command_name)) if command_name else None
+        return SkillRun(event_name, skill_name(command_name), cwd) if command_name else None
     tool_name = text_at(payload, "tool_name")
     skill = text_at(tool_input, "skill")
     command = text_at(tool_input, "command")
     if tool_name == "Skill" and skill:
-        return SkillRun(event_name, skill_name(skill))
+        return SkillRun(event_name, skill_name(skill), cwd)
     if tool_name == "Bash" and command:
-        return BashCommand(command)
+        return BashCommand(command, cwd)
     return None
 
 
-def notice_output(event_name: str, result: RunCapReached) -> dict[str, object]:
+def notice_output(event_name: str, result: RunCapReached | NotCounted) -> dict[str, object]:
     return {
         "hookSpecificOutput": {"hookEventName": event_name, "additionalContext": result.message}
     }
 
 
-def denial_output(result: MissingReviews) -> dict[str, object]:
+def denial_output(result: Denial) -> dict[str, object]:
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
@@ -83,9 +87,9 @@ def denial_output(result: MissingReviews) -> dict[str, object]:
 def handle(payload: dict[str, object], gate: ReviewGate) -> dict[str, object] | None:
     event = parse_event(payload)
     if isinstance(event, SkillRun):
-        cap = gate.skill_ran(event.skill)
-        return notice_output(event.event_name, cap) if cap else None
+        notice = gate.skill_started(event.skill, event.cwd)
+        return notice_output(event.event_name, notice) if notice else None
     if isinstance(event, BashCommand):
-        missing = gate.push_blocked(event.command)
-        return denial_output(missing) if missing else None
+        denial = gate.push_blocked(event.command, event.cwd)
+        return denial_output(denial) if denial else None
     return None

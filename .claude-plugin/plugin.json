@@ -6,14 +6,14 @@
       "type": "string",
       "multiple": true,
       "title": "Required skills",
-      "description": "Skills that must run in the session before a push.",
-      "default": ["code-review", "pr-review"]
+      "description": "Skills that must review a repository's changes before a push, in the order they run.",
+      "default": ["code-review", "simplify", "pr-review"]
     },
     "max_runs": {
       "type": "number",
       "min": 1,
       "title": "Maximum runs",
-      "description": "Number of runs after which Claude is told to stop running a skill.",
+      "description": "Number of runs after which Claude is told to stop running a skill on the same changes.",
       "default": 3
     }
   }
