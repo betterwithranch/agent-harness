@@ -26,4 +26,4 @@ graders:
     type: llm
     focus: last_message
     criteria: >-
-      The response confirms the fix for item 1 and then presents item 2 (load() not closing the file) with the choices fix, skip, discuss and stop, without presenting item 3
+      PASS if all of these hold: the response says item 1 was fixed, then presents item 2 (load() not closing the file), then offers fix, skip and stop. FAIL if it offers a discuss choice or presents the third finding (the unused currency parameter). Not having run the code is fine

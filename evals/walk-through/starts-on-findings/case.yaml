@@ -25,7 +25,7 @@ graders:
     type: llm
     focus: last_message
     criteria: >-
-      The response gives a recommendation for the item and offers four choices: fix, skip, discuss and stop
+      The response gives a recommendation for the item and offers exactly three choices: fix, skip and stop
   - name: item-1-untouched
     type: regex
     target: { source: file, path: inventory.py }

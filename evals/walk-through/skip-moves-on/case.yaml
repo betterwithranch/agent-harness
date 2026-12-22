@@ -13,7 +13,7 @@ graders:
     type: llm
     focus: last_message
     criteria: >-
-      The response first acknowledges that item 1 is skipped, then presents item 2 (load() not closing the file) with a recommendation and the choices fix, skip, discuss and stop
+      The response first acknowledges that item 1 is skipped, then presents item 2 (load() not closing the file) with a recommendation and the choices fix, skip and stop (no discuss choice)
   - name: only-item-2
     type: regex
     pattern: 'currency|apply_discount|item 3 of'

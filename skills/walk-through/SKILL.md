@@ -12,16 +12,16 @@ For each item, show its position (e.g., "Item 3 of 7"), its details and your rec
 
 1. **fix** - make the change now
 2. **skip** - move on without action
-3. **discuss** - more detail or alternatives
-4. **stop** - end the walk-through
+3. **stop** - end the walk-through
 
 Offer them with the session's tool for choosing with buttons, such as `AskUserQuestion` or a decision card, after showing the item. Without one, list them as text. A card or a text menu ends your turn. An empty or missing answer is not a choice.
+
+If the user asks a question instead of choosing, answer it, then offer the options again.
 
 Acknowledge the user's choice, then:
 
 - **fix**: make that item's change, confirm it, and present the next item
 - **skip**: present the next item
-- **discuss**: answer, then offer the options again
 - **stop**: summarize what was reviewed and changed
 
 Give the same summary after the last item.
