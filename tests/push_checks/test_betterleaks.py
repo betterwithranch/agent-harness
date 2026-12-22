@@ -56,10 +56,10 @@ def test_a_uuid_is_not_a_secret_whatever_it_is_assigned_to(name):
     assert items_holding_secrets([PublishedItem("a.txt", content)]) == []
 
 
-@pytest.mark.parametrize("offset", [86_428, 115_087, 143_746, 9_990])
+@pytest.mark.parametrize("offset", [86_428, 115_086, 143_746, 9_990])
 def test_a_secret_is_found_wherever_it_sits_in_content_without_blank_lines(offset):
     content = bytearray(b"y\n" * 100_000)
-    content[offset : offset + len(TOKEN) + 2] = f"\n{TOKEN}\n".encode()
+    content[offset : offset + len(TOKEN) + 2] = f"{TOKEN} \n".encode()
     item = PublishedItem("a.log", bytes(content))
 
     assert items_holding_secrets([item]) == [(item, KIND)]

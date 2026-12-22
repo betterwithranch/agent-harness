@@ -49,7 +49,6 @@ def test_a_member_that_cannot_be_read_does_not_hide_the_next():
         archive.writestr("locked.txt", b"locked")
         archive.writestr("plain.txt", b"inside")
     content = bytearray(stream.getvalue())
-    # The first member's compression method, in its header and in the directory, is made unknown.
     content[8] = content[content.index(b"PK\x01\x02") + 10] = 99
 
     assert Archive(bytes(content)).unpacked() == [b"locked.txt", b"plain.txt", b"inside"]
