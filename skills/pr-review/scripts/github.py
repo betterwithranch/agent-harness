@@ -1,8 +1,8 @@
 from dataclasses import dataclass
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
-from checkout import Checkout
 from commands import Command
+from github_name import fold_case
 from pull_request import PullRequest
 
 
@@ -10,15 +10,17 @@ from pull_request import PullRequest
 class GitHubRepository:
     full_name: str
     default_branch: str
+    host: str
 
     @classmethod
     def current(cls) -> "GitHubRepository":
-        full_name, default_branch = cls._get("", r'"\(.full_name) \(.default_branch)"').split()
-        return cls(full_name, default_branch)
+        query = r'"\(.full_name) \(.default_branch) \(.html_url)"'
+        full_name, default_branch, url = cls._get("", query).split()
+        return cls(full_name, default_branch, urlsplit(url).netloc)
 
     @property
     def owner(self) -> str:
-        return Checkout.owner_of(self.full_name)
+        return fold_case(self.full_name.split("/")[0])
 
     def pull_request(self, number: int) -> PullRequest:
         return PullRequest.parse(self._get(f"/pulls/{number}", PullRequest.JQ_FIELDS))

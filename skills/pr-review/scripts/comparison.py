@@ -5,6 +5,9 @@ from errors import DiffError
 from github import GitHubRepository
 from pull_request import PullRequest
 
+ASK_FOR_NUMBER = "ask the user for the PR number to review, then run again with it"
+NOT_REVIEWED = "Not reviewed:"
+
 
 @dataclass(frozen=True)
 class Comparison:
@@ -14,10 +17,11 @@ class Comparison:
     pull_request: PullRequest | None
 
     @classmethod
-    def find(cls, number: int | None, checkout: Checkout) -> "Comparison":
-        repository = GitHubRepository.current()
+    def find(
+        cls, number: int | None, checkout: Checkout, repository: GitHubRepository
+    ) -> "Comparison":
         # In a fork checkout this is often not origin.
-        remote = checkout.remote_for(repository.full_name)
+        remote = checkout.remote_for(repository.full_name, repository.host)
         if remote is None:
             raise DiffError(f"no git remote matches {repository.full_name}")
         if number is None:
@@ -33,7 +37,7 @@ class Comparison:
         if not branch:
             return None
         # Git config doesn't reliably say where a branch was pushed, so ask about every owner.
-        owners = {repository.owner} | checkout.possible_push_owners(branch)
+        owners = {repository.owner} | checkout.possible_push_owners(branch, repository.host)
         found = {
             pull_request
             for owner in owners
@@ -41,17 +45,29 @@ class Comparison:
         }
         if len(found) > 1:
             numbers = ", ".join(f"#{number}" for number in sorted(pr.number for pr in found))
-            raise DiffError(f"several open PRs for {branch} ({numbers}); run again with a number")
+            raise DiffError(f"several open PRs for {branch} ({numbers}); {ASK_FOR_NUMBER}")
         pull_request = next(iter(found), None)
         # Anyone can have a branch of the same name, so another owner's PR may be unrelated.
-        trusted_owners = {repository.owner, checkout.push_owner(branch)}
-        if pull_request and pull_request.head_owner not in trusted_owners:
+        owner = checkout.push_owner(branch, repository.host) or repository.owner
+        if pull_request and pull_request.head_owner != owner:
             raise DiffError(
                 f"the open PR for {branch} is #{pull_request.number} from {pull_request.head}, "
-                "and no push setting says this branch is pushed there; if that is the PR to "
-                "review, as with your own fork, run again with its number"
+                f"but this branch's pushes would go to {owner}; {ASK_FOR_NUMBER}"
             )
         return pull_request
+
+    def unreviewed(self, checkout: Checkout) -> list[str]:
+        notes = []
+        if checkout.has_uncommitted_changes():
+            notes.append(f"{NOT_REVIEWED} uncommitted changes in this checkout.")
+        head_ref, head_refspecs = self._head
+        pull_request = self.pull_request
+        # A numbered PR is read from GitHub, which lacks whatever wasn't pushed.
+        if head_refspecs and pull_request and checkout.current_branch() == pull_request.head_branch:
+            count = checkout.commit_count(f"{head_ref}..HEAD")
+            if count:
+                notes.append(f"{NOT_REVIEWED} {count} local commit(s) that the PR's head lacks.")
+        return notes
 
     @property
     def revisions(self) -> str:

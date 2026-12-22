@@ -1,0 +1,10 @@
+from github import GitHubRepository
+from pull_request import PullRequest
+
+
+def test_the_branch_name_is_url_quoted_when_asking_for_its_prs(github):
+    github.has_open_pulls("octo:fix%231", (7, "main"))
+
+    pulls = GitHubRepository.current().open_pull_requests("octo", "fix#1")
+
+    assert pulls == [PullRequest(7, "main", "octo:fix%231")]

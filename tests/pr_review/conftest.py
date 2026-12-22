@@ -1,4 +1,5 @@
 import os
+import shlex
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ def git_identity(monkeypatch):
     for role in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{role}_NAME", "dev")
         monkeypatch.setenv(f"GIT_{role}_EMAIL", "dev@example.com")
+    monkeypatch.delenv("GIT_CONFIG_COUNT", raising=False)
 
 
 @pytest.fixture
@@ -38,9 +40,18 @@ def origin(tmp_path):
 
 
 @pytest.fixture
-def clone(tmp_path: Path, origin):
+def origin_url(tmp_path: Path, origin, monkeypatch):
+    ssh = tmp_path / "ssh"
+    ssh.write_text(f'for command; do :; done; cd "{tmp_path}" && eval "$command"')
+    monkeypatch.setenv("GIT_SSH_COMMAND", f"sh {shlex.quote(str(ssh))}")
+    monkeypatch.setenv("GIT_SSH_VARIANT", "simple")
+    return f"git@github.com:{origin.relative_to(tmp_path).as_posix()}"
+
+
+@pytest.fixture
+def clone(tmp_path: Path, origin_url):
     directory = GitDirectory(tmp_path / "clone")
-    GitDirectory(tmp_path).git("clone", "-q", str(origin), str(directory.path))
+    GitDirectory(tmp_path).git("clone", "-q", origin_url, str(directory.path))
     directory.git("checkout", "-q", "feature")
     return directory
 

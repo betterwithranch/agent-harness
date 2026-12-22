@@ -1,7 +1,7 @@
 from io import BytesIO
 
 from diff_script import DiffScript
-from get_diff import file_lines, pr_number, write_report
+from get_diff import pr_number, report_lines, write_report
 
 RELEASE_DIFF = ["Diff: git diff origin/release...HEAD", "Files:", "first", "second"]
 MAIN_FILES = ["Files:", "first", "released", "second"]
@@ -72,7 +72,23 @@ def test_the_report_is_written_as_utf_8():
     assert stream.getvalue() == b"\xe6\x97\xa5\n"
 
 
-def test_an_empty_diff_says_why_no_files_are_listed():
-    assert file_lines([]) == [
-        "(none: the head adds nothing to the base, as when the PR is already merged)"
+def test_the_report_lists_notes_before_a_shell_quoted_diff_command():
+    assert report_lines("summary", ["note"], "origin/a;b...HEAD", ["first"]) == [
+        "summary",
+        "note",
+        "Diff: git diff 'origin/a;b...HEAD'",
+        "Files:",
+        "first",
     ]
+
+
+def test_an_empty_diff_says_why_no_files_are_listed():
+    assert report_lines("summary", [], "origin/main...HEAD", [])[-1] == (
+        "(none: the head adds nothing to the base)"
+    )
+
+
+def test_uncommitted_changes_are_reported_as_not_reviewed(clone, github):
+    (clone.path / "untracked").write_text("new")
+
+    assert DiffScript().lines(clone)[1] == "Not reviewed: uncommitted changes in this checkout."

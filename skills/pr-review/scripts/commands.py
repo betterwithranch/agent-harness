@@ -1,8 +1,13 @@
+import re
 import shlex
 import subprocess
 from dataclasses import dataclass
 
 from errors import DiffError
+
+
+def without_credentials(text: str) -> str:
+    return re.sub(r"://[^/\s]*@", "://", text)
 
 
 @dataclass(frozen=True)
@@ -15,5 +20,6 @@ class Command:
             command, capture_output=True, encoding="utf-8", errors="replace", check=False
         )
         if result.returncode:
-            raise DiffError(f"`{shlex.join(command)}` failed: {result.stderr.strip()}")
+            message = f"`{shlex.join(command)}` failed: {result.stderr.strip()}"
+            raise DiffError(without_credentials(message))
         return result.stdout.strip()

@@ -16,6 +16,10 @@ class PullRequest:
     def head_owner(self) -> str:
         return fold_case(self.head.split(":")[0])
 
+    @property
+    def head_branch(self) -> str:
+        return self.head.split(":", 1)[1]
+
     @classmethod
     def parse(cls, line: str) -> "PullRequest":
         number, base, head = line.split()
