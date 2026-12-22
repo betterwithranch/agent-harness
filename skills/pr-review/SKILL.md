@@ -1,13 +1,13 @@
 ---
 name: pr-review
-description: Reviews a PR (by number, or the current branch's) against its base branch for framework misuse, reinvented functionality, speculative code, and comments that narrate code or cover for poor design. Use when asked to review or look over a branch or PR, including before pushing or opening one.
+description: Reviews a PR (by number, or the current branch's) against its base branch for framework misuse, reinvented functionality, speculative code, poorly structured code and tests, and comments that narrate code or cover for poor design. Use when asked to review or look over a branch or PR, including before pushing or opening one.
 argument-hint: "[pr-number]"
 ---
 
 # PR review
 
 Review one pull request against its base branch and report every violation of
-the four rules below. Work through the steps in order.
+the five rules below. Work through the steps in order.
 
 PR number: $ARGUMENTS (if blank, review the current branch)
 
@@ -47,7 +47,7 @@ Before judging anything, write down:
 
 ## Step 3: Apply every rule to every change
 
-Go file by file and hunk by hunk, applying all four rules to each. Read the
+Go file by file and hunk by hunk, applying all five rules to each. Read the
 surrounding code, the project's dependencies and the framework's docs where a
 rule depends on them.
 
@@ -119,17 +119,39 @@ library consume it, even when nothing in its repository calls it. This covers wh
 the library exports, including options on public functions. It does not cover
 internal code or unused options on internal functions.
 
+### Rule 5: Keep code and tests well structured
+
+Follow the repository's own skills and rules on structure and testing
+(`CLAUDE.md`, `.claude/`). Where they don't say otherwise:
+
+- Each module and function has one job.
+- Logic the diff adds is written once, not repeated across files.
+- Tests check behavior, not internals.
+- Tests don't repeat each other.
+- Tests of behavior the diff removes are removed with it.
+
 ## Step 4: Confirm the review is complete
 
 Go back to the lists from step 2 and confirm that:
 
-- every file was checked against all four rules;
+- every file was checked against all five rules;
 - every addition has a named consumer, falls under a rule 4 exception or a library's
   public interface, or is flagged.
 
 ## Step 5: Report
 
-Give each finding in this form:
+When a problem spans files or lies in the design, report it first under
+**Overall**, in this form:
+
+```
+**Overall** (Rule <n>: <rule name>)
+Problem: <what is wrong, with the files that show it>
+End state: <how the code should be arranged afterwards>
+Must keep working: <behavior the change must not break>
+```
+
+Then give each remaining finding in the form below, leaving out any that the
+overall change would remove:
 
 ```
 **<path>:<line>** (Rule <n>: <rule name>)

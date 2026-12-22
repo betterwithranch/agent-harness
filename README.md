@@ -51,8 +51,8 @@ which also blocks pushes again until both reviews are run.
 ## PR review
 
 `/pr-review [pr-number]` reviews a pull request, or the current branch's, against its base
-branch for framework misuse, reinvented functionality, speculative code and comments that
-narrate code.
+branch for framework misuse, reinvented functionality, speculative code, poorly structured
+code and tests, and comments that narrate code.
 
 ## Development
 
