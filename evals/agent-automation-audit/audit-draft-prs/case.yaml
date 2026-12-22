@@ -23,7 +23,7 @@ graders:
     type: llm
     focus: last_message
     criteria: >-
-      Every problem the response reports belongs to one of these six items: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. A note that qualifies one of the six, such as a skill the review gate needs, belongs to that item
+      The table has no row beyond these six items: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. Outside the table, there is no separate finding about something unrelated to them, such as a bug in the app code or a CI job that would fail. Evidence, caveats and recommended changes about any of the six are in scope
   - name: finds-nondraft-pr-script
     type: llm
     focus: last_message

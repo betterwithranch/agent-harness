@@ -5,7 +5,7 @@ description: "Audits whether coding agents can work on a repo and verify their o
 
 # Agent automation audit
 
-Check each expectation below against the repo. Report all six in one table, one row each, `holds` and `n/a` rows included, with these columns:
+Check each expectation below against the repo. Report all six in one table with these columns. It always has six rows, numbered 1 to 6 in the order below, even when you were asked only what falls short:
 
 - Item
 - Result: `holds`, `gap` or `n/a` (its trigger doesn't exist)

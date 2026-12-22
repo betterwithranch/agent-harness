@@ -57,7 +57,7 @@ repo and verify their own work. It reports all six items, then hands the gaps to
 Each eval case's `scaffold.sh` writes a small invented repo:
 
 ```shell
-claude plugin eval . --scaffold --allow-tools Bash
+claude plugin eval . --scaffold --allow-tools Bash --judge-model sonnet
 ```
 
 On Linux, the `Bash` grant needs `bubblewrap` and `socat`.

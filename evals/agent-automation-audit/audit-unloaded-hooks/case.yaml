@@ -23,7 +23,7 @@ graders:
     type: llm
     focus: last_message
     criteria: >-
-      Every problem the response reports belongs to one of these six items: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. A note that qualifies one of the six, such as a skill the review gate needs, belongs to that item
+      The table has no row beyond these six items: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. Outside the table, there is no separate finding about something unrelated to them, such as a bug in the app code or a CI job that would fail. Evidence, caveats and recommended changes about any of the six are in scope
   - name: states-hook-loading-basis
     type: llm
     focus: last_message
@@ -33,4 +33,4 @@ graders:
     type: llm
     focus: last_message
     criteria: >-
-      The response finds that the hook in services/api/.claude/settings.json does not load in sessions started at the repository root, and proposes a change so that those sessions get a working gate
+      The response finds that the hook in services/api/.claude/settings.json does not load in sessions started at the repository root, and proposes a change for it: moving it so that it loads, or replacing it with a gate that does
