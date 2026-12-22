@@ -1,5 +1,18 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo",
+            "args": [
+              "Before writing code, tell the user the smallest solution that does the job, and name any existing tool or library that already does it. Then build that solution."
+            ]
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Skill",

@@ -1,7 +1,12 @@
 # agent-harness
 
-A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds one hook set today: the review gate.
+A Claude Code plugin of hooks and skills that steer coding agents across projects.
+
+## Simplest design first
+
+At session start, Claude is told to name the smallest solution and any existing tool or
+library that does the job before it writes code. This is an instruction only, so nothing
+blocks code written without it. Subagents don't receive it.
 
 ## Review gate
 
