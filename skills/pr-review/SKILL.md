@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Review a PR (by number, or the current branch's) against its base branch for framework misuse, reinvented functionality, speculative code, and comments that narrate code or cover for poor design. Use when asked to review or look over a branch or PR, including before pushing or opening one.
+description: Reviews a PR (by number, or the current branch's) against its base branch for framework misuse, reinvented functionality, speculative code, and comments that narrate code or cover for poor design. Use when asked to review or look over a branch or PR, including before pushing or opening one.
 argument-hint: "[pr-number]"
 ---
 
