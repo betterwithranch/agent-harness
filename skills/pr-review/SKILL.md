@@ -19,17 +19,18 @@ PR number: $ARGUMENTS (if blank, use the current branch's PR)
    - No number: `gh api "repos/{owner}/{repo}/pulls?head={owner}:{branch}&state=open"`
    - No number and no PR: the head is the current branch, and the base is the
      default branch from `gh api "repos/{owner}/{repo}" --jq .default_branch`
-2. Fetch both. For a PR, fetch the head as `pull/<number>/head`, which also
-   works when the PR comes from a fork.
-3. Diff from the merge base to the head: `git diff <base>...<head>` (three
-   dots). Review only this diff. Changes that landed on the base since the
+2. Fetch the base with `git fetch origin <base>`. For a PR, fetch the head with
+   `git fetch origin pull/<number>/head:refs/remotes/origin/pr/<number>`, which
+   also works when the PR comes from a fork. With no PR, the head is `HEAD`.
+3. Diff from the merge base to the head: `git diff origin/<base>...<head>` (three
+   dots), where `<head>` is `origin/pr/<number>` for a PR. Review only this diff. Changes that landed on the base since the
    branch was cut are not part of the PR.
 
 ## Step 2: List what to check
 
 Before judging anything, write down:
 
-- **Files:** every file in the diff, from `git diff --name-only <base>...<head>`.
+- **Files:** every file in the diff, from `git diff --name-only origin/<base>...<head>`.
 - **Additions:** every function, method, class, parameter, option, field, type
   member, column and piece of stored state the diff adds or widens. Rule 4
   needs a consumer lookup for each one.
