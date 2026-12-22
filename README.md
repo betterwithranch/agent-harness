@@ -57,6 +57,7 @@ code and tests, and comments that narrate code.
 ## Development
 
 ```shell
+# The tests need git and jq.
 uv run --no-project --with pytest pytest
 ```
 
