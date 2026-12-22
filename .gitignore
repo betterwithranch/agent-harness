@@ -3,4 +3,5 @@ __pycache__/
 .ruff_cache/
 evals/results/
 # Session transcripts `claude plugin eval` writes beside a replayed history file.
-evals/**/00000000-*.jsonl
+evals/**/*.jsonl
+!evals/**/history.jsonl
