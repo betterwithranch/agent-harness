@@ -16,8 +16,11 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+
 from handlers import Report, handlers, run
 from repos import Repo, Session
+from session_file import SessionFile
 
 # What malformed settings, a malformed payload or a failing filesystem raise here.
 EXPECTED_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, re.error)
@@ -29,7 +32,7 @@ class SetUp:
     """Which repositories have had their SessionStart hooks succeed in this session."""
 
     def __init__(self, directory: Path, session_id: str) -> None:
-        self._path = directory / f"{session_id}.json"
+        self._file = SessionFile(directory, session_id)
 
     @contextmanager
     def succeeded(self, repo: Repo) -> Iterator[list[str]]:
@@ -37,14 +40,14 @@ class SetUp:
 
         Other hooks of this session wait until the block ends.
         """
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        with self._path.with_suffix(".lock").open("w") as lock:
+        self._file.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._file.path.with_suffix(".lock").open("w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            records = json.loads(self._path.read_text()) if self._path.exists() else {}
+            records = self._file.load()
             try:
                 yield records.setdefault(str(repo.path), [])
             finally:
-                self._path.write_text(json.dumps(records))
+                self._file.save(records)
 
 
 def session_from(environment: Mapping[str, str]) -> Session | None:

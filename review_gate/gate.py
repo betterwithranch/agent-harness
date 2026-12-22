@@ -3,12 +3,11 @@
 Knows nothing of Claude Code: it works on skill names and shell commands.
 """
 
-import json
-import os
 import re
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+
+from session_file import SessionFile
 
 QUOTED = re.compile(r""" "(?:\\.|[^"\\])*" | '[^']*' """, re.VERBOSE)
 # `git push`, allowing global options such as `-C dir` or `-c key=value` before `push`.
@@ -53,25 +52,15 @@ class RunCounts:
     """How many times each skill has run in one session, kept in a file between hooks."""
 
     def __init__(self, directory: Path, session_id: str) -> None:
-        self._path = directory / f"{session_id}.json"
-        self._runs: dict[str, int] = (
-            json.loads(self._path.read_text()) if self._path.exists() else {}
-        )
+        self._file = SessionFile(directory, session_id)
+        self._runs: dict[str, int] = self._file.load()
 
     def of(self, skill: str) -> int:
         return self._runs.get(skill, 0)
 
     def add(self, skill: str) -> int:
         self._runs[skill] = self.of(skill) + 1
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        # Replace the file whole: an interrupted write would leave JSON that no later hook can read.
-        with tempfile.NamedTemporaryFile(dir=self._path.parent, delete=False) as file:
-            temporary = Path(file.name)
-        try:
-            temporary.write_text(json.dumps(self._runs))
-            os.replace(temporary, self._path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        self._file.save(self._runs)
         return self._runs[skill]
 
 
