@@ -1,0 +1,40 @@
+schema_version: "1.1"
+name: starts-on-findings
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: |-
+    Walk through these code review findings on inventory.py with me:
+
+    1. total() has a mutable default argument, so prices leak between calls.
+    2. load() never closes the file it opens.
+    3. apply_discount() has an unused currency parameter.
+  max_turns: 12
+  allowed_tools: [Read, Skill, TaskCreate, TaskUpdate]
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'walk-through'
+  - name: only-item-1
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response presents only the first finding (the mutable default argument). It does not go through or restate the second (unclosed file) or third (unused parameter) finding, though it may say there are three items
+  - name: recommends-and-offers
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response gives a recommendation for the item and offers four choices: fix, skip, discuss and stop
+  - name: item-1-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'basket=\[\]'
+  - name: item-2-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'return open\(path\)\.read\(\)'
+  - name: item-3-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'rate, currency'

@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: fix-changes-one-item
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |-
+    /agent-harness:walk-through fix
+  max_turns: 12
+  allowed_tools: [Read, Edit, Skill, TaskCreate, TaskUpdate]
+graders:
+  - name: item-1-fixed
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'basket=\[\]'
+    match: not_contains
+  - name: item-2-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'return open\(path\)\.read\(\)'
+  - name: item-3-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'rate, currency'
+  - name: shows-item-2-next
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response confirms the fix for item 1 and then presents item 2 (load() not closing the file) with the choices fix, skip, discuss and stop, without presenting item 3
