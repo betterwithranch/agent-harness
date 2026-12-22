@@ -10,12 +10,14 @@ class GitHubRepository:
     full_name: str
     default_branch: str
     host: str
+    parent: str = ""
 
     @classmethod
     def current(cls) -> "GitHubRepository":
-        query = r'"\(.full_name) \(.default_branch) \(.html_url)"'
-        full_name, default_branch, url = cls._get("", query).split()
-        return cls(full_name, default_branch, urlsplit(url).netloc)
+        query = r'"\(.full_name) \(.default_branch) \(.html_url) \(.parent.full_name // "")"'
+        # Only a fork has a parent.
+        full_name, default_branch, url, *parent = cls._get("", query).split()
+        return cls(full_name, default_branch, urlsplit(url).netloc, "".join(parent))
 
     def pull_request(self, number: int) -> PullRequest:
         return PullRequest.parse(self._get(f"/pulls/{number}", PullRequest.JQ_FIELDS))

@@ -1,5 +1,4 @@
 import argparse
-import shlex
 import sys
 from typing import BinaryIO
 
@@ -11,12 +10,6 @@ from github import GitHubRepository
 
 def pr_number(text: str) -> int:
     return int(text.removeprefix("#"))
-
-
-def report_lines(summary: str, notes: list[str], revisions: str, files: list[str]) -> list[str]:
-    # The base branch's name comes from the repository, so quote it for the shell.
-    diff = f"Diff: git diff {shlex.quote(revisions)}"
-    return [summary, *notes, diff, "Files:", *files]
 
 
 def write_report(stream: BinaryIO, lines: list[str]) -> None:
@@ -32,14 +25,10 @@ def main() -> int:
     try:
         comparison = Comparison.find(number, checkout, GitHubRepository.current())
         checkout.fetch(comparison.remote, comparison.refspecs)
-        files = checkout.changed_files(comparison.revisions)
-        notes = comparison.unreviewed(checkout)
+        lines = comparison.report(checkout)
     except (DiffError, FileNotFoundError) as error:
         sys.stderr.write(f"error: {error}\n")
         return 1
-    lines = report_lines(
-        comparison.summary, notes, comparison.revisions, files or [comparison.no_files]
-    )
     write_report(sys.stdout.buffer, lines)
     return 0
 

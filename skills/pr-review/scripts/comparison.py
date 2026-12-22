@@ -1,3 +1,4 @@
+import shlex
 from dataclasses import dataclass
 
 from checkout import Checkout
@@ -16,6 +17,7 @@ class Comparison:
     base: str
     number: int | None
     pull_request: PullRequest | None
+    repository: GitHubRepository
 
     @classmethod
     def find(
@@ -32,7 +34,7 @@ class Comparison:
         else:
             pull_request = repository.pull_request(number)
         base = pull_request.base if pull_request else repository.default_branch
-        return cls(remote, base, number, pull_request)
+        return cls(remote, base, number, pull_request, repository)
 
     @staticmethod
     def open_pull_request(checkout: Checkout, repository: GitHubRepository) -> PullRequest | None:
@@ -50,21 +52,18 @@ class Comparison:
             raise DiffError(f"several open PRs for {branch} ({numbers}); {ASK_FOR_NUMBER}")
         return found[0] if found else None
 
-    def unreviewed(self, checkout: Checkout) -> list[str]:
-        notes = []
-        if checkout.has_uncommitted_changes():
-            notes.append(f"{NOT_REVIEWED} uncommitted changes in this checkout.")
-        head_ref, head_refspecs = self._head
-        # A numbered PR is read from GitHub, which lacks whatever wasn't pushed.
-        count = checkout.commit_count(f"{head_ref}..HEAD") if head_refspecs else 0
-        if count:
-            notes.append(f"{NOT_REVIEWED} {count} commit(s) on HEAD that the PR's head lacks.")
-        return notes
-
-    @property
-    def no_files(self) -> str:
+    def report(self, checkout: Checkout) -> list[str]:
         merged = "" if self.number is None else ", as when the PR is already merged"
-        return f"(none: the head adds nothing to the base{merged})"
+        no_files = f"(none: the head adds nothing to the base{merged})"
+        # The base branch's name comes from the repository, so quote it for the shell.
+        return [
+            self._summary,
+            *self._fork_notes,
+            *self._unreviewed(checkout),
+            f"Diff: git diff {shlex.quote(self.revisions)}",
+            "Files:",
+            *(checkout.changed_files(self.revisions) or [no_files]),
+        ]
 
     @property
     def revisions(self) -> str:
@@ -77,7 +76,7 @@ class Comparison:
         return [f"+refs/heads/{self.base}:refs/remotes/{self._base_ref}", *head_refspecs]
 
     @property
-    def summary(self) -> str:
+    def _summary(self) -> str:
         pull_request = self.pull_request
         if pull_request:
             return f"PR: #{pull_request.number} ({pull_request.head} into {pull_request.base})"
@@ -85,6 +84,29 @@ class Comparison:
             f"PR: none found for the current branch, so the base is {self.base}. "
             "If it has one, run again with its number."
         )
+
+    @property
+    def _fork_notes(self) -> list[str]:
+        repository = self.repository
+        if not repository.parent:
+            return []
+        return [
+            (
+                f"Note: `gh` picked {repository.full_name}, a fork of {repository.parent}, "
+                "so PRs and the default branch come from the fork."
+            )
+        ]
+
+    def _unreviewed(self, checkout: Checkout) -> list[str]:
+        notes = []
+        if checkout.has_uncommitted_changes():
+            notes.append(f"{NOT_REVIEWED} uncommitted changes in this checkout.")
+        head_ref, head_refspecs = self._head
+        # A numbered PR is read from GitHub, which lacks whatever wasn't pushed.
+        count = checkout.commit_count(f"{head_ref}..HEAD") if head_refspecs else 0
+        if count:
+            notes.append(f"{NOT_REVIEWED} {count} commit(s) on HEAD that the PR's head lacks.")
+        return notes
 
     @property
     def _base_ref(self) -> str:

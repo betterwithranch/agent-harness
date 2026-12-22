@@ -9,6 +9,7 @@ class FakeCheckout(Checkout):
     owner_pushed_to: str | None = "octo"
     commits: int = 0
     uncommitted: bool = False
+    files: tuple[str, ...] = ()
     remote: str | None = "origin"
 
     def remote_for(self, full_name: str, host: str) -> str | None:
@@ -25,3 +26,6 @@ class FakeCheckout(Checkout):
 
     def commit_count(self, revisions: str) -> int:
         return self.commits
+
+    def changed_files(self, revisions: str) -> list[str]:
+        return list(self.files)

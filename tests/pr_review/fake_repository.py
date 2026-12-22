@@ -9,6 +9,7 @@ class FakeRepository(GitHubRepository):
     full_name: str = "octo/app"
     default_branch: str = "main"
     host: str = "github.com"
+    parent: str = ""
     pulls: dict[str, list[PullRequest]] = field(default_factory=dict)
 
     def pull_request(self, number: int) -> PullRequest:

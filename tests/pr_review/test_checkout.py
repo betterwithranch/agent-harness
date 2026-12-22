@@ -8,7 +8,7 @@ def test_a_remote_defined_in_global_config_is_matched(in_clone, tmp_path, monkey
     config.write_text('[remote "shared"]\n\turl = https://github.com/other/app.git\n')
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
 
-    assert Checkout().remote_for("other/app", "github.com") == "shared"
+    assert Checkout().remote_for("Other/App", "github.com") == "shared"
 
 
 @pytest.mark.parametrize(
@@ -46,13 +46,6 @@ def test_fetch_gives_a_shallow_single_branch_clone_a_merge_base(tmp_path, origin
     Checkout().fetch("origin", ["main"])
 
     assert Checkout().changed_files("FETCH_HEAD...HEAD") == ["first", "released", "second"]
-
-
-def test_the_repositorys_remote_is_found_when_origin_names_another(in_clone):
-    in_clone.git("remote", "rename", "origin", "upstream")
-    in_clone.git("remote", "add", "origin", "https://github.com/me/app.git")
-
-    assert Checkout().remote_for("Octo/App", "github.com") == "upstream"
 
 
 def test_a_partial_clones_remote_is_still_found(in_clone):

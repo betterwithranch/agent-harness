@@ -25,8 +25,15 @@ class FakeGitHub:
         monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
         self._monkeypatch = monkeypatch
         self._responses: dict[str, object] = {}
-        url = "https://github.com/octo/app"
-        self._set("", {"full_name": "octo/app", "default_branch": "main", "html_url": url})
+        self._repository: dict[str, object] = {
+            "full_name": "octo/app",
+            "default_branch": "main",
+            "html_url": "https://github.com/octo/app",
+        }
+        self._set("", self._repository)
+
+    def is_fork_of(self, parent: str) -> None:
+        self._set("", self._repository | {"parent": {"full_name": parent}})
 
     def has_pull(self, number: int, base: str) -> None:
         self._set(f"/pulls/{number}", self._pull(number, base, "octo:feature"))
