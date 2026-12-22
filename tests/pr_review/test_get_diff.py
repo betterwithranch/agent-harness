@@ -1,102 +1,137 @@
-"""The script end to end, as the skill runs it."""
-
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from git_repo import commit, git
+from git_directory import GitDirectory
 
 SCRIPT = Path(__file__).resolve().parents[2] / "skills" / "pr-review" / "scripts" / "get_diff.py"
 
 
-def get_diff(directory, *args):
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), *args],
-        cwd=directory,
-        capture_output=True,
-        text=True,
-        check=False,
+@pytest.fixture
+def get_diff():
+    def run(directory: GitDirectory, *arguments: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *arguments],
+            cwd=directory.path,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    return run
+
+
+class TestCurrentBranch:
+    def test_no_open_pr_includes_unpushed_commits_against_the_default_branch(
+        self, clone, github, get_diff
+    ):
+        github.has_open_pull("octo:feature", None)
+        clone.commit("unpushed")
+
+        assert get_diff(clone).stdout.splitlines() == [
+            "Diff: git diff origin/main...HEAD",
+            "Files:",
+            "first",
+            "released",
+            "second",
+            "unpushed",
+        ]
+
+    def test_the_open_pr_supplies_the_base(self, clone, github, get_diff):
+        github.has_open_pull("octo:feature", "release")
+
+        assert get_diff(clone).stdout.splitlines() == [
+            "Diff: git diff origin/release...HEAD",
+            "Files:",
+            "first",
+            "second",
+        ]
+
+    def test_a_fork_is_queried_by_its_owner_and_the_base_comes_from_upstream(
+        self, clone, origin, github, get_diff
+    ):
+        github.has_open_pull("me:feature", "release")
+        fork = clone.path.parent / "me" / "app.git"
+        clone.git("clone", "-q", "--mirror", str(origin), str(fork))
+        clone.git("remote", "rename", "origin", "upstream")
+        clone.git("remote", "add", "origin", str(fork))
+        clone.git("config", "branch.feature.remote", "origin")
+
+        assert get_diff(clone).stdout.splitlines() == [
+            "Diff: git diff upstream/release...HEAD",
+            "Files:",
+            "first",
+            "second",
+        ]
+
+    def test_a_branch_pushed_under_another_name_finds_its_pr(self, clone, github, get_diff):
+        github.has_open_pull("octo:local", None)
+        github.has_open_pull("octo:feature", "release")
+        clone.git("branch", "-m", "local")
+
+        assert get_diff(clone).stdout.splitlines() == [
+            "Diff: git diff origin/release...HEAD",
+            "Files:",
+            "first",
+            "second",
+        ]
+
+    @pytest.mark.parametrize(
+        ("push_remote", "owner"), [("https://github.com/me/app.git", "me"), (".", "octo")]
+    )
+    def test_a_push_remote_that_is_not_a_remote_name_still_finds_the_pr(
+        self, clone, github, get_diff, push_remote, owner
+    ):
+        github.has_open_pull(f"{owner}:feature", "release")
+        clone.git("config", "branch.feature.pushRemote", push_remote)
+
+        assert get_diff(clone).stdout.splitlines() == [
+            "Diff: git diff origin/release...HEAD",
+            "Files:",
+            "first",
+            "second",
+        ]
+
+
+class TestPrNumber:
+    def test_compares_the_pr_head_from_another_branch(self, clone, github, get_diff):
+        github.has_pull(7, "release")
+        clone.git("checkout", "-q", "main")
+
+        assert get_diff(clone, "#7").stdout.splitlines() == [
+            "Diff: git diff origin/release...origin/pr/7",
+            "Files:",
+            "first",
+            "second",
+        ]
+
+
+@pytest.mark.parametrize("arguments", [(), ("7",)])
+def test_a_shallow_single_branch_clone_gets_a_merge_base(
+    tmp_path, origin, github, get_diff, arguments
+):
+    github.has_open_pull("octo:feature", None)
+    github.has_pull(7, "main")
+    shallow = GitDirectory(tmp_path / "shallow")
+    GitDirectory(tmp_path).git(
+        "clone", "-q", "--depth=1", "-b", "feature", origin.as_uri(), str(shallow.path)
     )
 
-
-def files(output):
-    lines = output.splitlines()
-    start = lines.index("Files:") + 1
-    end = next((i for i, line in enumerate(lines) if line.startswith("PR #")), len(lines))
-    return lines[start:end]
-
-
-def test_no_open_pr_compares_unpushed_commits_with_the_default_branch(clone, github):
-    github.has_repository()
-    github.has_open_pulls()
-    commit(clone, "unpushed")
-
-    result = get_diff(clone)
-
-    assert "Diff: git diff origin/main...HEAD" in result.stdout
-    assert files(result.stdout) == ["first", "released", "second", "unpushed"]
+    assert get_diff(shallow, *arguments).stdout.splitlines()[1:] == [
+        "Files:",
+        "first",
+        "released",
+        "second",
+    ]
 
 
-def test_open_pr_supplies_the_base_and_the_description(clone, github):
-    github.has_repository()
-    github.has_open_pulls(github.has_pull(7, "release"))
-
-    result = get_diff(clone)
-
-    assert "Diff: git diff origin/release...HEAD" in result.stdout
-    assert files(result.stdout) == ["first", "second"]
-    assert "PR #7: Add b" in result.stdout
-
-
-def test_pr_number_compares_the_pr_head_from_any_branch(clone, github):
-    github.has_repository()
-    github.has_pull(7, "release")
-    git(clone, "checkout", "-q", "main")
-
-    result = get_diff(clone, "#7")
-
-    assert "Diff: git diff origin/release...origin/pr/7" in result.stdout
-    assert files(result.stdout) == ["first", "second"]
-
-
-def test_fork_checkout_fetches_from_the_queried_repository(tmp_path, clone, origin, github):
-    github.has_repository()
-    github.has_open_pulls(github.has_pull(7, "release"), owner="me")
-    fork = tmp_path / "me" / "app.git"
-    git(tmp_path, "clone", "-q", "--mirror", str(origin), str(fork))
-    git(clone, "remote", "rename", "origin", "upstream")
-    git(clone, "remote", "add", "origin", str(fork))
-    git(clone, "config", "branch.feature.remote", "origin")
-
-    result = get_diff(clone)
-
-    assert "Diff: git diff upstream/release...HEAD" in result.stdout
-
-
-@pytest.mark.parametrize("args", [(), ("7",)])
-def test_shallow_single_branch_clone_gets_a_merge_base(tmp_path, origin, github, args):
-    github.has_repository()
-    github.has_open_pulls()
-    github.has_pull(7, "main")
-    directory = tmp_path / "shallow"
-    git(tmp_path, "clone", "-q", "--depth=1", "-b", "feature", origin.as_uri(), str(directory))
-
-    result = get_diff(directory, *args)
-
-    assert result.returncode == 0, result.stderr
-    assert files(result.stdout) == ["first", "released", "second"]
-
-
-def test_failure_is_reported_on_stderr(clone, github):
+def test_a_failed_query_exits_with_the_error(clone, github, get_diff):
     result = get_diff(clone, "7")
 
-    assert result.returncode == 1
-    assert result.stderr.startswith("error: ")
-
-
-def test_bad_argument_prints_usage(clone):
-    result = get_diff(clone, "seven")
-
-    assert result.returncode == 2
-    assert result.stderr.startswith("usage: ")
+    endpoint = "repos/{owner}/{repo}/pulls/7"
+    assert (result.returncode, result.stdout, result.stderr) == (
+        1,
+        "",
+        f"error: `gh api '{endpoint}' --jq .base.ref` failed: no response for {endpoint}\n",
+    )

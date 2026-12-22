@@ -1,45 +1,29 @@
-"""Fetch what a review compares and print the diff command and changed files.
-
-Usage: get_diff.py [pr-number]. Without a number, the head is HEAD and the base is the
-open PR's, or the default branch when there is none. The working tree is not changed.
-"""
-
+import argparse
+import shlex
 import sys
 
-import comparison
-import report
-import repository
+from checkout import Checkout
 from commands import CommandError
-
-USAGE = "usage: get_diff.py [pr-number]"
-
-
-def parse_number(argv: list[str]) -> int | None:
-    if not argv:
-        return None
-    number = argv[0].removeprefix("#")
-    if len(argv) > 1 or not number.isdigit():
-        raise ValueError(USAGE)
-    return int(number)
+from comparison import Comparison
 
 
-def main(argv: list[str]) -> int:
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("number", nargs="?", type=lambda text: int(text.removeprefix("#")))
+    number = parser.parse_args().number
+    checkout = Checkout()
     try:
-        number = parse_number(argv)
-    except ValueError as error:
-        print(error, file=sys.stderr)
-        return 2
-    warnings: list[str] = []
-    try:
-        target = comparison.find_target(number, warnings)
-        comparison.fetch(target, warnings)
-        files = repository.changed_files(target.revisions)
-    except CommandError as error:
-        print(f"error: {error}", file=sys.stderr)
+        comparison = Comparison.find(number, checkout)
+        checkout.fetch(comparison.remote, comparison.refspecs)
+        files = checkout.changed_files(comparison.revisions)
+    except (CommandError, FileNotFoundError) as error:
+        sys.stderr.write(f"error: {error}\n")
         return 1
-    print(report.render(target, files, warnings))
+    # The base branch's name comes from the repository, so quote it for the shell.
+    diff = f"git diff {shlex.quote(comparison.revisions)}"
+    sys.stdout.write("\n".join([f"Diff: {diff}", "Files:", *files]) + "\n")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())

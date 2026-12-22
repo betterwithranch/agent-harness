@@ -1,18 +1,19 @@
-"""Run a command and turn its failure into an error that names it."""
-
 import shlex
 import subprocess
+from dataclasses import dataclass
 
 
 class CommandError(Exception):
     pass
 
 
-def run(*command: str) -> str:
-    try:
-        result = subprocess.run(command, capture_output=True, text=True, check=False)
-    except FileNotFoundError:
-        raise CommandError(f"{command[0]} is not installed") from None
-    if result.returncode:
-        raise CommandError(f"`{shlex.join(command)}` failed: {result.stderr.strip()}")
-    return result.stdout.strip()
+@dataclass(frozen=True)
+class Command:
+    program: str
+
+    def __call__(self, *arguments: str) -> str:
+        command = [self.program, *arguments]
+        result = subprocess.run(command, capture_output=True, encoding="utf-8", check=False)
+        if result.returncode:
+            raise CommandError(f"`{shlex.join(command)}` failed: {result.stderr.strip()}")
+        return result.stdout.strip()
