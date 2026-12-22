@@ -64,5 +64,5 @@ uv run --no-project --with pytest pytest
 `bubblewrap` and `socat`:
 
 ```shell
-claude plugin eval . --scaffold --allow-tools Bash
+claude plugin eval . --scaffold --allow-tools Bash --judge-model sonnet
 ```

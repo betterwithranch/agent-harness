@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Review a PR (by number, or the current branch's) against its base branch for framework misuse, reinvented functionality, speculative code, and comments that narrate code or cover for poor design.
+description: Review a PR (by number, or the current branch's) against its base branch for framework misuse, reinvented functionality, speculative code, and comments that narrate code or cover for poor design. Use when asked to review or look over a branch or PR, including before pushing or opening one.
 argument-hint: "[pr-number]"
 ---
 
@@ -52,6 +52,13 @@ surrounding code, the project's dependencies and the framework's docs where a
 rule depends on them.
 
 Don't duplicate what CI does.
+
+Two limits apply to every rule:
+
+- Keep each fix inside the diff. Don't suggest a change to code the PR didn't
+  touch, even to share or clean up what the new code copies from it.
+- Where the project already does something one way and the new code uses another
+  valid way, ask for the project's way.
 
 ### Rule 1: Use frameworks correctly
 
