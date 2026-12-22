@@ -19,6 +19,10 @@ committed and in the working tree, including untracked files that aren't ignored
 left out of the commit still needs a review. Reviewed changes can be committed afterwards
 without running a review again.
 
+When the gate asks for `/code-review`, it asks for `--max-findings all`, so that the list of
+findings isn't cut short. `/code-review` keeps that choice for later runs until it is passed
+`--max-findings default`.
+
 ### Install
 
 ```shell

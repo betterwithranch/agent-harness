@@ -1,6 +1,6 @@
 """Decide whether a session may push, from what its review skills have seen.
 
-Knows nothing of Claude Code: it works on skill names, shell commands and directories.
+It reads no hook payloads: it works on skill names, shell commands and directories.
 """
 
 import json
@@ -55,13 +55,18 @@ class NotCounted:
         )
 
 
+def slash_command(skill: str) -> str:
+    """How to ask for a skill. Without the option, `/code-review` lists only some findings."""
+    return f"/{skill} --max-findings all" if skill == "code-review" else f"/{skill}"
+
+
 @dataclass(frozen=True)
 class MissingReviews:
     skills: tuple[str, ...]
 
     @property
     def message(self) -> str:
-        names = ", then ".join(f"/{skill}" for skill in self.skills)
+        names = ", then ".join(map(slash_command, self.skills))
         return f"Before pushing, run {names} from inside the repository and fix what they find."
 
 
@@ -74,7 +79,7 @@ class UnseenChanges:
     def message(self) -> str:
         unseen = f"No review has seen the current content of: {', '.join(self.paths)}."
         if self.skill:
-            return f"{unseen} Run /{self.skill}, fix what it finds, then push."
+            return f"{unseen} Run {slash_command(self.skill)}, fix what it finds, then push."
         return (
             f"{unseen} Every review has reached its run cap, so don't push. "
             "Tell the user what is unreviewed."
@@ -191,7 +196,7 @@ class ReviewGate:
 
     def _denial(self, repo: Path) -> MissingReviews | UnseenChanges | None:
         current = changes(repo)
-        if not current:
+        if not current or not self._config.required_skills:
             return None
         reviews = self._reviews_of(repo, current)
         # The required skills must appear among the runs in their configured order.

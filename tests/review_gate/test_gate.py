@@ -111,6 +111,11 @@ class TestPushBlocked:
 
         assert review_gate.push_blocked("git push", changed) == MissingReviews(REQUIRED)
 
+    def test_allows_any_push_when_no_skill_is_required(self, log, changed):
+        gate = ReviewGate(GateConfig(max_runs=3, required_skills=()), log)
+
+        assert gate.push_blocked("git push", changed) is None
+
     def test_a_review_of_no_changes_does_not_count(self, review_gate, repo):
         assert review(review_gate, repo) == [NotCounted(skill) for skill in REQUIRED]
         (repo / "app.py").write_text("two\n")
@@ -172,6 +177,20 @@ class TestPushDirectories:
     )
     def test_ignores_commands_that_do_not_push(self, command):
         assert push_directories(command, Path("/work")) == []
+
+
+class TestDenialMessages:
+    @pytest.mark.parametrize(
+        "denial",
+        [MissingReviews(("code-review",)), UnseenChanges(("app.py",), "code-review")],
+    )
+    def test_asks_code_review_for_every_finding(self, denial):
+        assert "/code-review --max-findings all" in denial.message
+
+    def test_adds_no_option_to_other_skills(self):
+        message = MissingReviews(("simplify", "pr-review")).message
+
+        assert "run /simplify, then /pr-review from" in message
 
 
 class TestSkillStarted:
