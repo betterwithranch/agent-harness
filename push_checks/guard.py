@@ -10,11 +10,19 @@ from session_record import SessionRecord
 # A session that isn't set up is broken already, so this errs towards denying.
 MAY_PUSH = re.compile(r"push|send-pack|\bgh\b.*\b(create|new)\b", re.DOTALL)
 # Quoted and escaped text, such as a commit message, is data that must not match as an option.
-QUOTED = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL)
-# One command's text, where the `&` of a redirection such as `2>&1` doesn't end it.
-SAME_COMMAND = r"(?:>&|&>|[^;&|\n])*"
-PUSH_WITHOUT_VERIFY = re.compile(rf"\bgit\b{SAME_COMMAND}[ \t]push{SAME_COMMAND}[ \t]--no-veri")
-SKIPS_THE_HOOK = Refusal("`--no-verify` would skip the push checks. Push again without it.")
+# A quoted `"$(git …)"` runs git, so what is inside it is kept.
+QUOTED = re.compile(
+    r"""\\.|'[^']*'|"(?P<substitution>\$\(git [^"]*\))"|"(?:\\.|[^"\\])*\"""", re.DOTALL
+)
+# One command's text, which neither the `&` of `2>&1` nor a pipe inside `$(…)` ends.
+SAME_COMMAND = r"(?:>&|&>|\$\([^()\n;&|]*[;&|][^()\n]*\)|[^;&|\n])*"
+PUSH_WITHOUT_VERIFY = re.compile(
+    rf"\bgit\b{SAME_COMMAND}[ \t]push(?![\w./=-]){SAME_COMMAND}[ \t]--no-veri"
+)
+SKIPS_THE_HOOK = Refusal(
+    "`--no-verify` would skip the push checks. Leave it off a push, or reword a command that "
+    "only mentions it."
+)
 NOT_SET_UP = Refusal(
     "the push checks weren't set up when this session started, so every command that mentions a "
     "push is refused. Start a new session. If it happens again, check that `git` and `python3` "
@@ -32,7 +40,7 @@ def may_push(command: str) -> bool:
 
 
 def skips_the_hook(command: str) -> bool:
-    unquoted = QUOTED.sub("_", join_continued_lines(command))
+    unquoted = QUOTED.sub(lambda match: match["substitution"] or "_", join_continued_lines(command))
     return bool(PUSH_WITHOUT_VERIFY.search(unquoted))
 
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from conftest import CUSTOMER, EMAIL, SESSION, TOKEN, bare_repository, commit, git
+from guard import SKIPS_THE_HOOK
 from install import session_start_output
 from missing_prerequisites import MISSING_SCANNER_MESSAGE, OLD_GIT_MESSAGE
 
@@ -213,8 +214,12 @@ def test_the_guard_denies_a_push_that_would_skip_the_git_hook(session):
 
     output = session.hook("push_checks/guard.py", payload)
 
-    assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
-    assert "would skip the push checks" in output["systemMessage"]
+    decision = {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": SKIPS_THE_HOOK.message_to_pass_on,
+    }
+    assert output == {"systemMessage": SKIPS_THE_HOOK.message, "hookSpecificOutput": decision}
 
 
 def test_the_git_hook_follows_settings_changed_during_the_session(session, repo):
