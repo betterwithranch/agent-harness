@@ -11,13 +11,12 @@ GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace",
 
 @dataclass(frozen=True)
 class ShellCommand:
-    """One program's words, after those of any commands that start it, such as `sudo bash -c`."""
+    """One program and its arguments."""
 
     words: tuple[str, ...]
-    wrappers: tuple[str, ...] = ()
 
     @classmethod
-    def all_in(cls, line: str, wrappers: tuple[str, ...] = ()) -> list["ShellCommand"]:
+    def all_in(cls, line: str) -> list["ShellCommand"]:
         lexer = shlex.shlex(line, posix=True, punctuation_chars=PUNCTUATION)
         lexer.whitespace = " \t\r"
         lexer.whitespace_split = True
@@ -36,32 +35,28 @@ class ShellCommand:
                 groups[-1].append(token)
         commands = []
         for words in filter(None, groups):
-            command = cls(tuple(words), wrappers)
+            command = cls(tuple(words))
             commands.append(command)
-            for index, script in command._scripts():
-                commands += cls.all_in(script, wrappers + tuple(words[:index]))
+            for script in command._scripts():
+                commands += cls.all_in(script)
         return commands
 
-    def _scripts(self) -> list[tuple[int, str]]:
-        """The command lines it hands to another shell, each with its position."""
+    def _scripts(self) -> list[str]:
+        """The command lines it hands to another shell."""
         found = []
         for index, word in enumerate(self.words[1:], 1):
             before = [PurePosixPath(earlier).name for earlier in self.words[:index]]
             after_c = re.fullmatch(r"-\w*c", self.words[index - 1]) and SHELLS & set(before)
             if after_c or "eval" in before:
-                found.append((index, word))
+                found.append(word)
         return found
 
     @property
-    def git_at(self) -> int | None:
-        names = [PurePosixPath(word).name for word in self.words]
-        return names.index("git") if "git" in names else None
-
-    @property
     def git_subcommand(self) -> str | None:
-        if self.git_at is None:
+        names = [PurePosixPath(word).name for word in self.words]
+        if "git" not in names:
             return None
-        rest = iter(self.words[self.git_at + 1 :])
+        rest = iter(self.words[names.index("git") + 1 :])
         for word in rest:
             if word in GIT_OPTIONS_WITH_VALUE:
                 next(rest, None)

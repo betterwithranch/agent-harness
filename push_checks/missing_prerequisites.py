@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
 
-from betterleaks import NOT_ON_PATH
 from notice import Notice
 from refusal import Refusal
 
@@ -14,7 +13,6 @@ class Prerequisite(Enum):
         f"git is older than {MINIMUM_GIT[0]}.{MINIMUM_GIT[1]} "
         "(until it is upgraded, repositories' own git hooks don't run either)"
     )
-    SCANNER = NOT_ON_PATH
 
 
 @dataclass(frozen=True)

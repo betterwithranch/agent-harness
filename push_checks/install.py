@@ -1,12 +1,10 @@
 import json
 import os
 import shlex
-import shutil
 import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from betterleaks import SCANNER
 from git_command import git
 from hook_payload import HookPayload
 from missing_prerequisites import MINIMUM_GIT, MissingPrerequisites, Prerequisite
@@ -23,8 +21,7 @@ def git_version() -> tuple[int, int]:
 
 
 def missing_prerequisites() -> tuple[Prerequisite, ...]:
-    old = (Prerequisite.GIT,) if git_version() < MINIMUM_GIT else ()
-    return old if shutil.which(SCANNER) else (*old, Prerequisite.SCANNER)
+    return (Prerequisite.GIT,) if git_version() < MINIMUM_GIT else ()
 
 
 def hook_settings(record_path: Path) -> dict[str, str]:
