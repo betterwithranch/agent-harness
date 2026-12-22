@@ -24,7 +24,9 @@ class DataScan:
         return list(dict.fromkeys(lines))
 
     def _search(self, items: list[PublishedItem]) -> list[tuple[PublishedItem, str]]:
-        found = [(item, kind) for item in items for kind in self.private_data.kinds_in(item)]
+        found = [
+            (item, kind) for item in items for kind in self.private_data.kinds_in(item.readings)
+        ]
         secrets = items_holding_secrets(items)
         secrets += [(item, "private-key") for item in items if item.holds_private_key]
         found += [(item, f"API or private key ({rule})") for item, rule in secrets]

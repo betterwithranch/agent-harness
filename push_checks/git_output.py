@@ -1,12 +1,14 @@
 import re
 from dataclasses import dataclass
 
-from git_names import shown_name
-
 # A header's further lines are indented by one space.
 MERGED_TAG = re.compile(rb"^mergetag (.*(?:\n .*)*)", re.MULTILINE)
 # A tag keeps its own name, which can differ from the ref it is pushed as.
 TAG_NAME = re.compile(rb"^tag (.*)$", re.MULTILINE)
+
+
+def shown_name(raw: bytes) -> str:
+    return raw.decode(errors="replace")
 
 
 @dataclass(frozen=True)

@@ -3,7 +3,6 @@ import unicodedata
 import pytest
 from conftest import CUSTOMER, EMAIL
 from private_data import PrivateData
-from published_item import PublishedItem
 
 
 @pytest.fixture
@@ -23,8 +22,8 @@ def private():
         (b"test@myaccount.invalid", []),
     ],
 )
-def test_reports_the_kinds_of_private_data_in_an_item(private, content, kinds):
-    assert private.kinds_in(PublishedItem("a.txt", content)) == kinds
+def test_reports_the_kinds_of_private_data_in_readings(private, content, kinds):
+    assert private.kinds_in([content]) == kinds
 
 
 @pytest.mark.parametrize(("listed", "stored"), [("NFC", "NFD"), ("NFD", "NFC")])
@@ -33,6 +32,6 @@ def test_an_accent_matches_however_it_is_stored(listed, stored):
     private = PrivateData.from_environ(
         {"AGENT_HARNESS_PRIVATE_VALUES": unicodedata.normalize(listed, value)}
     )
-    item = PublishedItem("a.txt", unicodedata.normalize(stored, value).encode())
+    content = unicodedata.normalize(stored, value).encode()
 
-    assert private.kinds_in(item) == ["value you listed as private"]
+    assert private.kinds_in([content]) == ["value you listed as private"]

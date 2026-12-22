@@ -6,9 +6,17 @@ from functools import cached_property
 from archive import Archive
 
 UTF16_MARKS = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
-# The scanner can't be relied on for a block longer than the pieces it is given.
+# A line break, as written in a file or escaped inside a string such as a JSON value.
+_BREAK = rb"(?:\r?\n|(?:\\r)?\\n)[ \t]*"
+# A key's header, any armor lines such as `Version:`, then a line holding only base64. The scanner
+# can't be relied on for a block longer than the pieces it is given.
 PRIVATE_KEY = re.compile(
-    rb"-----BEGIN[A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.{0,1000}?[A-Za-z0-9+/]{40}", re.DOTALL
+    rb"-----BEGIN[A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----"
+    rb"(?:"
+    + _BREAK
+    + rb"(?:[A-Za-z-]+: [^\r\n\\]*)?)*"
+    + _BREAK
+    + rb"""[A-Za-z0-9+/]{40,}={0,2}[ \t]*(?=[\r\n\\"'`]|\Z)"""
 )
 
 

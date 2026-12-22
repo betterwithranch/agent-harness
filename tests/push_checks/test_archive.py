@@ -1,6 +1,12 @@
+import bz2
+import gzip
 import io
+import lzma
+import resource
+import sys
 import tarfile
 import zipfile
+from pathlib import Path
 from typing import Literal
 
 import pytest
@@ -71,3 +77,38 @@ def test_a_zip_that_follows_zeros_is_unpacked():
     content = bytes(512) + zipped("a.txt", b"inside")
 
     assert Archive(content).unpacked() == [b"a.txt", b"inside"]
+
+
+@pytest.mark.parametrize("compress", [gzip.compress, bz2.compress, lzma.compress])
+@pytest.mark.parametrize("stray", [b"stray bytes", bytes(64)])
+def test_stray_bytes_after_a_compressed_stream_hide_nothing(compress, stray):
+    assert Archive(compress(b"inside") + stray).unpacked() == [b"inside"]
+
+
+@pytest.mark.parametrize("compress", [gzip.compress, bz2.compress, lzma.compress])
+def test_every_compressed_stream_is_read(compress):
+    assert Archive(compress(b"in") + compress(b"side")).unpacked() == [b"inside"]
+
+
+def test_what_a_cut_off_gzip_still_holds_is_read():
+    content = gzip.compress(b"inside" * 100)[:-8]
+
+    assert Archive(content).unpacked() == [b"inside" * 100]
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="macOS does not enforce the limit")
+def test_running_out_of_memory_is_not_taken_for_an_unreadable_archive():
+    stream = io.BytesIO()
+    with gzip.open(stream, "wb") as file:
+        for _ in range(500):
+            file.write(bytes(1 << 20))
+    content = stream.getvalue()
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    in_use = int(Path("/proc/self/statm").read_text().split()[0]) * resource.getpagesize()
+
+    resource.setrlimit(resource.RLIMIT_AS, (in_use + (100 << 20), hard))
+    try:
+        with pytest.raises(MemoryError):
+            Archive(content).unpacked()
+    finally:
+        resource.setrlimit(resource.RLIMIT_AS, (soft, hard))

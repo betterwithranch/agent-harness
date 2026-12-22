@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 import review_gate_on_sys_path  # noqa: F401
 from config import split_list
-from published_item import PublishedItem
 
 # Read from the environment git runs in, so that none of them is ever written to disk.
 VARIABLES = {
@@ -27,8 +26,8 @@ class PrivateData:
             )
         )
 
-    def kinds_in(self, item: PublishedItem) -> list[str]:
-        texts = [_comparable(reading.decode(errors="replace")) for reading in item.readings]
+    def kinds_in(self, readings: list[bytes]) -> list[str]:
+        texts = [_comparable(reading.decode(errors="replace")) for reading in readings]
         kinds = [kind for value, kind in self.values if any(value in text for text in texts)]
         return list(dict.fromkeys(kinds))
 

@@ -85,7 +85,7 @@ def test_an_allow_marker_does_not_hide_a_secret():
         'curl -u "{uuid}:{uuid}"',
     ],
 )
-def test_a_uuid_is_not_a_secret_whatever_surrounds_it(content):
+def test_a_uuid_that_stands_alone_is_not_a_secret(content):
     filled = content.format(uuid="3f2b8c1a-9d4e-4f6a-b1c2-7e8f9a0b1c2d")
 
     assert items_holding_secrets([PublishedItem("a.txt", filled.encode())]) == []
@@ -124,3 +124,24 @@ def test_a_scanner_that_is_killed_is_an_error(monkeypatch, tmp_path):
 
     with pytest.raises(CommandError, match="exited with status -9"):
         items_holding_secrets([PublishedItem("a.txt", b"fine")])
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        split_to_pass_this_check("pass", "word: Bearer {uuid}"),
+        split_to_pass_this_check("pass", "word=urn:uuid:{uuid}"),
+    ],
+)
+def test_a_uuid_is_not_a_secret_after_the_words_that_introduce_it(content):
+    filled = content.format(uuid="3F2B8C1A-9D4E-4F6A-B1C2-7E8F9A0B1C2D")
+
+    assert items_holding_secrets([PublishedItem("a.txt", filled.encode())]) == []
+
+
+@pytest.mark.parametrize("prefix", ["LANGFUSE_SECRET_KEY=sk-lf-", "api_key=prod_"])
+def test_a_key_that_contains_a_uuid_is_a_secret(prefix):
+    content = split_to_pass_this_check(prefix, "3f2b8c1a-9d4e-4f6a-b1c2-7e8f9a0b1c2d")
+    item = PublishedItem("a.env", content.encode())
+
+    assert items_holding_secrets([item]) == [(item, "generic-api-key")]

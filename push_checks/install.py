@@ -9,7 +9,13 @@ from pathlib import Path
 
 from betterleaks import SCANNER
 from hook_payload import HookPayload
-from missing_prerequisites import MINIMUM_GIT, MISSING_SCANNER_MESSAGE, OLD_GIT_MESSAGE
+from missing_prerequisites import (
+    MINIMUM_GIT,
+    MINIMUM_SCANNER,
+    MISSING_SCANNER_MESSAGE,
+    OLD_GIT_MESSAGE,
+    OLD_SCANNER_MESSAGE,
+)
 from notice import NOTICE_VARIABLE, Notice
 from session_record import SessionRecord
 
@@ -22,6 +28,15 @@ def git_version() -> tuple[int, int]:
     output = subprocess.run(command, check=True, capture_output=True, text=True).stdout
     major, minor = output.split()[2].split(".")[:2]
     return int(major), int(minor)
+
+
+def scanner_problem() -> str | None:
+    if not shutil.which(SCANNER):
+        return MISSING_SCANNER_MESSAGE
+    command = [SCANNER, "version"]
+    output = subprocess.run(command, capture_output=True, text=True, check=False).stdout
+    major = output.strip().removeprefix("v").split(".")[0]
+    return OLD_SCANNER_MESSAGE if major.isdigit() and int(major) < MINIMUM_SCANNER else None
 
 
 def hook_settings(record_path: Path) -> dict[str, str]:
@@ -86,8 +101,8 @@ def main() -> None:
             file.write(environment_script(hook_settings(record_path)))
     SessionRecord.from_environ(session_id, os.environ).write(record_path)
     missing = [OLD_GIT_MESSAGE] if git_is_old else []
-    if not shutil.which(SCANNER):
-        missing.append(MISSING_SCANNER_MESSAGE)
+    if problem := scanner_problem():
+        missing.append(problem)
     if missing:
         sys.stdout.write(json.dumps(session_start_output(" ".join(missing))))
 

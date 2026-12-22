@@ -5,7 +5,7 @@ import textwrap
 import pytest
 from conftest import bare_repository, commit, git
 from published_item import PublishedItem
-from push import Push, Ref
+from push import Push
 
 ZEROS = "0" * 40
 SHA = "1" * 40
@@ -239,10 +239,10 @@ def test_a_destination_branch_name_need_not_be_utf8(repo, remote, push_of):
     ("refspec", "remote_name"),
     [("HEAD^{/a b}", "refs/heads/next"), ("refs/heads/work", "refs/heads/a\u00a0b")],
 )
-def test_a_blank_character_does_not_split_a_hook_line(refspec, remote_name):
+def test_reads_the_object_id_and_remote_name_of_a_hook_line_whole(refspec, remote_name):
     push = Push.from_hook_input("unused", [f"{refspec} {SHA} {remote_name} {ZEROS}\n"])
 
-    assert push == Push("unused", (Ref(SHA, remote_name),))
+    assert push == Push("unused", (SHA,), (remote_name,))
 
 
 def test_a_deletion_publishes_nothing():

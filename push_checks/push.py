@@ -1,44 +1,34 @@
+import os
 from collections.abc import Iterable
 from dataclasses import dataclass
 
 from git_command import git
-from git_names import name_bytes, read_name, shown_name
-from git_output import ChangedFile, GitObject
+from git_output import ChangedFile, GitObject, shown_name
 from published_item import PublishedItem, short_name
 
 
 @dataclass(frozen=True)
-class Ref:
-    local_sha: str
-    remote_name: str
-
-    @classmethod
-    def from_hook_line(cls, line: str) -> "Ref":
-        # The first field is the refspec as typed, which may hold spaces.
-        # Only a space separates them: a ref name can hold other blank characters.
-        _, local_sha, remote_name, _ = line.rstrip("\n").rsplit(" ", 3)
-        return cls(local_sha, remote_name)
-
-    @property
-    def deletes(self) -> bool:
-        return not self.local_sha.strip("0")
-
-
-@dataclass(frozen=True)
 class Push:
+    """What a push sends: deletions, which send nothing, are left out."""
+
     url: str
-    refs: tuple[Ref, ...]
+    local_shas: tuple[str, ...]
+    remote_names: tuple[str, ...]
 
     @classmethod
     def from_hook_input(cls, url: str, lines: Iterable[str]) -> "Push":
-        refs = (Ref.from_hook_line(line) for line in lines if line.strip())
-        return cls(url, tuple(ref for ref in refs if not ref.deletes))
+        # The first field is the refspec as typed, which may hold spaces.
+        # Only a space separates them: a ref name can hold other blank characters.
+        fields = [line.rstrip("\n").rsplit(" ", 3) for line in lines if line.strip()]
+        # A deletion is sent as an object ID of zeros.
+        sent = [(sha, name) for _, sha, name, _ in fields if sha.strip("0")]
+        return cls(url, tuple(sha for sha, _ in sent), tuple(name for _, name in sent))
 
     def published_items(self) -> list[PublishedItem]:
-        if not self.refs:
+        if not self.local_shas:
             return []
         held = self._fetch_destination_tips()
-        wanted = [ref.local_sha for ref in self.refs] + [f"^{sha}" for sha in held]
+        wanted = [*self.local_shas, *(f"^{sha}" for sha in held)]
         # Read from stdin, because a repository can have more refs than a command line holds.
         revisions = _lines(wanted)
         listing = shown_name(git("rev-list", "--objects", "--stdin", stdin=revisions))
@@ -51,14 +41,14 @@ class Push:
             if file.sha in paths:
                 paths[file.sha].add(file.path)
         ref_names = [
-            PublishedItem("a branch or tag name", name_bytes(ref.remote_name)) for ref in self.refs
+            PublishedItem("a branch or tag name", os.fsencode(name)) for name in self.remote_names
         ]
         return ref_names + names + self._contents(paths)
 
     def _fetch_destination_tips(self) -> list[str]:
         # Tracking refs can be stale, or describe another repository, so the destination is asked.
         listing = git("ls-remote", "--refs", "--heads", "--tags", "--", self.url)
-        lines = read_name(listing).split("\n")[:-1]
+        lines = os.fsdecode(listing).split("\n")[:-1]
         tips = {ref: sha for sha, ref in (line.split("\t") for line in lines)}
         held = git("cat-file", "--batch-check", stdin=_lines(tips.values())).splitlines()
         missing = [ref for ref, line in zip(tips, held, strict=True) if line.endswith(b" missing")]
@@ -71,7 +61,7 @@ class Push:
     def _new_names(self, changed: list[ChangedFile]) -> set[str]:
         # A name the destination already has stays published, so editing that file adds nothing.
         names = {file.path for file in changed if file.added}
-        peeled = _lines(f"{ref.local_sha}^{{}}" for ref in self.refs)
+        peeled = _lines(f"{sha}^{{}}" for sha in self.local_shas)
         for line in git("cat-file", "--batch-check", stdin=peeled).decode().splitlines():
             sha, kind, _ = line.split()
             if kind == "tree":
@@ -100,4 +90,4 @@ class Push:
 
 
 def _lines(values: Iterable[str]) -> bytes:
-    return name_bytes("".join(f"{value}\n" for value in values))
+    return os.fsencode("".join(f"{value}\n" for value in values))

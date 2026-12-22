@@ -1,9 +1,11 @@
-from betterleaks import NOT_ON_PATH
+from betterleaks import NOT_ON_PATH, SCANNER
 from notice import Notice
 from refusal import Refusal
 
 # The first version that runs a hook named in configuration. Older ones ignore it silently.
 MINIMUM_GIT = (2, 54)
+# Older ones don't take the options the scan passes.
+MINIMUM_SCANNER = 2
 
 
 def _message(reason: str, fix: str, formula: str) -> str:
@@ -21,7 +23,16 @@ OLD_GIT_MESSAGE = _message(
     "upgrade git",
     "git",
 )
-MISSING_SCANNER_MESSAGE = _message(NOT_ON_PATH, "install Betterleaks", "betterleaks")
+
+
+def _scanner_message(reason: str, fix: str) -> str:
+    return _message(reason, fix, SCANNER)
+
+
+MISSING_SCANNER_MESSAGE = _scanner_message(NOT_ON_PATH, "install Betterleaks")
+OLD_SCANNER_MESSAGE = _scanner_message(
+    f"`{SCANNER}` is older than {MINIMUM_SCANNER}.0", "upgrade Betterleaks"
+)
 
 
 def refuse_for_old_git(notice: Notice) -> str:

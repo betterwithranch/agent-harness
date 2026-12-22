@@ -20,7 +20,12 @@ SEPARATOR = b"\n\n"
 PIECE_SIZE = 10_000
 # A secret no longer than this lies whole in some piece.
 PIECE_OVERLAP = 5_000
-UUID = re.compile(rb"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+# A UUID names something and isn't private. Only one that stands alone is taken out: inside a
+# longer token it is part of a key. The words that introduce one go with it.
+LONE_UUID = re.compile(
+    rb"(?:\bBearer[ \t]+|\burn:uuid:)?"
+    rb"(?<![\w-])[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}(?![\w-])"
+)
 
 
 class MissingScanner(Exception):
@@ -49,8 +54,7 @@ def items_holding_secrets(items: list[PublishedItem]) -> list[tuple[PublishedIte
     holders: dict[bytes, list[PublishedItem]] = {}
     for item in items:
         for reading in item.readings:
-            # A UUID names something and isn't private, so the scanner never sees one.
-            for piece in _pieces(UUID.sub(b"", reading)):
+            for piece in _pieces(LONE_UUID.sub(b"", reading)):
                 holders.setdefault(piece, []).append(item)
     if not holders:
         return []

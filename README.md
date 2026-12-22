@@ -39,7 +39,7 @@ to run, every Bash command is denied.
 
 With git older than 2.54, the session is set up to refuse every push instead. That setting,
 `core.hooksPath`, also stops repositories' own git hooks from running until git is upgraded.
-Without Betterleaks, the push is refused when the hook runs.
+Without Betterleaks 2.0 or later, the push is refused when the hook runs.
 
 In either case you are told what is missing and how to fix it, when the session starts and when a
 push is refused: the plugin sends a `systemMessage` and asks Claude to pass it on. Whether the
@@ -108,13 +108,15 @@ The push checks are not a security boundary:
 - The content of Git LFS files isn't scanned, only the pointer git holds.
 - A push that only deletes a branch or tag needs no review.
 - Before scanning, the hook fetches any branch or tag of the destination that the clone lacks.
+  In a shallow clone that can download much of the history, so the first push can be slow.
 - The scan covers what the destination's branches and tags don't already hold. A value whose
   variable is unset isn't checked, and neither are author names or addresses.
 - UTF-16 and UTF-32 are read, and zip, tar, gzip, bzip2 and xz archives are opened, including
   Office files. Other encodings and formats, and Betterleaks rules that depend on a file's name,
   find nothing.
 - A secret longer than 5,000 bytes, other than a private key, can be missed.
-- A UUID is never treated as a key, so a provider's key in that form, such as Heroku's or Snyk's,
+- A secret joined to a UUID by a colon, as in an `id:secret` password, can be missed.
+- A UUID that stands alone is never treated as a key, so a provider's key in that form, such as Heroku's or Snyk's,
   isn't caught.
 - Session transcripts aren't recognised as such. One is refused only for a key or a private value
   in it.

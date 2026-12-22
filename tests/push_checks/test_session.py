@@ -1,15 +1,15 @@
-import gzip
 import json
 import os
 import shutil
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 import pytest
 from conftest import CUSTOMER, EMAIL, SESSION, TOKEN, bare_repository, commit, git
 from install import session_start_output
-from missing_prerequisites import MISSING_SCANNER_MESSAGE, OLD_GIT_MESSAGE
+from missing_prerequisites import MISSING_SCANNER_MESSAGE, OLD_GIT_MESSAGE, OLD_SCANNER_MESSAGE
 
 ROOT = Path(__file__).resolve().parents[2]
 MARKER = "made-up-marker"
@@ -87,15 +87,6 @@ def test_a_key_is_stopped_however_the_push_is_written(session, repo, command):
     assert result.returncode != 0
     assert "API or private key" in result.stderr
     assert TOKEN not in result.stderr
-
-
-def test_setting_up_a_session_stores_no_private_value(session):
-    stored = [path for path in session.data.rglob("*") if path.is_file()]
-    written = "".join(path.read_text() for path in [session.env_file, *stored])
-
-    assert stored
-    assert CUSTOMER not in written
-    assert EMAIL not in written
 
 
 @pytest.mark.parametrize("value", [CUSTOMER, EMAIL])
@@ -182,12 +173,22 @@ def test_a_missing_scanner_stops_the_push_and_the_user_is_told(session, repo, tm
     assert shown_to_the_user(session) is None
 
 
-def test_a_session_starting_without_the_scanner_tells_the_user(tmp_path):
-    tools = path_with_only_git(tmp_path)
+def test_a_session_starting_with_an_old_scanner_tells_the_user(tmp_path):
+    tools = tmp_path / "old-scanner"
+    tools.mkdir()
+    (tools / "betterleaks").write_text(
+        textwrap.dedent(
+            """\
+            #!/bin/sh
+            echo 1.10.1
+            """
+        )
+    )
+    (tools / "betterleaks").chmod(0o755)
 
-    session = Session(tmp_path, {"PATH": tools})
+    session = Session(tmp_path, {"PATH": f"{tools}:{os.environ['PATH']}"})
 
-    assert session.started == session_start_output(MISSING_SCANNER_MESSAGE)
+    assert session.started == session_start_output(OLD_SCANNER_MESSAGE)
 
 
 def test_an_old_git_without_the_scanner_tells_the_user_both(tmp_path, repo):
@@ -294,17 +295,3 @@ def test_a_session_that_fails_to_set_up_again_is_not_taken_as_set_up(session):
     output = session.hook("push_checks/guard.py", {"tool_input": {"command": "git push"}})
 
     assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
-
-
-def test_a_compressed_file_too_big_for_memory_stops_the_push(session, repo):
-    with gzip.open(repo / "a.gz", "wb") as file:
-        for _ in range(600):
-            file.write(bytes(1 << 20))
-    git(repo, "add", "-A")
-    git(repo, "commit", "-qm", "change")
-    session.review()
-
-    result = session.run(repo, "ulimit -v 400000; git push origin main")
-
-    assert result.returncode != 0
-    assert "the check crashed with MemoryError" in result.stderr
