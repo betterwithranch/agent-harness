@@ -90,11 +90,16 @@ def _named(hook: object) -> str:
     return f"hook `{hook}`"
 
 
+def not_run(why: str) -> str:
+    """How messages say that a hook was left unrun."""
+    return f"was not run: {why}"
+
+
 def _hook(declared: object) -> CommandHook | Rejected:
     key = json.dumps(declared, sort_keys=True)
 
     def rejected(problem: str, *, failed: bool = True) -> Rejected:
-        return Rejected(key, subject, f"was not run: {problem}", failed)
+        return Rejected(key, subject, not_run(problem), failed)
 
     if not isinstance(declared, dict):
         subject = "hook"

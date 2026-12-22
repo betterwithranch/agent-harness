@@ -7,7 +7,7 @@ import os
 import subprocess
 import time
 
-from hook_settings import CommandHook, Rejected
+from hook_settings import CommandHook, Rejected, not_run
 from outcome import interpret
 from process import execute
 from report import RepoEvent, Report
@@ -20,7 +20,7 @@ def run(hook: CommandHook | Rejected, event: RepoEvent) -> Report:
     label = f"{event.prefix} {hook.name}"
     remaining = event.deadline - time.monotonic()
     if remaining <= 0:
-        return _unrun(f"{label} was not run: no time left for this event.")
+        return _unrun(f"{label} {not_run('no time left for this event.')}")
     timeout = min(hook.timeout, remaining)
     try:
         code, stdout, stderr = execute(
