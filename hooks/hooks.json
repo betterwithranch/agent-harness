@@ -21,6 +21,7 @@
           {
             "type": "command",
             "if": "Bash(git*push*)",
+            "onFailure": "block",
             "command": "python3",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/review_gate/hook.py"

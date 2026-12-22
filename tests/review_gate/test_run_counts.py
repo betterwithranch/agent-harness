@@ -1,3 +1,6 @@
+import os
+
+import pytest
 from gate import RunCounts
 
 
@@ -13,3 +16,16 @@ def test_sessions_count_separately(tmp_path):
     RunCounts(tmp_path, first).add("code-review")
 
     assert RunCounts(tmp_path, second).of("code-review") == 0
+
+
+def test_interrupted_write_keeps_the_previous_counts(tmp_path, monkeypatch):
+    RunCounts(tmp_path, "session").add("code-review")
+
+    def interrupted(*_):
+        raise OSError
+
+    monkeypatch.setattr(os, "replace", interrupted)
+    with pytest.raises(OSError):
+        RunCounts(tmp_path, "session").add("code-review")
+
+    assert RunCounts(tmp_path, "session").of("code-review") == 1

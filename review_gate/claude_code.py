@@ -1,10 +1,9 @@
 """Translate Claude Code hook payloads into gate calls, and gate results into hook output."""
 
-from __future__ import annotations
-
+from collections.abc import Mapping
 from dataclasses import dataclass
 
-from gate import MissingReviews, ReviewGate, RunCapReached
+from gate import GateConfig, MissingReviews, ReviewGate, RunCapReached
 
 
 @dataclass(frozen=True)
@@ -16,6 +15,22 @@ class SkillRun:
 @dataclass(frozen=True)
 class BashCommand:
     command: str
+
+
+def gate_config(manifest: dict[str, dict], environ: Mapping[str, str]) -> GateConfig:
+    # Claude Code exports only the options the user has set, so defaults come from the manifest.
+    options = manifest["userConfig"]
+    max_runs = environ.get("CLAUDE_PLUGIN_OPTION_MAX_RUNS", options["max_runs"]["default"])
+    # A list option is exported as one comma-separated string.
+    skills = environ.get("CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS")
+    required_skills = (
+        options["required_skills"]["default"]
+        if skills is None
+        else [
+            skill_name(name.strip().removeprefix("/")) for name in skills.split(",") if name.strip()
+        ]
+    )
+    return GateConfig(max_runs=int(float(max_runs)), required_skills=tuple(required_skills))
 
 
 def session_id(payload: dict[str, object]) -> str:
@@ -33,7 +48,6 @@ def text_at(mapping: dict[str, object], key: str) -> str | None:
 
 
 def parse_event(payload: dict[str, object]) -> SkillRun | BashCommand | None:
-    """The one event the gate acts on, or None for any other hook event."""
     event_name = str(payload["hook_event_name"])
     tool_input = payload.get("tool_input")
     tool_input = tool_input if isinstance(tool_input, dict) else {}

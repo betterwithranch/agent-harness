@@ -17,15 +17,18 @@ claude plugin install agent-harness@betterwithranch
 
 ### Requirements
 
+- Claude Code 2.1.295 or later.
 - `python3` 3.10 or later on `PATH`.
 - The `code-review` and `pr-review` skills available in the session.
 
 ### Configuration
 
-`review_gate/config.json` holds:
+Set these with `/plugin configure agent-harness@betterwithranch`:
 
-- `required_skills`: the skills that must run before a push.
+- `required_skills`: the skills that must run before a push. Defaults to `code-review` and
+  `pr-review`.
 - `max_runs`: the number of runs after which Claude is told to stop running a skill.
+  Defaults to 3.
 
 ### Behavior and limits
 
@@ -33,6 +36,9 @@ claude plugin install agent-harness@betterwithranch
   were fixed.
 - `max_runs` is advisory. From that run on, Claude is told not to run the skill again,
   but further runs aren't blocked.
+- When the gate's own hook fails, for example because `python3` is missing or the run
+  counts file is corrupt, pushes are denied. So are other git commands that contain
+  `push`, such as `git log --grep push`.
 - Only `git push` through the Bash tool is gated. A push made another way, such as
   through `bash -c`, a full path to git, an alias or a script, is not caught.
 
