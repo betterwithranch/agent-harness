@@ -20,6 +20,7 @@ then take the gaps one at a time with that skill, all in the same message.
 1. **A verify skill and script exist.**
    Expect: a skill in `.claude/skills/` says when to run a script and how to read its results. The script boots the real app, runs one happy path, checks its own results and exits non-zero on failure. Model calls, if any, sit behind a flag.
    Check: look for the skill and the script, run the script, and confirm it fails when the happy path breaks.
+   n/a if the repo holds only documentation, because there is no app to boot.
 
 2. **A review gate hook exists.**
    Expect: a `PreToolUse` hook on `git push`, from the project settings or an enabled plugin, blocks the push until `/code-review`, `/pr-review` and the relevant convention skills have run, with a cap on rounds.
