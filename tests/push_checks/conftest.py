@@ -6,8 +6,8 @@ import subprocess
 import pytest
 
 EMAIL = "someone@example.invalid"
-ACCOUNT = "00000000-1111-2222-3333-444444444444"
-SESSION = "55555555-6666-7777-8888-999999999999"
+CUSTOMER = "acme-widgets"
+SESSION = "a-session"
 
 
 def split_to_pass_this_check(*parts):
@@ -41,7 +41,7 @@ def url_the_hook_checks(repository):
 @pytest.fixture(autouse=True)
 def without_session_or_user_git_config(monkeypatch):
     for name in list(os.environ):
-        if name.startswith(("GIT_CONFIG", "CLAUDE_")):
+        if name.startswith(("GIT_CONFIG", "CLAUDE_", "AGENT_HARNESS_")):
             monkeypatch.delenv(name)
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
     for role in ("AUTHOR", "COMMITTER"):

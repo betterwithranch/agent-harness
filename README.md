@@ -21,9 +21,8 @@ that a later commit deletes, a file name, a commit or tag message, or a branch o
 | Flagged | How it is recognised |
 |---|---|
 | API keys, tokens and private keys | [Betterleaks](https://github.com/betterleaks/betterleaks) rules. Allow markers such as `gitleaks:allow` are ignored |
-| Your account email, account ID and organization ID | `CLAUDE_CODE_USER_EMAIL`, `CLAUDE_CODE_ACCOUNT_UUID`, `CLAUDE_CODE_ORGANIZATION_UUID` |
-| Values you choose, such as a customer's name | The `private_values` setting |
-| Session transcripts | JSON Lines records with a UUID session ID. `history.jsonl` files under `evals/` are exempt |
+| Your account email | `CLAUDE_CODE_USER_EMAIL` |
+| Values you choose, such as a customer's name | `AGENT_HARNESS_PRIVATE_VALUES`, separated by commas |
 
 A refusal names the kind and the file, never the value.
 
@@ -72,8 +71,18 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
   `pr-review`.
 - `max_runs`: the number of runs after which Claude is told to stop running a skill.
   Defaults to 3.
-- `private_values`: further values that a push must not contain. In a cloud environment you
-  can instead set `CLAUDE_PLUGIN_OPTION_PRIVATE_VALUES`, separated by commas.
+
+### Your private values
+
+List values a push must not contain in `AGENT_HARNESS_PRIVATE_VALUES`, separated by commas. It is
+an environment variable rather than a plugin setting so that the plugin never writes it to disk.
+
+- claude.ai cloud environment: add it to the environment's variables, then start a new session.
+- Mac or Linux: add `export AGENT_HARNESS_PRIVATE_VALUES="Acme Widgets,other value"` to
+  `~/.zshrc` or `~/.bashrc`, then start Claude Code from a new shell.
+
+The account email is read from `CLAUDE_CODE_USER_EMAIL`. Claude Code cloud sessions set it. Whether
+a local install does hasn't been confirmed; if yours doesn't, list your email above.
 
 ### Behavior and limits
 
@@ -104,11 +113,12 @@ The push checks are not a security boundary:
   isn't checked, and neither are author addresses.
 - UTF-16 and UTF-32 are read, and archives are opened. Other encodings, and Betterleaks rules
   that depend on a file's name, find nothing.
-- A transcript is recognised by a UUID session ID.
+- Session transcripts aren't recognised as such. One is refused only for a key or a private value
+  in it.
 - Settings changed during a session apply from the next session.
 - A first push of a large repository holds every new object in memory.
-- The plugin keeps your settings, private values included, in
-  `${CLAUDE_PLUGIN_DATA}/push-checks/<session_id>.json`, readable only by you and not deleted.
+- The plugin writes none of your private values to disk. The scan does write temporary copies of
+  the files being pushed, and deletes them.
 
 ### Resetting the count
 

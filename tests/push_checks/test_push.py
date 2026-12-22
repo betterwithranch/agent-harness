@@ -23,8 +23,8 @@ def contents(items):
     return [item.content for item in items]
 
 
-def paths(items):
-    return [item.path for item in items]
+def labels(items):
+    return [item.label for item in items]
 
 
 @pytest.mark.parametrize("refspec", ["refs/heads/work", "HEAD^{/a b}"])
@@ -41,7 +41,7 @@ def test_lists_a_file_under_every_path_it_has(repo, published):
     commit(repo, "a.txt", "shared")
     commit(repo, "b.txt", "shared")
 
-    assert {item.path for item in published() if item.content == b"shared"} == {"a.txt", "b.txt"}
+    assert {item.label for item in published() if item.content == b"shared"} == {"a.txt", "b.txt"}
 
 
 def test_lists_a_file_that_a_later_commit_deletes(repo, published):
@@ -56,14 +56,14 @@ def test_lists_the_new_name_of_a_renamed_file(repo, published):
     git(repo, "mv", "readme.txt", "renamed.txt")
     git(repo, "commit", "-qm", "rename")
 
-    assert "renamed.txt" in paths(published())
+    assert "the name of renamed.txt" in labels(published())
 
 
 def test_removing_a_published_file_does_not_publish_its_name(repo, published):
     git(repo, "rm", "-q", "readme.txt")
     git(repo, "commit", "-qm", "remove")
 
-    assert "readme.txt" not in paths(published())
+    assert "the name of readme.txt" not in labels(published())
 
 
 def test_a_merge_does_not_list_names_the_destination_has(repo, published):
@@ -75,7 +75,7 @@ def test_a_merge_does_not_list_names_the_destination_has(repo, published):
     git(repo, "checkout", "-q", "feature")
     git(repo, "merge", "-q", "--no-edit", "main")
 
-    found = paths(published())
+    found = labels(published())
 
     assert "mine.txt" in found
     assert "theirs.txt" not in found
@@ -118,7 +118,7 @@ def test_lists_the_message_of_a_merged_signed_tag(repo, tmp_path, published):
 def test_a_file_name_with_a_line_separator_is_listed(repo, published):
     commit(repo, "a\u2028b.txt", "new content")
 
-    assert "a\u2028b.txt" in paths(published())
+    assert "a\u2028b.txt" in labels(published())
 
 
 def test_a_destination_branch_name_need_not_be_utf8(repo, remote, published):

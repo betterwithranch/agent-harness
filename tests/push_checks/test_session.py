@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import ACCOUNT, EMAIL, SESSION, TOKEN, bare_repository, commit, git
+from conftest import CUSTOMER, EMAIL, SESSION, TOKEN, bare_repository, commit, git
 
 ROOT = Path(__file__).resolve().parents[2]
 MARKER = "made-up-marker"
@@ -15,11 +15,13 @@ MARKER = "made-up-marker"
 class Session:
     def __init__(self, tmp_path, environ=()):
         self.env_file = tmp_path / "env.sh"
+        self.data = tmp_path / "plugin data"
         self.environ = {
             **os.environ,
             "CLAUDE_ENV_FILE": str(self.env_file),
-            "CLAUDE_PLUGIN_DATA": str(tmp_path / "plugin data"),
-            "CLAUDE_CODE_ACCOUNT_UUID": ACCOUNT,
+            "CLAUDE_PLUGIN_DATA": str(self.data),
+            "AGENT_HARNESS_PRIVATE_VALUES": CUSTOMER,
+            "CLAUDE_CODE_USER_EMAIL": EMAIL,
             **dict(environ),
         }
         self.started = self.hook("push_checks/install.py", {})
@@ -82,6 +84,34 @@ def test_a_key_is_stopped_however_the_push_is_written(session, repo, command):
     assert result.returncode != 0
     assert "API or private key" in result.stderr
     assert TOKEN not in result.stderr
+
+
+def test_no_private_value_is_written_to_disk(session):
+    stored = [path for path in session.data.rglob("*") if path.is_file()]
+    written = "".join(path.read_text() for path in [session.env_file, *stored])
+
+    assert stored
+    assert CUSTOMER not in written
+    assert EMAIL not in written
+
+
+@pytest.mark.parametrize("value", [CUSTOMER, EMAIL])
+def test_a_private_value_is_stopped(session, repo, value):
+    commit(repo, "a.txt", f"for {value}")
+    session.review()
+
+    result = session.run(repo, "git push origin main")
+
+    assert "Push blocked: it would publish private data." in result.stderr
+    assert value not in result.stderr
+
+
+def test_a_uuid_does_not_stop_a_push(session, repo):
+    record = {"type": "user", "sessionId": "55555555-6666-7777-8888-999999999999"}
+    commit(repo, "history.jsonl", json.dumps(record))
+    session.review()
+
+    assert session.run(repo, "git push origin main").returncode == 0
 
 
 def test_an_unreviewed_push_is_stopped(session, repo):
@@ -228,12 +258,15 @@ def test_file_names_in_a_first_commit_are_checked_whatever_git_log_shows(session
     git(repo, "config", "log.showroot", "false")
     git(repo, "checkout", "-q", "--orphan", "fresh")
     git(repo, "rm", "-qrf", ".")
-    commit(repo, f"{ACCOUNT}.txt", "clean")
+    commit(repo, f"{CUSTOMER}.txt", "clean")
     session.review()
 
     result = session.run(repo, "git push origin fresh")
 
-    assert "account ID in a file with a private name" in result.stderr
+    assert (
+        "value listed in AGENT_HARNESS_PRIVATE_VALUES in a file with a private name"
+        in result.stderr
+    )
 
 
 def test_signed_commits_are_checked_when_git_log_shows_signatures(session, repo, tmp_path):

@@ -3,8 +3,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+import review_gate_on_sys_path  # noqa: F401
+from config import DATA_DIRECTORY, GATE_VARIABLES
 from private_atomic_file import PrivateAtomicFile
-from private_data import VARIABLES
 
 
 @dataclass(frozen=True)
@@ -16,11 +17,7 @@ class SessionRecord:
 
     @classmethod
     def from_environ(cls, session_id: str, environ: Mapping[str, str]) -> "SessionRecord":
-        carried = {
-            name: value
-            for name, value in environ.items()
-            if name in VARIABLES or name.startswith("CLAUDE_PLUGIN_")
-        }
+        carried = {name: environ[name] for name in GATE_VARIABLES if name in environ}
         return cls(session_id, carried)
 
     @classmethod
@@ -30,10 +27,9 @@ class SessionRecord:
 
     @staticmethod
     def path_for(environ: Mapping[str, str], session_id: str) -> Path:
-        return Path(environ["CLAUDE_PLUGIN_DATA"]) / "push-checks" / f"{session_id}.json"
+        return Path(environ[DATA_DIRECTORY]) / "push-checks" / f"{session_id}.json"
 
     def write(self, path: Path) -> None:
-        # It holds the user's private values, which only a `PrivateAtomicFile` keeps to the owner.
         PrivateAtomicFile(path).write(
             json.dumps({"session_id": self.session_id, "environ": self.environ})
         )

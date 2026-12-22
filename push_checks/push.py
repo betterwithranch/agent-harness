@@ -47,7 +47,7 @@ class Push:
         paths = {sha: {path} if path else set() for sha, _, path in entries}
         changed = self._changed_files(git("rev-list", *history, stdin=revisions))
         names = [
-            PublishedItem(f"the name of {path}", path.encode(), path)
+            PublishedItem(f"the name of {path}", path.encode())
             for path in sorted({file.path for file in changed})
         ]
         for file in changed:
@@ -84,7 +84,7 @@ class Push:
             short = f"{found.kind} {found.sha[:7]}"
             if found.kind == "blob":
                 items += [
-                    PublishedItem(path, found.content, path) for path in sorted(paths[found.sha])
+                    PublishedItem(path, found.content) for path in sorted(paths[found.sha])
                 ] or [PublishedItem(short, found.content)]
             elif found.kind != "tree":
                 items.append(PublishedItem(f"the message of {short}", found.message))

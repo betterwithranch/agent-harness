@@ -8,6 +8,12 @@ from plugin_options import split_list
 
 MANIFEST = Path(__file__).resolve().parents[1] / ".claude-plugin" / "plugin.json"
 
+DATA_DIRECTORY = "CLAUDE_PLUGIN_DATA"
+MAX_RUNS = "CLAUDE_PLUGIN_OPTION_MAX_RUNS"
+REQUIRED_SKILLS = "CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS"
+# Everything a session's gate reads from its environment.
+GATE_VARIABLES = (DATA_DIRECTORY, MAX_RUNS, REQUIRED_SKILLS)
+
 
 class _SkillsOption(TypedDict):
     default: list[str]
@@ -34,8 +40,8 @@ def skill_name(raw: str) -> str:
 def gate_config(manifest: _Manifest, environ: Mapping[str, str]) -> GateConfig:
     # Claude Code exports only the options the user has set, so defaults come from the manifest.
     options = manifest["userConfig"]
-    max_runs = environ.get("CLAUDE_PLUGIN_OPTION_MAX_RUNS", options["max_runs"]["default"])
-    skills = environ.get("CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS")
+    max_runs = environ.get(MAX_RUNS, options["max_runs"]["default"])
+    skills = environ.get(REQUIRED_SKILLS)
     required_skills = (
         options["required_skills"]["default"]
         if skills is None
@@ -45,5 +51,5 @@ def gate_config(manifest: _Manifest, environ: Mapping[str, str]) -> GateConfig:
 
 
 def session_gate(session_id: str, environ: Mapping[str, str]) -> ReviewGate:
-    counts = RunCounts(Path(environ["CLAUDE_PLUGIN_DATA"]) / "review-gate", session_id)
+    counts = RunCounts(Path(environ[DATA_DIRECTORY]) / "review-gate", session_id)
     return ReviewGate(gate_config(json.loads(MANIFEST.read_text()), environ), counts)

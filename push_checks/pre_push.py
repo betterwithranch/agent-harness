@@ -1,3 +1,4 @@
+import os
 import sys
 from collections.abc import Iterable
 from pathlib import Path
@@ -28,7 +29,7 @@ def refusal(url: str, lines: Iterable[str], record_path: Path) -> str | None:
     if not items:
         return None
     record = SessionRecord.read(record_path)
-    found = DataScan(PrivateData.from_environ(record.environ)).findings(items)
+    found = DataScan(PrivateData.from_environ(os.environ)).findings(items)
     if found:
         return block_message(found)
     missing = session_gate(record.session_id, record.environ).missing_reviews()

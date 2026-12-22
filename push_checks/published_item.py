@@ -8,7 +8,6 @@ UTF16_MARKS = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
 class PublishedItem:
     label: str
     content: bytes
-    path: str = ""
 
     @property
     def readings(self) -> list[bytes]:

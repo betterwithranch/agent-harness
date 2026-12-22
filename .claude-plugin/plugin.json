@@ -15,13 +15,6 @@
       "title": "Maximum runs",
       "description": "Number of runs after which Claude is told to stop running a skill.",
       "default": 3
-    },
-    "private_values": {
-      "type": "string",
-      "multiple": true,
-      "sensitive": true,
-      "title": "Private values",
-      "description": "Further values that a push must not contain, such as a customer's name."
     }
   }
 }
