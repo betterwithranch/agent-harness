@@ -68,7 +68,8 @@ any repository the thread edits under the directory it started in, with no trust
 In a cloud session that isn't a project thread, the repository the session started in is
 skipped, because Claude Code loads its hooks itself. For its linked worktrees, this plugin runs
 only the `Stop` and `SubagentStop` hooks, plus `SessionStart` hooks before the first of those. In a worktree
-Claude entered with `EnterWorktree`, Claude Code runs the `Stop` hooks there too, so they run twice.
+Claude entered with `EnterWorktree`, Claude Code runs the `Stop` and
+`SubagentStop` hooks there too, so they run twice.
 
 Hook entries are read from the default branch. Whatever tools the hooks call must be
 installed by the environment.
