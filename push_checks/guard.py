@@ -12,7 +12,7 @@ MAY_PUSH = re.compile(r"push|send-pack|\bgh\b.*\b(create|new)\b", re.DOTALL)
 NOT_SET_UP = Refusal(
     "the push checks weren't set up when this session started, so every command that mentions a "
     "push is refused. Start a new session. If it happens again, check that `git` and `python3` "
-    "3.10 or later are on PATH."
+    "are on PATH."
 )
 
 
