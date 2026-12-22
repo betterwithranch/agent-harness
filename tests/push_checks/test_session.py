@@ -118,12 +118,13 @@ def test_adds_to_the_git_configuration_already_there(tmp_path, repo):
     assert result.stdout == "kept\npre-push\n"
 
 
-@pytest.mark.parametrize("name", ["other.git", "other"])
-def test_a_push_to_a_local_directory_is_not_checked(session, repo, tmp_path, name):
+@pytest.mark.parametrize("name", ["{}/other.git", "{}/other", "~/other"])
+def test_a_push_to_a_local_directory_is_not_checked(tmp_path, repo, name):
+    session = Session(tmp_path, {"HOME": str(tmp_path)})
     bare_repository(tmp_path / "other.git")
     commit(repo, "a.txt", "unreviewed")
 
-    assert session.run(repo, f"git push '{tmp_path / name}' main").returncode == 0
+    assert session.run(repo, f"git push '{name.format(tmp_path)}' main").returncode == 0
 
 
 def fake_old_git(directory):
@@ -146,6 +147,16 @@ def test_a_session_with_everything_it_needs_starts_silently(session):
 
 def test_the_guard_passes_a_plain_push_after_setup(session):
     assert session.hook("push_checks/guard.py", {"tool_input": {"command": "git push"}}) is None
+
+
+def test_the_git_hook_follows_settings_changed_during_the_session(session, repo):
+    commit(repo, "a.txt", "fine")
+    session.environ["CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS"] = "simplify"
+    session.hook("push_checks/guard.py", {"tool_input": {"command": "git push"}})
+
+    result = session.run(repo, "git push origin main")
+
+    assert "Before pushing, run /simplify in" in result.stderr
 
 
 def test_the_guard_denies_a_push_in_a_session_that_was_not_set_up(session):

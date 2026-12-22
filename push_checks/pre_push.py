@@ -1,3 +1,4 @@
+import os
 import sys
 from collections.abc import Iterable
 from pathlib import Path
@@ -11,7 +12,8 @@ from session_record import SessionRecord
 def stays_on_this_machine(url: str) -> bool:
     """A push to a local directory publishes nothing, and test suites make many of them."""
     # Git also finds `repository.git` when `repository` is named.
-    directories = (Path(url), Path(f"{url}.git"))
+    path = os.path.expanduser(url)
+    directories = (Path(path), Path(f"{path}.git"))
     return url.startswith("file://") or any(path.is_dir() for path in directories)
 
 

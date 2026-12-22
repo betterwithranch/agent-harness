@@ -23,7 +23,10 @@ def may_push(command: str) -> bool:
 
 def main() -> None:
     payload = HookPayload.read(sys.stdin)
-    if SessionRecord.path_for(os.environ, payload.session_id).exists():
+    record_path = SessionRecord.path_for(os.environ, payload.session_id)
+    if record_path.exists():
+        # The git hook gets no plugin settings, so each command carries the current ones to it.
+        SessionRecord.from_environ(payload.session_id, os.environ).write(record_path)
         return
     if may_push(payload.command):
         decision = {

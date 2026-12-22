@@ -72,7 +72,7 @@ The check is not a security boundary:
 - A repository's own `pre-push` hook still runs when the check refuses a push. With Git LFS,
   that hook uploads the large files anyway.
 - A push that only deletes a branch or tag needs no review.
-- Settings changed during a session apply from the next session.
+- Git older than 2.9 has no `core.hooksPath`, so pushes aren't refused there.
 
 ### Resetting the count
 
