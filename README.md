@@ -1,7 +1,7 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds one hook set today: the review gate.
+holds one hook set, the review gate, and one skill, `walk-through`.
 
 ## Review gate
 
@@ -47,6 +47,11 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
 Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
 which also blocks pushes again until both reviews are run.
+
+## Walk-through
+
+The `agent-harness:walk-through` skill takes a list of findings, recommendations or tasks
+one item at a time, and acts on each only after you decide.
 
 ## Development
 
