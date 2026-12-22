@@ -14,8 +14,8 @@ Check each expectation below against the repo. Report all six in one table with 
 
 The report covers only these six items. Leave every other problem out, even one in a file you read for them.
 
-Load the `agent-harness:walk-through` skill before writing the report. Give the table first,
-then take the gaps one at a time with that skill, all in the same message.
+Load the `agent-harness:walk-through` skill before writing the report. Then write one message:
+the table, followed by the first gap, presented as that skill says.
 
 1. **A verify skill and script exist.**
    Expect: a skill in `.claude/skills/` says when to run a script and how to read its results. The script boots the real app, runs one happy path, checks its own results and exits non-zero on failure. Model calls, if any, sit behind a flag.
@@ -24,7 +24,7 @@ then take the gaps one at a time with that skill, all in the same message.
 
 2. **A review gate hook exists.**
    Expect: a `PreToolUse` hook on `git push`, from the project settings or an enabled plugin, blocks the push until `/code-review`, `/pr-review` and the relevant convention skills have run, with a cap on rounds.
-   Check: read the hooks in `.claude/settings.json` and in enabled plugins. Run the hook's command with the `PreToolUse` JSON for `git push` on stdin and confirm it denies. Never run `git push` to test it.
+   Check: read the hooks in `.claude/settings.json` and in enabled plugins. Run the hook's command with the `PreToolUse` JSON for `git push` on stdin and confirm it denies. A real push goes through if nothing blocks it, so never run `git push` to test the hook.
    n/a if the repo holds only documentation, because code review doesn't apply.
 
 3. **Hooks load in the sessions that use them.**
