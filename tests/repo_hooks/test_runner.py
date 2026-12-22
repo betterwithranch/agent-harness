@@ -1,6 +1,6 @@
 import json
 
-from hook_settings import parse
+from hook_settings import Rejected
 from report import Report
 from runner import run
 
@@ -39,9 +39,9 @@ def test_reports_a_command_that_cannot_start(make_event, make_hook, tmp_path):
 
 
 def test_reports_why_a_hook_was_rejected(make_event, tmp_path):
-    [rejected] = parse({"hooks": {"Stop": [{"hooks": ["true"]}]}}, "Stop", None)
+    rejected = Rejected("a-key", "entry", "was left out: a reason.", failed=True)
 
     report = run(rejected, make_event())
 
-    message = f"[{tmp_path.name}] Stop hook was not run: not an object."
+    message = f"[{tmp_path.name}] Stop entry was left out: a reason."
     assert report == Report(messages=[message], failed=True)

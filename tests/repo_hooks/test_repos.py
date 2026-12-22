@@ -15,7 +15,7 @@ class TestSessionRepos:
 
         assert session.repo_of(tmp_path / "tree" / "file.py") == Repo(tmp_path / "tree")
 
-    def test_only_the_worktrees_of_a_natively_loaded_start_repository_run(
+    def test_repos_lists_only_the_worktrees_of_a_natively_loaded_start_checkout(
         self, make_repo, make_session, tmp_path
     ):
         repo = make_repo("app")
@@ -31,7 +31,7 @@ class TestSessionRepos:
 
         assert make_session(repo).repo_of(tmp_path / "tree" / "file.py") is None
 
-    def test_the_start_repository_runs_in_a_project_thread(self, make_repo, make_session):
+    def test_repos_includes_the_start_checkout_in_a_project_thread(self, make_repo, make_session):
         repo = make_repo("app")
 
         assert make_session(repo, project_thread=True).repos() == [Repo(repo)]

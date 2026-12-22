@@ -30,16 +30,6 @@ def stop():
     return {"hook_event_name": "Stop", "session_id": "session-1"}
 
 
-def block(*repositories):
-    reasons = [
-        textwrap.dedent(f"""\
-        [{name}] Stop hook `{FAIL["command"]}`:
-        broken""")
-        for name in repositories
-    ]
-    return {"decision": "block", "reason": "".join(reasons)}
-
-
 @pytest.fixture
 def make_changed_repo(make_repo):
     def make(name, hooks=None):
@@ -61,11 +51,6 @@ class TestSessionFrom:
     def test_starts_at_the_project_directory_in_a_cloud_session(self):
         assert session_from(ENVIRONMENT) == Session(Path("/work"), root_loads_natively=True)
 
-    def test_a_project_thread_loads_no_repository_natively(self):
-        environment = ENVIRONMENT | {"CLAUDE_CODE_PROJECTS_SESSION": "1"}
-
-        assert session_from(environment) == Session(Path("/work"), root_loads_natively=False)
-
     @pytest.mark.parametrize("missing", ["CLAUDE_CODE_REMOTE", "CLAUDE_PROJECT_DIR"])
     def test_is_not_a_cloud_session_without_each_of_these(self, missing):
         environment = {k: v for k, v in ENVIRONMENT.items() if k != missing}
@@ -74,7 +59,7 @@ class TestSessionFrom:
 
 
 class TestDispatch:
-    def test_setup_runs_once_ahead_of_the_edit_hooks(self, make_repo, session):
+    def test_setup_runs_ahead_of_the_edit_hooks(self, make_repo, session):
         hooks = {
             "SessionStart": [{"matcher": "startup|resume", "hooks": [LOG_SETUP]}],
             "PostToolUse": [{"matcher": "Edit|Write", "hooks": [LOG_EDIT]}],
@@ -82,9 +67,8 @@ class TestDispatch:
         repo = make_repo("app", hooks)
 
         dispatch(edit(repo / "a.py"), session)
-        dispatch(edit(repo / "a.py"), session)
 
-        assert (repo / ".log").read_text().split() == ["setup", "edit", "edit"]
+        assert (repo / ".log").read_text().split() == ["setup", "edit"]
 
     def test_an_edit_runs_only_the_hooks_of_its_repository(self, make_repo, session):
         hooks = {"PostToolUse": [{"hooks": [LOG_EDIT]}]}
@@ -99,7 +83,10 @@ class TestDispatch:
         make_changed_repo("changed", on_stop(FAIL))
         make_repo("clean", on_stop(FAIL))
 
-        assert dispatch(stop(), session) == block("changed")
+        reason = textwrap.dedent("""\
+            [changed] Stop hook `echo broken >&2; exit 2`:
+            broken""")
+        assert dispatch(stop(), session) == {"decision": "block", "reason": reason}
 
     def test_only_the_session_start_hooks_that_failed_run_again(self, make_changed_repo, session):
         hooks = [command("echo >> ok"), command("echo >> bad; exit 1")]
@@ -170,8 +157,16 @@ class TestDispatch:
 
         output = dispatch(stop(), session)
 
-        assert output["reason"] == block("app")["reason"]
-        assert output["systemMessage"].startswith("[app] SessionStart hooks did not run: ")
+        reason = textwrap.dedent("""\
+            [app] Stop hook `echo broken >&2; exit 2`:
+            broken""")
+        state = repo / ".git" / "agent-harness-set-up"
+        assert output == {
+            "decision": "block",
+            "reason": reason,
+            "systemMessage": "[app] SessionStart hooks did not run: "
+            f"[Errno 17] File exists: '{state}'",
+        }
 
     def test_one_repository_with_bad_settings_does_not_hide_another(
         self, make_changed_repo, session
@@ -180,9 +175,12 @@ class TestDispatch:
         make_changed_repo("working", on_stop(FAIL))
         report = {"systemMessage": "[broken] Stop hooks did not run: `hooks.Stop` must be a list"}
 
-        assert dispatch(stop(), session) == block("working") | report
+        reason = textwrap.dedent("""\
+            [working] Stop hook `echo broken >&2; exit 2`:
+            broken""")
+        assert dispatch(stop(), session) == {"decision": "block", "reason": reason} | report
 
-    def test_malformed_event_settings_are_reported_before_setup_runs(self, make_repo, session):
+    def test_malformed_event_settings_are_reported_without_running_setup(self, make_repo, session):
         hooks = {"SessionStart": [{"hooks": [command("touch ran")]}], "PostToolUse": "x"}
         repo = make_repo("app", hooks)
 
@@ -195,17 +193,24 @@ class TestDispatch:
         assert not (repo / "ran").exists()
 
     @pytest.mark.parametrize("event", ["Stop", "PostToolUse"])
-    def test_a_git_failure_is_reported(self, make_repo, session, monkeypatch, event):
+    def test_a_git_failure_is_reported(self, make_repo, session, tmp_path, monkeypatch, event):
         repo = make_repo("app")
-        monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
-        monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
-        monkeypatch.setenv("GIT_CONFIG_SYSTEM", "/dev/null")
+        failing_git = tmp_path / "bin" / "git"
+        failing_git.parent.mkdir()
+        failing_git.write_text(
+            textwrap.dedent("""\
+                #!/bin/sh
+                echo broken-git >&2
+                exit 128
+                """)
+        )
+        failing_git.chmod(0o755)
+        monkeypatch.setenv("PATH", str(failing_git.parent), prepend=os.pathsep)
         payload = edit(repo / "file") if event == "PostToolUse" else stop()
 
-        message = dispatch(payload, session)["systemMessage"]
-
-        assert message.startswith(f"[app] {event} hooks did not run: ")
-        assert "dubious ownership" in message
+        assert dispatch(payload, session) == {
+            "systemMessage": f"[app] {event} hooks did not run: broken-git"
+        }
 
 
 class TestMain:

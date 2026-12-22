@@ -11,7 +11,9 @@ def test_one_repository_being_set_up_does_not_block_another(make_repo):
         pass
 
 
-def test_a_worktree_removed_and_made_again_is_set_up_again(make_repo, make_hook, tmp_path):
+def test_a_worktree_removed_and_made_again_has_no_hook_recorded_as_done(
+    make_repo, make_hook, tmp_path
+):
     hook = make_hook("true")
     repo, tree = make_repo("app"), tmp_path / "tree"
     git(repo, "worktree", "add", "-q", "--detach", str(tree))

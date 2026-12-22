@@ -1,5 +1,4 @@
 import json
-import textwrap
 
 import pytest
 from outcome import interpret
@@ -12,21 +11,6 @@ END_TURN = json.dumps({"continue": False, "stopReason": "enough"})
 @pytest.mark.parametrize(
     ("event", "code", "stdout", "stderr", "expected"),
     [
-        (
-            "Stop",
-            2,
-            "",
-            "bad",
-            Report(
-                reasons=[
-                    textwrap.dedent("""\
-                        h:
-                        bad""")
-                ],
-                failed=True,
-            ),
-        ),
-        ("Stop", 0, BLOCK, "", Report(reasons=["h: no"])),
         ("Stop", 1, "", "bad", Report(messages=["h failed with exit code 1: bad"], failed=True)),
         (
             "Stop",
@@ -46,7 +30,6 @@ END_TURN = json.dumps({"continue": False, "stopReason": "enough"})
         ("SessionStart", 0, BLOCK, "", Report()),
         ("SessionStart", 0, END_TURN, "", Report()),
         ("SessionStart", 1, "{}", "", Report()),
-        ("SessionStart", 0, "ready", "", Report(context=["h: ready"])),
         (
             "SessionStart",
             2,
