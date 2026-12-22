@@ -21,7 +21,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/get_diff.py"
 
 It fetches the base and head without changing the working tree, and prints the
 PR it found, the `git diff` command to use and the changed files. Name that PR
-or base in the report, and repeat any `Not reviewed` line there. If it fails,
+or base in the report, and repeat any `Not reviewed` or `Note:` line there. If it fails,
 fix the cause it names and run it again. Where it says to ask the user for the PR
 number, ask; don't pick one yourself. If you can't fix the cause, fetch the base yourself, review `git diff <remote>/<base>...<head>`
 (three dots, so changes made to the base since the branch was cut stay out) and

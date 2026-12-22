@@ -10,7 +10,7 @@ def test_a_forks_parent_is_read(github):
     )
 
 
-def test_the_branch_name_is_url_quoted_when_asking_for_its_prs(github):
+def test_the_branch_name_is_url_quoted_when_asking_for_open_pull_requests(github):
     github.has_open_pulls("octo:fix%231", (7, "main"))
 
     pulls = GitHubRepository.current().open_pull_requests("octo", "fix#1")
