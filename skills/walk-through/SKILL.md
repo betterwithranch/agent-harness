@@ -1,7 +1,7 @@
 ---
 name: walk-through
 description: Walk through a list of items one at a time for review and action. Use when you have a list of recommendations, issues, tasks, or findings that need individual review and decision-making.
-allowed-tools: Read, Edit, Write, Bash, TaskCreate, TaskUpdate, TaskList
+allowed-tools: Read, TaskCreate, TaskUpdate, TaskList
 ---
 
 # Walk-Through Skill
