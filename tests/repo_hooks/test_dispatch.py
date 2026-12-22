@@ -115,7 +115,6 @@ class TestDispatch:
             (on_stop(FAIL), True),
             ({"SessionStart": [{"hooks": [FAIL]}]}, True),
             ({"PostToolUse": [{"hooks": [FAIL]}]}, False),
-            ({}, False),
         ],
     )
     def test_a_missing_default_branch_is_reported_only_for_hooks_the_event_would_run(

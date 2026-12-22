@@ -1,4 +1,5 @@
 import json
+import textwrap
 
 import pytest
 from outcome import interpret
@@ -20,6 +21,45 @@ END_TURN = json.dumps({"continue": False, "stopReason": "enough"})
             Report(messages=["h failed with exit code 2: No such file"], failed=True),
         ),
         ("Stop", 0, END_TURN, "", Report(stop_reasons=["h: enough"])),
+        (
+            "Stop",
+            0,
+            '{"decision": "block", "reason": "say "no""}',
+            "",
+            Report(
+                messages=[
+                    (
+                        "h printed JSON that can't be parsed: "
+                        "Expecting ',' delimiter: line 1 column 39 (char 38)"
+                    )
+                ],
+                failed=True,
+            ),
+        ),
+        (
+            "Stop",
+            0,
+            textwrap.dedent("""\
+                {"level": "info"}
+                {"level": "done"}"""),
+            "",
+            Report(),
+        ),
+        (
+            "SessionStart",
+            0,
+            textwrap.dedent("""\
+                {"level": "info"}
+                {"decision": "block"}"""),
+            "",
+            Report(
+                messages=[
+                    "h printed JSON that can't be parsed: Extra data: line 2 column 1 (char 18)"
+                ],
+                failed=True,
+            ),
+        ),
+        ("SessionStart", 0, "[ready]", "", Report(context=["h: [ready]"])),
         (
             "Stop",
             0,
