@@ -28,17 +28,19 @@ class Checkout:
                 return remote
         return None
 
-    def possible_push_owners(self, branch: str) -> set[str]:
-        lines = self._git("remote", "-v").splitlines()
-        # A remote configured with no URL is listed without one.
-        urls = [line.split("\t")[1].rsplit(" ", 1)[0] for line in lines if "\t" in line]
-        push_remote = self._git(
-            "for-each-ref", "--format=%(push:remotename)", f"refs/heads/{branch}"
-        )
+    def push_owner(self, branch: str) -> str | None:
+        remote = self._push_remote(branch) or "origin"
+        # "." pushes to the checkout itself, which has no owner.
+        if remote == ".":
+            return None
+        push_urls = {name: url for name, url, use in self._remote_urls() if use == "(push)"}
         # `gh pr checkout` can configure a URL where a remote's name usually is.
-        if push_remote not in ["", ".", *self._remotes()]:
-            urls.append(push_remote)
-        return {self.owner_of(url) for url in urls}
+        return self.owner_of(push_urls.get(remote, remote))
+
+    def possible_push_owners(self, branch: str) -> set[str]:
+        owners = {self.owner_of(url) for _, url, _ in self._remote_urls()}
+        push_owner = self.push_owner(branch)
+        return owners | {push_owner} if push_owner else owners
 
     def fetch(self, remote: str, refspecs: list[str]) -> None:
         # A shallow clone has no merge base until its history is fetched.
@@ -51,3 +53,16 @@ class Checkout:
 
     def _remotes(self) -> list[str]:
         return self._git("remote").split()
+
+    def _push_remote(self, branch: str) -> str:
+        return self._git("for-each-ref", "--format=%(push:remotename)", f"refs/heads/{branch}")
+
+    def _remote_urls(self) -> list[tuple[str, str, str]]:
+        urls = []
+        for line in self._git("remote", "-v").splitlines():
+            # A remote configured with no URL is listed without one.
+            if line.endswith(")"):
+                name, rest = line.split("\t")
+                url, use = rest.rsplit(" ", 1)
+                urls.append((name, url, use))
+        return urls

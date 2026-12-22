@@ -30,14 +30,13 @@ class TestCurrentBranch:
 
         assert DiffScript().lines(clone) == ["PR: #7 (octo:feature into release)", *RELEASE_DIFF]
 
-    def test_a_fork_pr_is_found_without_push_config_or_a_remote_named_origin(
-        self, clone, origin, github
-    ):
+    def test_a_fork_pr_is_found_without_a_remote_named_origin(self, clone, origin, github):
         github.has_open_pulls("me:feature", (9, "release"))
         fork = clone.path.parent / "me" / "app.git"
         clone.git("clone", "-q", "--mirror", str(origin), str(fork))
         clone.git("remote", "rename", "origin", "upstream")
         clone.git("remote", "add", "mine", str(fork))
+        clone.git("config", "branch.feature.pushRemote", "mine")
 
         assert DiffScript().lines(clone) == [
             "PR: #9 (me:feature into release)",

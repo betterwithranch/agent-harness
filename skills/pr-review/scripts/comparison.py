@@ -42,7 +42,16 @@ class Comparison:
         if len(found) > 1:
             numbers = ", ".join(f"#{number}" for number in sorted(pr.number for pr in found))
             raise DiffError(f"several open PRs for {branch} ({numbers}); run again with a number")
-        return next(iter(found), None)
+        pull_request = next(iter(found), None)
+        # Anyone can have a branch of the same name, so another owner's PR may be unrelated.
+        trusted_owners = {repository.owner, checkout.push_owner(branch)}
+        if pull_request and pull_request.head_owner not in trusted_owners:
+            raise DiffError(
+                f"the open PR for {branch} is #{pull_request.number} from {pull_request.head}, "
+                "not from the repository's owner or your push remote's; ask whether to review "
+                "it, then run again with its number"
+            )
+        return pull_request
 
     @property
     def revisions(self) -> str:

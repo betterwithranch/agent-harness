@@ -10,6 +10,10 @@ class PullRequest:
 
     JQ_FIELDS: ClassVar[str] = r'"\(.number) \(.base.ref) \(.head.label)"'
 
+    @property
+    def head_owner(self) -> str:
+        return self.head.split(":")[0].lower()
+
     @classmethod
     def parse(cls, line: str) -> "PullRequest":
         number, base, head = line.split()

@@ -37,6 +37,29 @@ def test_two_open_prs_stop_with_their_numbers(in_clone, github, repository):
     assert str(error.value) == "several open PRs for feature (#7, #8); run again with a number"
 
 
+def test_a_pr_from_an_unrelated_owner_stops(in_clone, github, repository):
+    github.has_open_pulls("colleague:feature", (5, "release"))
+    in_clone.git("remote", "add", "colleague", "https://github.com/colleague/app.git")
+
+    with pytest.raises(DiffError) as error:
+        Comparison.open_pull_request(Checkout(), repository)
+
+    assert str(error.value) == (
+        "the open PR for feature is #5 from colleague:feature, not from the repository's "
+        "owner or your push remote's; ask whether to review it, then run again with its number"
+    )
+
+
+def test_a_pr_from_the_push_remotes_owner_is_used(in_clone, github, repository):
+    github.has_open_pulls("me:feature", (9, "release"))
+    in_clone.git("remote", "add", "mine", "https://github.com/me/app.git")
+    in_clone.git("config", "branch.feature.pushRemote", "mine")
+
+    assert Comparison.open_pull_request(Checkout(), repository) == PullRequest(
+        9, "release", "me:feature"
+    )
+
+
 def test_a_pr_number_compares_the_fetched_pr_head():
     comparison = Comparison("origin", "release", 7, PullRequest(7, "release", "octo:feature"))
 
