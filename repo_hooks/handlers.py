@@ -89,7 +89,7 @@ def run(
         return True
     remaining = deadline - time.monotonic()
     if remaining <= 0:
-        _failed(handler, f"{label} was not run: no time left for this event.", report)
+        report.messages.append(f"{label} was not run: no time left for this event.")
         return False
 
     def expand(text: str) -> str:
@@ -118,7 +118,7 @@ def run(
             start_new_session=True,
         )
     except OSError as error:
-        _failed(handler, f"{label} failed to start: {error}", report)
+        report.messages.append(f"{label} failed to start: {error}")
         return False
     timeout = min(handler.get("timeout", DEFAULT_TIMEOUT_SECONDS), remaining)
     try:
@@ -128,15 +128,10 @@ def run(
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGKILL)
         process.communicate()
-        _failed(handler, f"{label} timed out after {timeout:.0f} seconds.", report)
+        report.messages.append(f"{label} timed out after {timeout:.0f} seconds.")
         return False
-    _record(handler, event, label, process.returncode, stdout.strip(), stderr.strip(), report)
+    _record(event, label, process.returncode, stdout.strip(), stderr.strip(), report)
     return process.returncode == 0
-
-
-def _failed(handler: dict, message: str, report: Report) -> None:
-    target = report.reasons if handler.get("onFailure") == "block" else report.messages
-    target.append(message)
 
 
 def _json_object(text: str) -> dict | None:
@@ -148,7 +143,6 @@ def _json_object(text: str) -> dict | None:
 
 
 def _record(
-    handler: dict,
     event: str,
     label: str,
     code: int,
@@ -180,6 +174,6 @@ def _record(
     elif blocked:
         report.reasons.append(f"{label}:\n{stderr}")
     elif code != 0:
-        _failed(handler, f"{label} failed with exit code {code}: {stderr}", report)
+        report.messages.append(f"{label} failed with exit code {code}: {stderr}")
     elif stdout and event == "SessionStart":
         report.context.append(f"{label}: {stdout}")

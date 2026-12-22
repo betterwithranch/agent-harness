@@ -96,6 +96,8 @@ from a fork of a trusted repository runs that contributor's code at the next sto
   repository's hooks are reported as not run.
 - Failed `SessionStart` hooks run again at the next edit or stop.
 - `CLAUDE_ENV_FILE` isn't provided to `SessionStart` hooks.
+- A handler's `onFailure` is ignored: a failed hook is reported and doesn't block.
+- Linux and macOS only.
 - Project threads are detected with `CLAUDE_CODE_PROJECTS_SESSION`, which is not documented.
 
 ## Development
