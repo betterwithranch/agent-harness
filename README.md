@@ -59,3 +59,10 @@ narrate code.
 ```shell
 uv run --no-project --with pytest pytest
 ```
+
+`evals/` holds the `pr-review` cases. They are billed model runs, and on Linux need
+`bubblewrap` and `socat`:
+
+```shell
+claude plugin eval . --scaffold --allow-tools Bash
+```
