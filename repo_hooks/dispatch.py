@@ -124,8 +124,10 @@ def run_repo(repo: Repo, event: RepoEvent, set_up: SetUp) -> Report:
         )
         return Report(messages=[message])
     settings = repo.settings(ref)
+    # Read before setup, so malformed settings can't discard what setup said.
+    hooks = parse(settings, event.name, subject(event.payload))
     report = set_up_repo(repo, settings, event, set_up)
-    for hook in parse(settings, event.name, subject(event.payload)):
+    for hook in hooks:
         report.add(run(hook, event))
     return report
 

@@ -338,3 +338,14 @@ def test_a_background_process_holding_stdin_does_not_stall_a_large_payload(
     }
 
     assert dispatch(payload, session, set_up) is None
+
+
+def test_malformed_event_settings_are_reported_before_setup_runs(make_repo, session, set_up):
+    repo = make_repo(
+        "app", {"SessionStart": [{"hooks": [command("touch ran")]}], "PostToolUse": "x"}
+    )
+
+    output = dispatch(edit(repo / "file"), session, set_up)
+
+    assert "`hooks.PostToolUse` must be a list" in output["systemMessage"]
+    assert not (repo / "ran").exists()
