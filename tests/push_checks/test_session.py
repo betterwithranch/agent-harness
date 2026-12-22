@@ -263,10 +263,7 @@ def test_file_names_in_a_first_commit_are_checked_whatever_git_log_shows(session
 
     result = session.run(repo, "git push origin fresh")
 
-    assert (
-        "value listed in AGENT_HARNESS_PRIVATE_VALUES in a file with a private name"
-        in result.stderr
-    )
+    assert "value you listed as private in a file with a private name" in result.stderr
 
 
 def test_signed_commits_are_checked_when_git_log_shows_signatures(session, repo, tmp_path):

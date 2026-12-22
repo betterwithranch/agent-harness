@@ -20,7 +20,7 @@ def private():
         (EMAIL.upper().encode(), ["account email"]),
         (EMAIL.encode("utf-16"), ["account email"]),
         (EMAIL.encode("utf-16-le"), ["account email"]),
-        (f"for {CUSTOMER}".encode(), ["value listed in AGENT_HARNESS_PRIVATE_VALUES"]),
+        (f"for {CUSTOMER}".encode(), ["value you listed as private"]),
         (b"test@myaccount.invalid", []),
     ],
 )

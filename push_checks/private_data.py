@@ -8,7 +8,7 @@ from published_item import PublishedItem
 # Read from the environment git runs in, so that none of them is ever written to disk.
 VARIABLES = {
     "CLAUDE_CODE_USER_EMAIL": "account email",
-    "AGENT_HARNESS_PRIVATE_VALUES": "value listed in AGENT_HARNESS_PRIVATE_VALUES",
+    "AGENT_HARNESS_PRIVATE_VALUES": "value you listed as private",
 }
 
 

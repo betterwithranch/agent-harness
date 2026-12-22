@@ -18,7 +18,7 @@ def test_names_keys_and_private_values_without_repeating_them(scan):
     items = [file("a.txt", TOKEN.encode()), file("b.txt", CUSTOMER.encode())]
 
     assert scan.findings(items) == [
-        "- value listed in AGENT_HARNESS_PRIVATE_VALUES in b.txt",
+        "- value you listed as private in b.txt",
         "- API or private key (github-pat) in a.txt",
     ]
 
@@ -62,7 +62,7 @@ def test_an_allow_marker_does_not_hide_a_key(scan):
 @pytest.mark.parametrize(
     ("secret", "kind"),
     [
-        (CUSTOMER, "value listed in AGENT_HARNESS_PRIVATE_VALUES"),
+        (CUSTOMER, "value you listed as private"),
         (TOKEN, "API or private key (github-pat)"),
     ],
 )
