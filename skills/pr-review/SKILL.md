@@ -9,7 +9,7 @@ argument-hint: "[pr-number]"
 Review one pull request against its base branch and report every violation of
 the four rules below. Work through the steps in order.
 
-PR number: $ARGUMENTS (if blank, use the current branch's PR)
+PR number: $ARGUMENTS (if blank, review the current branch)
 
 ## Step 1: Get the diff
 
@@ -45,14 +45,11 @@ Before judging anything, write down:
   member, column and piece of stored state the diff adds or widens. Rule 4
   needs a consumer lookup for each one.
 
-Step 4 checks the review against these lists.
-
 ## Step 3: Apply every rule to every change
 
-Go file by file and hunk by hunk, applying all four rules to each. Do not
-sample, stop after the first findings, or review only the files or rules that
-look most relevant. Read the surrounding code, the project's dependencies and
-the framework's docs where a rule depends on them.
+Go file by file and hunk by hunk, applying all four rules to each. Read the
+surrounding code, the project's dependencies and the framework's docs where a
+rule depends on them.
 
 Don't duplicate what CI does.
 
@@ -122,9 +119,6 @@ Go back to the lists from step 2 and confirm that:
 - every file was checked against all four rules;
 - every addition has a named consumer, falls under a rule 4 exception or a library's
   public interface, or is flagged.
-
-A review that has not applied each rule to each change is incomplete. Finish
-any gaps before reporting.
 
 ## Step 5: Report
 
