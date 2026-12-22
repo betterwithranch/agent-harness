@@ -119,6 +119,24 @@ def test_the_repository_the_command_names_is_scanned(repo, command):
     assert "in a.txt" in denial_reason(command, repo.parent, ENVIRON)
 
 
+@pytest.mark.parametrize("command", ["cd x && cd dirty && git push", "cd x && git -C dirty push"])
+def test_successive_directory_changes_are_followed(repo, command):
+    commit(repo, "a.txt", TOKEN)
+    nested = repo.parent / "x" / "dirty"
+    nested.parent.mkdir()
+    repo.rename(nested)
+
+    assert "in a.txt" in denial_reason(command, repo.parent, ENVIRON)
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["git log --grep commit && git push", "git show commit && git push", "git push origin commit"],
+)
+def test_the_word_commit_alone_is_not_a_commit(repo, command):
+    assert reason(repo, command) is None
+
+
 def test_a_push_from_no_known_repository_is_denied(tmp_path):
     assert "which repository" in denial_reason('cd "$DIR" && git push', tmp_path, ENVIRON)
 

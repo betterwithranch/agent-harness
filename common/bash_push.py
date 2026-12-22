@@ -1,10 +1,8 @@
-"""Recognise a `git push` in a shell command."""
+"""Recognise which git subcommands a shell command runs."""
 
 import re
 
 QUOTED = re.compile(r""" "(?:\\.|[^"\\])*" | '[^']*' """, re.VERBOSE)
-# `git push`, allowing global options such as `-C dir` or `-c key=value` before `push`.
-PUSH_COMMAND = re.compile(r"\bgit(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+push(?![\w.-])")
 
 
 def unquoted(command: str) -> str:
@@ -12,5 +10,7 @@ def unquoted(command: str) -> str:
     return QUOTED.sub('""', command)
 
 
-def is_push(command: str) -> bool:
-    return bool(PUSH_COMMAND.search(unquoted(command)))
+def runs_git(command: str, subcommand: str) -> bool:
+    # Global options such as `-C dir` or `-c key=value` may come before the subcommand.
+    pattern = rf"\bgit(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+{subcommand}(?![\w.-])"
+    return bool(re.search(pattern, unquoted(command)))

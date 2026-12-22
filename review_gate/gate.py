@@ -9,7 +9,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from bash_push import is_push
+from bash_push import runs_git
 
 
 @dataclass(frozen=True)
@@ -86,7 +86,7 @@ class ReviewGate:
         return RunCapReached(skill, runs, self._config.max_runs)
 
     def push_blocked(self, command: str) -> MissingReviews | None:
-        if not is_push(command):
+        if not runs_git(command, "push"):
             return None
         missing = tuple(s for s in self._config.required_skills if not self._counts.of(s))
         return MissingReviews(missing, self._config.max_runs) if missing else None

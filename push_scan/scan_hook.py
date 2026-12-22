@@ -9,24 +9,26 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 
-from bash_push import is_push, unquoted
+from bash_push import runs_git
 from detect import kinds_in
 from pre_tool_use import denial_output
 from unpushed import is_repository, unpushed
 
-COMMIT = re.compile(r"\bgit\b[^;&|\n]*\scommit(?![\w./-])")
 # What `cd`, `pushd` or `-C` names. Anything that isn't a repository is ignored.
-NAMED_DIRECTORY = re.compile(r"""(?:\bcd|\bpushd|\s-C)\s+("[^"]*"|'[^']*'|[^\s;&|)]+)""")
+NAMED_DIRECTORY = re.compile(r"""(\bcd|\bpushd|(?<=\s)-C)\s+("[^"]*"|'[^']*'|[^\s;&|)]+)""")
 SHOWN = 20
 
 
 def repositories(command: str, directory: Path) -> list[Path]:
     """The session's repository and any the command names."""
-    named = [
-        directory / Path(name.strip("\"'")).expanduser()
-        for name in NAMED_DIRECTORY.findall(command)
-    ]
-    return [d for d in [directory, *named] if d.is_dir() and is_repository(d)]
+    current, named = directory, [directory]
+    for move, name in NAMED_DIRECTORY.findall(command):
+        target = current / Path(name.strip("\"'")).expanduser()
+        named.append(target)
+        # `git -C` leaves the shell where it was.
+        if move != "-C" and target.is_dir():
+            current = target
+    return [d for d in named if d.is_dir() and is_repository(d)]
 
 
 def findings(repository: Path, environ: Mapping[str, str]) -> list[str]:
@@ -38,9 +40,9 @@ def findings(repository: Path, environ: Mapping[str, str]) -> list[str]:
 
 
 def denial_reason(command: str, directory: Path, environ: Mapping[str, str]) -> str | None:
-    if not is_push(command):
+    if not runs_git(command, "push"):
         return None
-    if COMMIT.search(unquoted(command)):
+    if runs_git(command, "commit"):
         return "Commit first, then run `git push` as its own command, so the commit can be scanned."
     scanned = repositories(command, directory)
     if not scanned:
