@@ -44,7 +44,8 @@ class Checkout:
         self._git("fetch", *(["--unshallow"] if shallow else []), remote, *refspecs)
 
     def changed_files(self, revisions: str) -> list[str]:
-        return self._git("diff", "--name-only", revisions).splitlines()
+        output = self._git("-c", "core.quotepath=off", "diff", "--name-only", revisions)
+        return output.splitlines()
 
     def _remotes(self) -> list[str]:
         return self._git("remote").split()

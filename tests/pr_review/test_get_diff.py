@@ -1,4 +1,5 @@
 import pytest
+from diff_script import DiffScript
 from git_directory import GitDirectory
 
 RELEASE_DIFF = ["Diff: git diff origin/release...HEAD", "Files:", "first", "second"]
@@ -10,52 +11,70 @@ NO_PR = (
 
 
 class TestCurrentBranch:
-    def test_no_open_pr_includes_unpushed_commits_against_the_default_branch(
-        self, clone, github, get_diff
-    ):
+    def test_no_open_pr_includes_unpushed_commits_against_the_default_branch(self, clone, github):
         clone.commit("unpushed")
 
-        assert get_diff.lines(clone) == [
+        assert DiffScript().lines(clone) == [
             NO_PR,
             "Diff: git diff origin/main...HEAD",
             *MAIN_FILES,
             "unpushed",
         ]
 
-    def test_the_open_pr_supplies_the_base(self, clone, github, get_diff):
+    def test_the_open_pr_supplies_the_base(
+        self,
+        clone,
+        github,
+    ):
         github.has_open_pulls("octo:feature", (7, "release"))
 
-        assert get_diff.lines(clone) == ["PR: #7", *RELEASE_DIFF]
+        assert DiffScript().lines(clone) == ["PR: #7 (octo:feature into release)", *RELEASE_DIFF]
 
-    def test_a_pr_from_the_default_branch_is_found(self, clone, github, get_diff):
+    def test_a_pr_from_the_default_branch_is_found(
+        self,
+        clone,
+        github,
+    ):
         github.has_open_pulls("octo:main", (3, "release"))
         clone.git("checkout", "-q", "main")
 
-        assert get_diff.lines(clone) == [
-            "PR: #3",
+        assert DiffScript().lines(clone) == [
+            "PR: #3 (octo:main into release)",
             "Diff: git diff origin/release...HEAD",
             "Files:",
         ]
 
-    def test_the_pr_of_the_tracked_branch_is_not_taken(self, clone, github, get_diff):
+    def test_the_pr_of_the_tracked_branch_is_not_taken(
+        self,
+        clone,
+        github,
+    ):
         github.has_open_pulls("octo:release", (4, "main"))
         clone.git("branch", "--set-upstream-to=origin/release")
 
-        assert get_diff.lines(clone) == [NO_PR, "Diff: git diff origin/main...HEAD", *MAIN_FILES]
+        assert DiffScript().lines(clone) == [
+            NO_PR,
+            "Diff: git diff origin/main...HEAD",
+            *MAIN_FILES,
+        ]
 
-    def test_two_open_prs_stop_with_their_numbers(self, clone, github, get_diff):
+    def test_two_open_prs_stop_with_their_numbers(
+        self,
+        clone,
+        github,
+    ):
         github.has_open_pulls("octo:feature", (7, "release"), (8, "main"))
 
-        result = get_diff.run(clone)
+        result = DiffScript().run(clone)
 
-        assert (result.returncode, result.stdout, result.stderr) == (
-            1,
-            "",
-            "error: several open PRs for feature (#7, #8); run again with a number\n",
+        assert result.returncode == 1
+        assert result.stdout == ""
+        assert result.stderr == (
+            "error: several open PRs for feature (#7, #8); run again with a number\n"
         )
 
     def test_a_fork_pr_is_found_without_push_config_or_a_remote_named_origin(
-        self, clone, origin, github, get_diff
+        self, clone, origin, github
     ):
         github.has_open_pulls("me:feature", (9, "release"))
         fork = clone.path.parent / "me" / "app.git"
@@ -63,11 +82,33 @@ class TestCurrentBranch:
         clone.git("remote", "rename", "origin", "upstream")
         clone.git("remote", "add", "mine", str(fork))
 
-        assert get_diff.lines(clone) == [
-            "PR: #9",
+        assert DiffScript().lines(clone) == [
+            "PR: #9 (me:feature into release)",
             "Diff: git diff upstream/release...HEAD",
             "Files:",
             "first",
+            "second",
+        ]
+
+    def test_a_pr_from_another_remotes_owner_shows_whose_it_is(self, clone, github):
+        github.has_open_pulls("colleague:feature", (5, "release"))
+        clone.git("remote", "add", "colleague", "https://github.com/colleague/app.git")
+
+        assert DiffScript().lines(clone) == [
+            "PR: #5 (colleague:feature into release)",
+            *RELEASE_DIFF,
+        ]
+
+    def test_a_non_ascii_file_name_is_listed_as_written(self, clone, github):
+        clone.commit("café")
+
+        assert DiffScript().lines(clone) == [
+            NO_PR,
+            "Diff: git diff origin/main...HEAD",
+            "Files:",
+            "café",
+            "first",
+            "released",
             "second",
         ]
 
@@ -75,21 +116,24 @@ class TestCurrentBranch:
         ("push_remote", "owner"), [("https://github.com/me/app.git", "me"), (".", "octo")]
     )
     def test_a_push_remote_that_is_not_a_remote_name_still_finds_the_pr(
-        self, clone, github, get_diff, push_remote, owner
+        self, clone, github, push_remote, owner
     ):
         github.has_open_pulls(f"{owner}:feature", (7, "release"))
         clone.git("config", "branch.feature.pushRemote", push_remote)
 
-        assert get_diff.lines(clone) == ["PR: #7", *RELEASE_DIFF]
+        assert DiffScript().lines(clone) == [
+            f"PR: #7 ({owner}:feature into release)",
+            *RELEASE_DIFF,
+        ]
 
 
 @pytest.mark.parametrize("argument", ["7", "#7"])
-def test_a_pr_number_compares_the_pr_head_from_another_branch(clone, github, get_diff, argument):
+def test_a_pr_number_compares_the_pr_head_from_another_branch(clone, github, argument):
     github.has_pull(7, "release")
     clone.git("checkout", "-q", "main")
 
-    assert get_diff.lines(clone, argument) == [
-        "PR: #7",
+    assert DiffScript().lines(clone, argument) == [
+        "PR: #7 (octo:feature into release)",
         "Diff: git diff origin/release...origin/pr/7",
         "Files:",
         "first",
@@ -110,33 +154,36 @@ def shallow(tmp_path, origin):
     ("arguments", "heading"),
     [
         ((), [NO_PR, "Diff: git diff origin/main...HEAD"]),
-        (("7",), ["PR: #7", "Diff: git diff origin/main...origin/pr/7"]),
+        (("7",), ["PR: #7 (octo:feature into main)", "Diff: git diff origin/main...origin/pr/7"]),
     ],
 )
-def test_a_shallow_single_branch_clone_gets_a_merge_base(
-    shallow, github, get_diff, arguments, heading
-):
+def test_a_shallow_single_branch_clone_gets_a_merge_base(shallow, github, arguments, heading):
     github.has_pull(7, "main")
 
-    assert get_diff.lines(shallow, *arguments) == [*heading, *MAIN_FILES]
+    assert DiffScript().lines(shallow, *arguments) == [*heading, *MAIN_FILES]
 
 
-def test_a_failed_query_exits_with_the_error(clone, github, get_diff):
-    result = get_diff.run(clone, "7")
+def test_a_failed_query_exits_with_the_error(
+    clone,
+    github,
+):
+    result = DiffScript().run(clone, "7")
 
     endpoint = "repos/{owner}/{repo}/pulls/7"
-    query = r"""'"\(.number) \(.base.ref)"'"""
-    assert (result.returncode, result.stdout, result.stderr) == (
-        1,
-        "",
-        f"error: `gh api '{endpoint}' --jq {query}` failed: no response for {endpoint}\n",
+    query = r"""'"\(.number) \(.base.ref) \(.head.label)"'"""
+    assert result.returncode == 1
+    assert result.stdout == ""
+    assert result.stderr == (
+        f"error: `gh api '{endpoint}' --jq {query}` failed: no response for {endpoint}\n"
     )
 
 
-def test_a_bad_argument_names_what_was_expected(clone, get_diff):
-    result = get_diff.run(clone, "seven")
+def test_a_bad_argument_names_what_was_expected(
+    clone,
+):
+    result = DiffScript().run(clone, "seven")
 
-    assert (result.returncode, result.stderr.splitlines()[-1]) == (
-        2,
-        "get_diff.py: error: argument number: invalid pr_number value: 'seven'",
+    assert result.returncode == 2
+    assert result.stderr.splitlines()[-1] == (
+        "get_diff.py: error: argument number: invalid pr_number value: 'seven'"
     )

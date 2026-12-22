@@ -1,10 +1,9 @@
 from dataclasses import dataclass
 from urllib.parse import quote
 
+from checkout import Checkout
 from commands import Command
 from pull_request import PullRequest
-
-PULL_REQUEST_FIELDS = r'"\(.number) \(.base.ref)"'
 
 
 @dataclass(frozen=True)
@@ -19,14 +18,14 @@ class GitHubRepository:
 
     @property
     def owner(self) -> str:
-        return self.full_name.split("/")[0].lower()
+        return Checkout.owner_of(self.full_name)
 
     def pull_request(self, number: int) -> PullRequest:
-        return PullRequest.parse(self._get(f"/pulls/{number}", PULL_REQUEST_FIELDS))
+        return PullRequest.parse(self._get(f"/pulls/{number}", PullRequest.JQ_FIELDS))
 
     def open_pull_requests(self, owner: str, branch: str) -> list[PullRequest]:
         head = quote(f"{owner}:{branch}", safe=":/")
-        lines = self._get(f"/pulls?head={head}&state=open", f".[] | {PULL_REQUEST_FIELDS}")
+        lines = self._get(f"/pulls?head={head}&state=open", f".[] | {PullRequest.JQ_FIELDS}")
         return [PullRequest.parse(line) for line in lines.splitlines()]
 
     @staticmethod

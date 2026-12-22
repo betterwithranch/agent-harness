@@ -10,5 +10,5 @@ from checkout import Checkout
         "ssh://git@github.com/octo/app/",
     ],
 )
-def test_every_url_form_gives_the_full_name(url):
+def test_https_scp_and_ssh_urls_give_the_lowercased_full_name(url):
     assert Checkout.full_name_of(url) == "octo/app"

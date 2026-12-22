@@ -57,8 +57,9 @@ class Comparison:
 
     @property
     def summary(self) -> str:
-        if self.pull_request:
-            return f"PR: #{self.pull_request.number}"
+        pull_request = self.pull_request
+        if pull_request:
+            return f"PR: #{pull_request.number} ({pull_request.head} into {pull_request.base})"
         return (
             f"PR: none found for the current branch, so the base is {self.base}. "
             "If it has one, run again with its number."
