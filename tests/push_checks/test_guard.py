@@ -45,8 +45,8 @@ def test_passes_over_what_cannot_push(command):
         ),
         "git push origin $(git branch | head -1) --no-verify",
         'git push origin "$(git branch | head -1)" --no-verify',
-        'out="$(git push --no-verify 2>&1)"',
-        'out="$(git push --no-verify origin "$branch" 2>&1)"',
+        'cd "$(git rev-parse --show-toplevel)/docs" && git push --no-verify origin "HEAD:$branch"',
+        'echo "$(git branch --show-current) ready" && git push --no-verify',
         'git commit -m "it\'s done" && git push --no-verify',
     ],
 )
@@ -71,6 +71,7 @@ def test_finds_a_push_that_skips_the_hook(command):
         "git commit push_checks/guard.py -m x --no-verify",
         "git -c push.default=current commit --no-verify -m x",
         'x="$(git rev-parse HEAD)" && git commit -m "git push --no-verify"',
+        'cd "$(git rev-parse --show-toplevel)/docs" && git commit -m "Deny git push --no-verify"',
         'git commit -m "never git push --no-verify" && git push',
         dedent(
             """\

@@ -33,8 +33,8 @@ Stops a push until `/code-review` and `/pr-review` have each been run in the ses
 ### Bypass check
 
 A `PreToolUse` hook denies a `git push` in Bash that has `--no-verify`, which would skip both
-checks. Text in quotes, such as `-m "…"`, doesn't count unless it is a `"$(git …)"`. A comment or
-here-document that spells out such a push may be denied.
+checks. Text in quotes, such as `-m "…"`, doesn't count. A comment or here-document that spells
+out such a push may be denied.
 
 ### Setup
 
@@ -99,10 +99,10 @@ a local install does hasn't been confirmed; if yours doesn't, list your email ab
 
 The push checks are not a security boundary:
 
-- The bypass check names only an unquoted `--no-verify`. It misses one inside `bash -c '…'`, in a
-  quoted `"$(…)"` that doesn't start with `git`, or after a pipe in backticks or a `>|`. A command
-  can also skip the checks in other ways, such as `git send-pack`, running as another user with
-  `sudo`, clearing the environment, or `-c hook.agent-harness.enabled=false`.
+- The bypass check names only an unquoted `--no-verify`. It misses one inside `bash -c '…'`, one
+  captured inside double quotes such as `"$(git push …)"`, or one after a pipe in backticks or a
+  `>|`. A command can also skip the checks in other ways, such as `git send-pack`, running as
+  another user with `sudo`, clearing the environment, or `-c hook.agent-harness.enabled=false`.
 - A push that doesn't go through this git configuration isn't checked: one made through an
   API, by a tool that isn't run from Bash, or by another git library.
 - The scan reads whole new files and messages, so your email in a `LICENSE` you edit, or in a

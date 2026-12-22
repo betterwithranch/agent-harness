@@ -10,8 +10,7 @@ from session_record import SessionRecord
 # A session that isn't set up is broken already, so this errs towards denying.
 MAY_PUSH = re.compile(r"push|send-pack|\bgh\b.*\b(create|new)\b", re.DOTALL)
 # Quoted and escaped text, such as a commit message, is data that must not match as an option.
-# The quotes around `"$(git …)"` are dropped alone, because what is inside them runs.
-QUOTED = re.compile(r"""\\.|'[^']*'|"(?=\$\(git )|(?<=\))"|"(?:\\.|[^"\\])*\"""", re.DOTALL)
+QUOTED = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL)
 # One command's text, which neither the `&` of `2>&1` nor a pipe inside `$(…)` ends.
 SAME_COMMAND = r"(?:>&|&>|\$\([^()\n;&|]*[;&|][^()\n]*\)|[^;&|\n])*"
 PUSH_WITHOUT_VERIFY = re.compile(
