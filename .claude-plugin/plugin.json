@@ -1,4 +1,20 @@
 {
   "name": "agent-harness",
-  "description": "Hooks and skills that steer coding agents across projects."
+  "description": "Hooks and skills that steer coding agents across projects.",
+  "userConfig": {
+    "required_skills": {
+      "type": "string",
+      "multiple": true,
+      "title": "Required skills",
+      "description": "Skills that must run in the session before a push.",
+      "default": ["code-review", "pr-review"]
+    },
+    "max_runs": {
+      "type": "number",
+      "min": 1,
+      "title": "Maximum runs",
+      "description": "Number of runs after which Claude is told to stop running a skill.",
+      "default": 3
+    }
+  }
 }

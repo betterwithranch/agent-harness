@@ -1,6 +1,13 @@
+import json
+from pathlib import Path
+
 import pytest
-from claude_code import BashCommand, SkillRun, handle, parse_event
-from gate import MissingReviews, RunCapReached
+from claude_code import BashCommand, SkillRun, gate_config, handle, parse_event
+from gate import GateConfig, MissingReviews, RunCapReached
+
+MANIFEST = json.loads(
+    (Path(__file__).resolve().parents[2] / ".claude-plugin" / "plugin.json").read_text()
+)
 
 
 class RecordingGate:
@@ -25,6 +32,34 @@ def bash(command):
         "tool_name": "Bash",
         "tool_input": {"command": command},
     }
+
+
+class TestGateConfig:
+    def test_unset_options_use_the_manifest_defaults(self):
+        assert gate_config(MANIFEST, {}) == GateConfig(
+            max_runs=3, required_skills=("code-review", "pr-review")
+        )
+
+    def test_set_options_override_the_defaults(self):
+        environ = {
+            "CLAUDE_PLUGIN_OPTION_MAX_RUNS": "5",
+            "CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS": "simplify, pr-review",
+        }
+
+        assert gate_config(MANIFEST, environ) == GateConfig(
+            max_runs=5, required_skills=("simplify", "pr-review")
+        )
+
+    @pytest.mark.parametrize("name", ["pr-review:pr-review", "/pr-review", "/pr-review:pr-review"])
+    def test_required_skills_drop_their_slash_and_plugin_prefix(self, name):
+        environ = {"CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS": name}
+
+        assert gate_config(MANIFEST, environ).required_skills == ("pr-review",)
+
+    def test_fractional_max_runs_is_rounded_down(self):
+        environ = {"CLAUDE_PLUGIN_OPTION_MAX_RUNS": "2.5"}
+
+        assert gate_config(MANIFEST, environ).max_runs == 2
 
 
 class TestParseEvent:

@@ -3,10 +3,10 @@
 Knows nothing of Claude Code: it works on skill names and shell commands.
 """
 
-from __future__ import annotations
-
 import json
+import os
 import re
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -19,11 +19,6 @@ PUSH_COMMAND = re.compile(r"\bgit(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+push(?![\w.-])")
 class GateConfig:
     max_runs: int
     required_skills: tuple[str, ...]
-
-    @classmethod
-    def load(cls, path: Path) -> GateConfig:
-        data = json.loads(path.read_text())
-        return cls(max_runs=data["max_runs"], required_skills=tuple(data["required_skills"]))
 
 
 @dataclass(frozen=True)
@@ -69,7 +64,14 @@ class RunCounts:
     def add(self, skill: str) -> int:
         self._runs[skill] = self.of(skill) + 1
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps(self._runs))
+        # Replace the file whole: an interrupted write would leave JSON that no later hook can read.
+        with tempfile.NamedTemporaryFile(dir=self._path.parent, delete=False) as file:
+            temporary = Path(file.name)
+        try:
+            temporary.write_text(json.dumps(self._runs))
+            os.replace(temporary, self._path)
+        finally:
+            temporary.unlink(missing_ok=True)
         return self._runs[skill]
 
 
