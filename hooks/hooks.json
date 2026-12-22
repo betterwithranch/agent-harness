@@ -14,7 +14,7 @@
         ]
       },
       {
-        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|mcp__claude-code-remote__register_repo_root",
         "hooks": [
           {
             "type": "command",
@@ -87,20 +87,6 @@
     "SessionStart": [
       {
         "matcher": "startup|resume",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/repo_hooks/dispatch.py"
-            ],
-            "timeout": 1800
-          }
-        ]
-      }
-    ],
-    "DirectoryAdded": [
-      {
         "hooks": [
           {
             "type": "command",

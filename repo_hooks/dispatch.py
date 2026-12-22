@@ -20,6 +20,10 @@ from repos import Repo, Session, SessionRepos, checkouts
 
 # What malformed settings, a malformed payload or a failing filesystem raise here.
 EXPECTED_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, re.error)
+# The tool a cloud session calls after attaching a repository and cloning it. It fails for a
+# repository that isn't attached. DirectoryAdded doesn't fire for a clone inside the start
+# directory, which is where these land.
+ATTACH_TOOL = "mcp__claude-code-remote__register_repo_root"
 # Under the timeout in hooks.json, so what has been collected is still reported.
 BUDGET_SECONDS = 1740
 
@@ -62,12 +66,16 @@ def handle(
 ) -> dict[str, object] | None:
     event = payload["hook_event_name"]
     session_id = str(payload["session_id"])
-    session_repos = SessionRepos(data_directory, session_id)
+    # `/clear` and forks change the session ID. The cloud session's ID stays.
+    cloud_session = environment.get("CLAUDE_CODE_REMOTE_SESSION_ID") or session_id
+    session_repos = SessionRepos(data_directory, cloud_session)
     if event == "SessionStart":
         session_repos.record_start(checkouts(root))
         return None
-    if event == "DirectoryAdded":
-        session_repos.attach(Path(str(payload["directory"])))
+    if event == "PostToolUse" and payload.get("tool_name") == ATTACH_TOOL:
+        attached = payload["tool_input"]
+        directory = Path(attached.get("directory") or root / attached["repo"])
+        session_repos.attach(directory, f"{attached['owner']}/{attached['repo']}")
         return None
     recorded = session_repos.recorded()
     if recorded is None:

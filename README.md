@@ -67,7 +67,8 @@ Installing the plugin turns it on in cloud sessions (`CLAUDE_CODE_REMOTE`). It r
 for the repositories the session was given:
 
 - those checked out when the session starts
-- those attached later and registered with the session (`DirectoryAdded`)
+- those attached later and registered with `register_repo_root`, including one attached
+  only to be read
 
 A repository cloned during the session, such as an open-source project cloned to read,
 runs no hooks. In a cloud session that isn't a project thread, the repository the session
@@ -98,6 +99,7 @@ write to, so it guards against accidents, not against the agent.
 - `CLAUDE_ENV_FILE` isn't provided to `SessionStart` hooks.
 - A handler's `onFailure` is ignored: a failed hook is reported and doesn't block.
 - Linux and macOS only.
+- A repository attached mid-session runs no hooks until `register_repo_root` is called for it.
 - Project threads are detected with `CLAUDE_CODE_PROJECTS_SESSION`, which is not documented.
 
 ## Development

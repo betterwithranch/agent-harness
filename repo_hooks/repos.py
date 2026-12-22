@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -83,18 +85,39 @@ class SessionRepos:
 
     def record_start(self, repos: list[Repo]) -> None:
         """Only the first call counts: a resume or restart must not adopt later clones."""
-        if self.recorded() is None:
-            self._write({str(repo.path): repo.origin() for repo in repos})
+        with self._locked():
+            if self.recorded() is None:
+                self._write({str(repo.path): repo.origin() for repo in repos})
 
-    def attach(self, directory: Path) -> None:
+    def attach(self, directory: Path, full_name: str) -> None:
+        """Add the checkout of `full_name` (`owner/repo`) at `directory` to a recorded start.
+
+        Without a start record nothing is added, so its absence is still reported.
+        """
         top = git(directory, "rev-parse", "--show-toplevel")
-        if top:
-            repo = Repo(Path(top).resolve())
-            self._write((self.recorded() or {}) | {str(repo.path): repo.origin()})
+        if not top:
+            return
+        repo = Repo(Path(top).resolve())
+        origin = repo.origin()
+        if not origin.lower().removesuffix(".git").endswith(f"/{full_name.lower()}"):
+            return
+        with self._locked():
+            recorded = self.recorded()
+            if recorded is not None:
+                self._write(recorded | {str(repo.path): origin})
+
+    @contextmanager
+    def _locked(self) -> Iterator[None]:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        with self._path.with_suffix(".lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            yield
 
     def _write(self, checkouts: dict[str, str]) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps(checkouts))
+        """Replace the file in one step, so a hook reading it never sees half of it."""
+        partial = self._path.with_suffix(".partial")
+        partial.write_text(json.dumps(checkouts))
+        partial.replace(self._path)
 
 
 @dataclass(frozen=True)

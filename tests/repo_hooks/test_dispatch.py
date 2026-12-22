@@ -83,13 +83,49 @@ class TestHandle:
 
         assert send("Stop") is None
 
-    def test_an_attached_repository_runs_its_hooks(self, send, blocking):
+    @pytest.fixture
+    def attach(self, send):
+        def attach(**tool_input):
+            tool = "mcp__claude-code-remote__register_repo_root"
+            return send("PostToolUse", tool_name=tool, tool_input=tool_input)
+
+        return attach
+
+    @pytest.mark.parametrize("given_directory", [True, False])
+    def test_a_registered_repository_runs_its_hooks(self, send, blocking, attach, given_directory):
         send("SessionStart")
         path = blocking("added")
+        directory = {"directory": str(path)} if given_directory else {}
 
-        send("DirectoryAdded", directory=str(path))
+        attach(owner="Acme", repo="added", **directory)
 
         assert "[added]" in send("Stop")["reason"]
+
+    def test_registering_another_repository_name_adds_nothing(self, send, blocking, attach):
+        send("SessionStart")
+        path = blocking("cloned")
+
+        attach(owner="acme", repo="other", directory=str(path))
+
+        assert send("Stop") is None
+
+    def test_registering_without_a_start_record_keeps_the_warning(self, send, blocking, attach):
+        blocking("app")
+
+        attach(owner="acme", repo="app")
+
+        assert "weren't recorded" in send("Stop")["systemMessage"]
+
+    def test_the_record_outlives_a_new_session_id(self, workspace, tmp_path, blocking):
+        blocking("app")
+        environment = {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_1"}
+        start = {"hook_event_name": "SessionStart", "session_id": "before-clear"}
+        handle(start, workspace, environment, tmp_path / "data")
+
+        stop_after = {"hook_event_name": "Stop", "session_id": "after-clear"}
+        output = handle(stop_after, workspace, environment, tmp_path / "data")
+
+        assert "[app]" in output["reason"]
 
     def test_without_a_record_it_says_hooks_did_not_run(self, send, blocking):
         blocking("app")
