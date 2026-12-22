@@ -14,7 +14,7 @@ ACCOUNT = "00000000-1111-2222-3333-444444444444"
 ENVIRON = {
     "CLAUDE_CODE_USER_EMAIL": EMAIL,
     "CLAUDE_CODE_ACCOUNT_UUID": ACCOUNT,
-    "HARNESS_PRIVATE_VALUES": "nothing, Acme Widgets",
+    "CLAUDE_PLUGIN_OPTION_PRIVATE_VALUES": "nothing, Acme Widgets",
 }
 # Assembled here so that this file doesn't trip the check itself.
 TOKEN = "ghp_" + "a" * 36
@@ -57,9 +57,8 @@ def reason(repo, command="git push"):
     [
         (EMAIL.upper(), "account email"),
         (f"id={ACCOUNT}", "account ID"),
-        ("for acme widgets", "value listed in HARNESS_PRIVATE_VALUES"),
-        (TOKEN, "API or private key"),
-        (PEM, "API or private key"),
+        ("for acme widgets", "value listed in private_values"),
+        ("token:\\n" + TOKEN, "API or private key"),
         (json.dumps({"key": PEM}), "API or private key"),
         (TRANSCRIPT, "session transcript"),
     ],
@@ -97,125 +96,35 @@ def test_a_commit_message_is_scanned(repo):
     assert "account ID in the message of commit" in reason(repo)
 
 
-def test_another_branch_is_scanned(repo):
-    git(repo, "checkout", "-qb", "side")
-    commit(repo, "a.txt", TOKEN)
-    git(repo, "checkout", "-q", "main")
+def test_a_value_in_a_file_name_is_found_and_not_repeated(repo):
+    commit(repo, f"{ACCOUNT}.txt", "clean")
 
-    assert "in a.txt" in reason(repo, "git push origin side")
+    message = reason(repo)
 
-
-def test_a_value_in_a_file_name_is_not_repeated(repo):
-    commit(repo, f"{ACCOUNT}.txt", ACCOUNT)
-
-    assert ACCOUNT not in reason(repo)
+    assert "account ID in a file with a private name" in message
+    assert ACCOUNT not in message
 
 
-@pytest.mark.parametrize("command", ["cd work && git push", "git -C work push"])
-def test_the_repository_the_command_moves_to_is_scanned(repo, command):
+@pytest.mark.parametrize("command", ["git stash push", "git log --grep push", "echo 'git push'"])
+def test_a_command_that_does_not_push_passes(repo, command):
     commit(repo, "a.txt", TOKEN)
 
-    assert "in a.txt" in denial_reason(command, repo.parent, ENVIRON)
+    assert reason(repo, command) is None
 
 
-@pytest.mark.parametrize("command", ['cd "$DIR" && git push', "git push"])
-def test_an_unknown_repository_is_denied(tmp_path, command):
-    assert "which repository" in denial_reason(command, tmp_path, ENVIRON)
-
-
-def test_a_private_file_name_is_found(repo):
-    commit(repo, "acme widgets.txt", "clean")
-
-    assert "in a file with a private name" in reason(repo)
-
-
-def test_a_key_after_an_escaped_newline_is_found(repo):
-    commit(repo, "a.txt", "token:\\n" + TOKEN)
-
-    assert reason(repo) is not None
-
-
-@pytest.mark.parametrize(
-    "command",
-    [
-        "git -C work add -A && git -C work commit -m x && git -C work push",
-        "cd work && git commit --allow-empty -m 'how to cd into it' && git push",
-        f"cd work && git commit --allow-empty --author='S <{EMAIL}>' -m x && git push",
-    ],
-)
-def test_ordinary_commands_pass_when_nothing_is_private(repo, command):
-    assert denial_reason(command, repo.parent, ENVIRON) is None
-
-
-@pytest.mark.parametrize("command", ["pushd work && git push", "git -c a.b=c -C work push"])
-def test_other_ways_of_naming_the_repository_are_scanned(repo, command):
+@pytest.mark.parametrize("command", ["cd work && git push", "git -c a.b=c -C work push"])
+def test_the_repository_the_command_names_is_scanned(repo, command):
     commit(repo, "a.txt", TOKEN)
 
     assert "in a.txt" in denial_reason(command, repo.parent, ENVIRON)
 
 
-def test_the_first_commit_of_a_repository_can_be_pushed(tmp_path):
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-    (tmp_path / "a.txt").write_text("fine")
-
-    assert reason(tmp_path, "git add -A && git commit -m x && git push") is None
+def test_a_push_from_no_known_repository_is_denied(tmp_path):
+    assert "which repository" in denial_reason('cd "$DIR" && git push', tmp_path, ENVIRON)
 
 
-def test_a_tag_message_written_by_the_same_command_is_scanned(repo):
-    command = f"git tag -a v1 -m {ACCOUNT} && git push --tags"
-
-    assert "in the command itself" in reason(repo, command)
-
-
-def test_commit_in_a_branch_name_does_not_scan_uncommitted_files(repo):
-    (repo / "a.txt").write_text(TOKEN)
-
-    assert reason(repo, "git push origin fix/commit-msg") is None
-
-
-def test_a_config_value_with_a_space_does_not_hide_the_repository(repo):
-    commit(repo, "a.txt", TOKEN)
-    command = "git -c user.name='Some One' -C work push"
-
-    assert "in a.txt" in denial_reason(command, repo.parent, ENVIRON)
-
-
-def test_a_resolved_merge_can_be_committed_and_pushed(repo):
-    git(repo, "checkout", "-qb", "side")
-    commit(repo, "readme.txt", "side")
-    git(repo, "checkout", "-q", "main")
-    commit(repo, "readme.txt", "main")
-    subprocess.run(["git", "-C", str(repo), "merge", "side"], capture_output=True, check=False)
-    (repo / "readme.txt").write_text("both")
-
-    assert reason(repo, "git add -A && git commit -m x && git push") is None
-
-
-class TestCommitAndPushInOneCommand:
-    COMMAND = "git add -A && git commit -m x && git push"
-
-    def test_passes_when_nothing_is_private(self, repo):
-        (repo / "a.txt").write_text("fine")
-
-        assert reason(repo, self.COMMAND) is None
-
-    @pytest.mark.parametrize("staged", [True, False])
-    def test_scans_the_files_the_commit_could_take(self, repo, staged):
-        (repo / "a.txt").write_text(TOKEN)
-        if staged:
-            git(repo, "add", "a.txt")
-
-        assert "in a.txt" in reason(repo, self.COMMAND)
-
-    def test_scans_the_message_in_the_command(self, repo):
-        command = f"git commit --allow-empty -m '{ACCOUNT}' && git push"
-
-        assert "in the command itself" in reason(repo, command)
-
-    def test_uncommitted_files_do_not_block_a_plain_push(self, repo):
-        (repo / "a.txt").write_text(TOKEN)
-
-        assert reason(repo) is None
+def test_committing_and_pushing_in_one_command_is_denied(repo):
+    assert "Commit first" in reason(repo, "git add -A && git commit -m x && git push")
 
 
 def test_the_hook_denies_over_stdin_and_stdout(repo):

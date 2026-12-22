@@ -5,6 +5,8 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+
 from claude_code import gate_config, handle, session_id
 from gate import ReviewGate, RunCounts
 

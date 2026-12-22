@@ -3,7 +3,8 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from gate import GateConfig, MissingReviews, ReviewGate, RunCapReached
+from gate import GateConfig, ReviewGate, RunCapReached
+from pre_tool_use import denial_output
 
 
 @dataclass(frozen=True)
@@ -70,16 +71,6 @@ def notice_output(event_name: str, result: RunCapReached) -> dict[str, object]:
     }
 
 
-def denial_output(result: MissingReviews) -> dict[str, object]:
-    return {
-        "hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
-            "permissionDecisionReason": result.message,
-        }
-    }
-
-
 def handle(payload: dict[str, object], gate: ReviewGate) -> dict[str, object] | None:
     event = parse_event(payload)
     if isinstance(event, SkillRun):
@@ -87,5 +78,5 @@ def handle(payload: dict[str, object], gate: ReviewGate) -> dict[str, object] | 
         return notice_output(event.event_name, cap) if cap else None
     if isinstance(event, BashCommand):
         missing = gate.push_blocked(event.command)
-        return denial_output(missing) if missing else None
+        return denial_output(missing.message) if missing else None
     return None

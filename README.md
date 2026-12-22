@@ -50,8 +50,8 @@ which also blocks pushes again until both reviews are run.
 
 ## Private data check
 
-Denies `git push` in Bash when a local commit that no remote has holds private data,
-including in a file that a later commit deleted.
+Denies `git push` in Bash when a local commit that no remote has holds private data, in a
+file or a message, including a file that a later commit deleted.
 
 ### What it flags
 
@@ -60,26 +60,28 @@ including in a file that a later commit deleted.
 | Your account email | `CLAUDE_CODE_USER_EMAIL` |
 | Your account ID | `CLAUDE_CODE_ACCOUNT_UUID` |
 | Your organization ID | `CLAUDE_CODE_ORGANIZATION_UUID` |
-| Values you choose, such as a customer's name | `HARNESS_PRIVATE_VALUES`, separated by commas |
+| Values you choose, such as a customer's name | The `private_values` setting |
 | Session transcripts | JSON Lines records with a session ID. `history.jsonl` files under `evals/` are exempt |
 | API and private keys | GitHub, Anthropic, OpenAI, AWS, Stripe live and Slack keys, and unencrypted PEM private keys |
 
 The plugin holds none of your values. A denial names the kind and the file, never the
 value. Claude Code sets the first three variables in cloud sessions.
 
-When the command also commits, the commit doesn't exist yet, so the staged, changed and
-untracked files are scanned too. When it commits, tags, merges or adds a note, so is the
-command's own text.
+Set `private_values` with `/plugin configure agent-harness@betterwithranch`, or set
+`CLAUDE_PLUGIN_OPTION_PRIVATE_VALUES`, separated by commas, in a cloud environment.
+
+It scans the session's repository and any the command names with `cd`, `pushd` or `-C`.
+A command that both commits and pushes is denied, because the commit can't be scanned
+before it exists.
 
 ### Limits
 
 - A value whose variable is unset isn't checked, and neither are author addresses.
-- Branch and tag names aren't checked, and `--git-dir` isn't followed.
-- A commit message with a line that starts with `cd` can get a clean push denied.
-- Identical files are checked under one of their names.
+- Other ways of making a commit or message in the same command as the push, such as
+  `merge`, `tag` or `pull`, aren't caught.
+- Branch and tag names aren't checked.
+- A repository named by a variable or `--git-dir` isn't scanned.
 - A commit already on one remote isn't rescanned when pushed to another.
-- In a command that commits and pushes, a file that the same command creates by copying,
-  downloading or running something isn't seen, nor is an ignored file it force-adds.
 - A push made through `bash -c`, a full path to git, an alias or a script isn't caught,
   and neither is an upload that doesn't use `git push`.
 
