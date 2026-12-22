@@ -13,6 +13,10 @@ class Checkout:
         # GitHub ignores case in owner and repository names.
         return "/".join(parts[-2:]).lower()
 
+    @classmethod
+    def owner_of(cls, url: str) -> str:
+        return cls.full_name_of(url).split("/")[0]
+
     def current_branch(self) -> str:
         return self._git("branch", "--show-current")
 
@@ -23,18 +27,16 @@ class Checkout:
                 return remote
         return None
 
-    def push_owner(self, branch: str) -> str | None:
-        remote = self._ref_field(branch, "push:remotename") or "origin"
-        # "." pushes to the checkout itself, which has no owner.
-        if remote == ".":
-            return None
-        # A push remote can be a URL instead of the name of a remote.
-        is_name = remote in self._remotes()
-        url = self._git("remote", "get-url", "--push", remote) if is_name else remote
-        return self.full_name_of(url).split("/")[0]
-
-    def upstream_branch(self, branch: str) -> str:
-        return self._ref_field(branch, "upstream:remoteref").removeprefix("refs/heads/")
+    def possible_push_owners(self, branch: str) -> set[str]:
+        lines = self._git("remote", "-v").splitlines()
+        urls = [line.split("\t")[1].rsplit(" ", 1)[0] for line in lines]
+        push_remote = self._git(
+            "for-each-ref", "--format=%(push:remotename)", f"refs/heads/{branch}"
+        )
+        # `gh pr checkout` can configure a URL where a remote's name usually is.
+        if push_remote not in ["", ".", *self._remotes()]:
+            urls.append(push_remote)
+        return {self.owner_of(url) for url in urls}
 
     def fetch(self, remote: str, refspecs: list[str]) -> None:
         # A shallow clone has no merge base until its history is fetched.
@@ -42,11 +44,7 @@ class Checkout:
         self._git("fetch", *(["--unshallow"] if shallow else []), remote, *refspecs)
 
     def changed_files(self, revisions: str) -> list[str]:
-        output = self._git("-c", "core.quotepath=off", "diff", "--name-only", revisions)
-        return output.splitlines()
+        return self._git("diff", "--name-only", revisions).splitlines()
 
     def _remotes(self) -> list[str]:
         return self._git("remote").split()
-
-    def _ref_field(self, branch: str, field: str) -> str:
-        return self._git("for-each-ref", f"--format=%({field})", f"refs/heads/{branch}")

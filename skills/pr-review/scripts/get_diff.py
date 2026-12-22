@@ -3,25 +3,29 @@ import shlex
 import sys
 
 from checkout import Checkout
-from commands import CommandError
 from comparison import Comparison
+from errors import DiffError
+
+
+def pr_number(text: str) -> int:
+    return int(text.removeprefix("#"))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("number", nargs="?", type=lambda text: int(text.removeprefix("#")))
+    parser.add_argument("number", nargs="?", type=pr_number)
     number = parser.parse_args().number
     checkout = Checkout()
     try:
         comparison = Comparison.find(number, checkout)
         checkout.fetch(comparison.remote, comparison.refspecs)
         files = checkout.changed_files(comparison.revisions)
-    except (CommandError, FileNotFoundError) as error:
+    except (DiffError, FileNotFoundError) as error:
         sys.stderr.write(f"error: {error}\n")
         return 1
     # The base branch's name comes from the repository, so quote it for the shell.
     diff = f"git diff {shlex.quote(comparison.revisions)}"
-    sys.stdout.write("\n".join([f"Diff: {diff}", "Files:", *files]) + "\n")
+    sys.stdout.write("\n".join([comparison.summary, f"Diff: {diff}", "Files:", *files]) + "\n")
     return 0
 
 

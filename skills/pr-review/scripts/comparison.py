@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 
 from checkout import Checkout
-from commands import CommandError
+from errors import DiffError
 from github import GitHubRepository
+from pull_request import PullRequest
 
 
 @dataclass(frozen=True)
@@ -10,6 +11,7 @@ class Comparison:
     remote: str
     base: str
     number: int | None
+    pull_request: PullRequest | None
 
     @classmethod
     def find(cls, number: int | None, checkout: Checkout) -> "Comparison":
@@ -17,27 +19,30 @@ class Comparison:
         # In a fork checkout this is often not origin.
         remote = checkout.remote_for(repository.full_name)
         if remote is None:
-            raise CommandError(f"no git remote matches {repository.full_name}")
+            raise DiffError(f"no git remote matches {repository.full_name}")
         if number is None:
-            base = cls._current_branch_base(checkout, repository)
+            pull_request = cls._open_pull_request(checkout, repository)
         else:
-            base = repository.pull_base(number)
-        return cls(remote, base, number)
+            pull_request = repository.pull_request(number)
+        base = pull_request.base if pull_request else repository.default_branch
+        return cls(remote, base, number, pull_request)
 
     @staticmethod
-    def _current_branch_base(checkout: Checkout, repository: GitHubRepository) -> str:
+    def _open_pull_request(checkout: Checkout, repository: GitHubRepository) -> PullRequest | None:
         branch = checkout.current_branch()
         if not branch:
-            return repository.default_branch
-        owner = checkout.push_owner(branch) or repository.owner
-        # The branch may have been pushed under its upstream's name.
-        names = [branch, checkout.upstream_branch(branch)]
-        for name in names:
-            if name and name != repository.default_branch:
-                base = repository.open_pull_base(owner, name)
-                if base:
-                    return base
-        return repository.default_branch
+            return None
+        # Git config doesn't reliably say where a branch was pushed, so ask about every owner.
+        owners = {repository.owner} | checkout.possible_push_owners(branch)
+        found = {
+            pull_request
+            for owner in owners
+            for pull_request in repository.open_pull_requests(owner, branch)
+        }
+        if len(found) > 1:
+            numbers = ", ".join(f"#{number}" for number in sorted(pr.number for pr in found))
+            raise DiffError(f"several open PRs for {branch} ({numbers}); run again with a number")
+        return next(iter(found), None)
 
     @property
     def revisions(self) -> str:
@@ -49,6 +54,15 @@ class Comparison:
         if self.number is not None:
             refspecs.append(f"+refs/pull/{self.number}/head:refs/remotes/{self._head_ref}")
         return refspecs
+
+    @property
+    def summary(self) -> str:
+        if self.pull_request:
+            return f"PR: #{self.pull_request.number}"
+        return (
+            f"PR: none found for the current branch, so the base is {self.base}. "
+            "If it has one, run again with its number."
+        )
 
     @property
     def _base_ref(self) -> str:

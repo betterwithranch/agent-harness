@@ -6,16 +6,19 @@ from pathlib import Path
 import pytest
 
 SCRIPT = f"""#!{sys.executable}
-import json, os, subprocess, sys
+import json, os, sys
 responses = json.loads(os.environ["GH_RESPONSES"])
-if sys.argv[2] not in responses:
-    sys.exit(f"no response for {{sys.argv[2]}}")
-response = json.dumps(responses[sys.argv[2]])
-subprocess.run(["jq", "-r", sys.argv[4]], input=response, text=True, check=True)
+endpoint = sys.argv[2]
+if endpoint in responses:
+    print(responses[endpoint])
+elif "/pulls?head=" not in endpoint:
+    sys.exit(f"no response for {{endpoint}}")
 """
 
 
 class FakeGitHub:
+    """Each response is what `gh` prints after its `--jq` filter."""
+
     def __init__(self, directory: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         gh = directory / "gh"
         directory.mkdir()
@@ -23,16 +26,16 @@ class FakeGitHub:
         gh.chmod(0o755)
         monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
         self._monkeypatch = monkeypatch
-        self._responses: dict[str, object] = {}
-        self._set("", {"full_name": "octo/app", "default_branch": "main"})
+        self._responses: dict[str, str] = {}
+        self._set("", "octo/app main")
 
     def has_pull(self, number: int, base: str) -> None:
-        self._set(f"/pulls/{number}", {"base": {"ref": base}})
+        self._set(f"/pulls/{number}", f"{number} {base}")
 
-    def has_open_pull(self, head: str, base: str | None) -> None:
-        pulls = [{"base": {"ref": base}}] if base else []
-        self._set(f"/pulls?head={head}&state=open", pulls)
+    def has_open_pulls(self, head: str, *pulls: tuple[int, str]) -> None:
+        lines = "\n".join(f"{number} {base}" for number, base in pulls)
+        self._set(f"/pulls?head={head}&state=open", lines)
 
-    def _set(self, path: str, response: object) -> None:
+    def _set(self, path: str, response: str) -> None:
         self._responses["repos/{owner}/{repo}" + path] = response
         self._monkeypatch.setenv("GH_RESPONSES", json.dumps(self._responses))

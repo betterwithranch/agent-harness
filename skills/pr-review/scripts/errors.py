@@ -1,0 +1,2 @@
+class DiffError(Exception):
+    pass

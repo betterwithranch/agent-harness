@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 import pytest
+from diff_script import DiffScript
 from fake_github import FakeGitHub
 from git_directory import GitDirectory
 
@@ -12,6 +13,11 @@ def git_identity(monkeypatch):
     for role in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{role}_NAME", "dev")
         monkeypatch.setenv(f"GIT_{role}_EMAIL", "dev@example.com")
+
+
+@pytest.fixture
+def get_diff():
+    return DiffScript()
 
 
 @pytest.fixture

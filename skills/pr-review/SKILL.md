@@ -13,18 +13,18 @@ PR number: $ARGUMENTS (if blank, review the current branch)
 
 ## Step 1: Get the diff
 
-Run this, adding the PR number if one was given:
+Run this, adding the PR number if one was given (digits only, without `#`):
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/scripts/get_diff.py"
 ```
 
 It fetches the base and head without changing the working tree, and prints the
-`git diff` command to use and the changed files. If it fails, fix the cause it
-names and run it again. If you can't, get the diff with git yourself and say in
-the report which base you used. Review only that diff. With a PR number, read
-surrounding code from the PR's head (`git show <head>:<path>`), not the working
-tree.
+PR it found, the `git diff` command to use and the changed files. Name that PR
+or base in the report. If it fails, fix the cause it names and run it again. If
+you can't, get the diff with git yourself and say in the report which base you
+used. Review only that diff. With a PR number, read surrounding code from the
+PR's head (`git show <head>:<path>`), not the working tree.
 
 ## Step 2: List what to check
 

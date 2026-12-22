@@ -2,9 +2,7 @@ import shlex
 import subprocess
 from dataclasses import dataclass
 
-
-class CommandError(Exception):
-    pass
+from errors import DiffError
 
 
 @dataclass(frozen=True)
@@ -15,5 +13,5 @@ class Command:
         command = [self.program, *arguments]
         result = subprocess.run(command, capture_output=True, encoding="utf-8", check=False)
         if result.returncode:
-            raise CommandError(f"`{shlex.join(command)}` failed: {result.stderr.strip()}")
+            raise DiffError(f"`{shlex.join(command)}` failed: {result.stderr.strip()}")
         return result.stdout.strip()
