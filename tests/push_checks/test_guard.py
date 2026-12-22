@@ -39,13 +39,14 @@ def test_passes_over_what_cannot_push(command):
         "git push 2>&1 --no-verify",
         'git -C "my dir" push origin main --no-verify',
         dedent(
-            """\
-            cd repo && git push \
-              --no-verify"""
+            r"""
+            cd repo && git push --no-\
+            verify"""
         ),
         "git push origin $(git branch | head -1) --no-verify",
         'git push origin "$(git branch | head -1)" --no-verify',
         'out="$(git push --no-verify 2>&1)"',
+        'out="$(git push --no-verify origin "$branch" 2>&1)"',
         'git commit -m "it\'s done" && git push --no-verify',
     ],
 )
