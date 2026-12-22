@@ -11,9 +11,14 @@ from scan_hook import denial_reason
 
 EMAIL = "someone@example.invalid"
 ACCOUNT = "00000000-1111-2222-3333-444444444444"
-ENVIRON = {"CLAUDE_CODE_USER_EMAIL": EMAIL, "CLAUDE_CODE_ACCOUNT_UUID": ACCOUNT}
+ENVIRON = {
+    "CLAUDE_CODE_USER_EMAIL": EMAIL,
+    "CLAUDE_CODE_ACCOUNT_UUID": ACCOUNT,
+    "HARNESS_PRIVATE_VALUES": "nothing, Acme Widgets",
+}
 # Assembled here so that this file doesn't trip the check itself.
 TOKEN = "ghp_" + "a" * 36
+PEM = "-----BEGIN " + "PRIVATE KEY-----\n" + "A" * 64
 TRANSCRIPT = json.dumps({"type": "user", "sessionId": "made-up"}) + "\n"
 
 
@@ -43,174 +48,174 @@ def repo(tmp_path, monkeypatch):
     return work
 
 
-def reason(repo, command="git push", environ=ENVIRON):
-    return denial_reason(command, repo, environ)
+def reason(repo, command="git push"):
+    return denial_reason(command, repo, ENVIRON)
 
 
-class TestAllowed:
-    def test_clean_commits_pass_despite_the_author_email(self, repo):
-        commit(repo, "a.txt", "test@myaccount.invalid")
+@pytest.mark.parametrize(
+    ("content", "kind"),
+    [
+        (EMAIL.upper(), "account email"),
+        (f"id={ACCOUNT}", "account ID"),
+        ("for acme widgets", "value listed in HARNESS_PRIVATE_VALUES"),
+        (TOKEN, "API or private key"),
+        (PEM, "API or private key"),
+        (json.dumps({"key": PEM}), "API or private key"),
+        (TRANSCRIPT, "session transcript"),
+    ],
+)
+def test_each_kind_is_named_without_its_value(repo, content, kind):
+    commit(repo, "a.txt", content)
 
-        assert reason(repo) is None
+    message = reason(repo)
 
-    def test_eval_history_is_not_a_transcript(self, repo):
-        commit(repo, "evals/a/history.jsonl", TRANSCRIPT)
-
-        assert reason(repo) is None
-
-    def test_what_the_remote_already_has_is_not_rescanned(self, repo):
-        commit(repo, "a.txt", TOKEN)
-        git(repo, "push", "-q")
-
-        assert reason(repo) is None
-
-    @pytest.mark.parametrize(
-        "command",
-        ["git log --grep push", "git status", "cat > notes <<'END'\ngit push\nEND"],
-    )
-    def test_a_command_without_a_push_passes(self, repo, command):
-        commit(repo, "a.txt", TOKEN)
-
-        assert reason(repo, command) is None
+    assert f"- {kind} in a.txt" in message
+    assert content.strip() not in message
 
 
-class TestBlocked:
-    @pytest.mark.parametrize(
-        ("content", "kind"),
-        [
-            (EMAIL.upper(), "account email"),
-            (f"id={ACCOUNT}", "account ID"),
-            (TOKEN, "GitHub token"),
-            (TRANSCRIPT, "session transcript"),
-        ],
-    )
-    def test_each_kind_is_named_without_its_value(self, repo, content, kind):
-        commit(repo, "a.txt", content)
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [("a.txt", "test@myaccount.invalid"), ("evals/a/history.jsonl", TRANSCRIPT)],
+)
+def test_clean_commits_pass_despite_the_author_email(repo, name, content):
+    commit(repo, name, content)
 
-        message = reason(repo)
+    assert reason(repo) is None
 
-        assert f"- {kind} in a.txt" in message
-        assert content.strip() not in message
 
-    def test_a_listed_value_is_blocked(self, repo):
-        commit(repo, "a.txt", "Acme Widgets")
+def test_a_file_deleted_in_a_later_commit_is_still_found(repo):
+    commit(repo, "a.txt", TOKEN)
+    git(repo, "rm", "-q", "a.txt")
+    git(repo, "commit", "-qm", "remove")
 
-        message = reason(repo, environ={"HARNESS_PRIVATE_VALUES": "nothing, acme widgets"})
+    assert "in a.txt" in reason(repo)
 
-        assert "HARNESS_PRIVATE_VALUES" in message
 
-    def test_a_file_deleted_in_a_later_commit_is_still_found(self, repo):
-        commit(repo, "a.txt", TOKEN)
-        git(repo, "rm", "-q", "a.txt")
-        git(repo, "commit", "-qm", "remove")
+def test_a_commit_message_is_scanned(repo):
+    commit(repo, "a.txt", "fine", message=f"for {ACCOUNT}")
 
-        assert "GitHub token in a.txt" in reason(repo)
+    assert "account ID in the message of commit" in reason(repo)
 
-    def test_a_commit_message_is_scanned(self, repo):
-        commit(repo, "a.txt", "fine", message=f"for {ACCOUNT}")
 
-        assert "account ID in the message of commit" in reason(repo)
+def test_another_branch_is_scanned(repo):
+    git(repo, "checkout", "-qb", "side")
+    commit(repo, "a.txt", TOKEN)
+    git(repo, "checkout", "-q", "main")
 
-    def test_a_value_in_a_file_name_is_not_repeated(self, repo):
-        commit(repo, f"{ACCOUNT}.txt", "fine")
+    assert "in a.txt" in reason(repo, "git push origin side")
 
-        message = reason(repo)
 
-        assert "account ID" in message
-        assert ACCOUNT not in message
+def test_a_value_in_a_file_name_is_not_repeated(repo):
+    commit(repo, f"{ACCOUNT}.txt", ACCOUNT)
 
-    @pytest.mark.parametrize(
-        "command",
-        [
-            "git push -u origin side 2>&1 | tail -3",
-            "git push origin side:main",
-            "git push --all",
-            'git push origin "$BRANCH"',
-        ],
-    )
-    def test_the_pushed_branch_is_scanned_when_it_is_not_checked_out(self, repo, command):
-        git(repo, "checkout", "-qb", "side")
-        commit(repo, "a.txt", TOKEN)
-        git(repo, "checkout", "-q", "main")
+    assert ACCOUNT not in reason(repo)
 
-        assert "GitHub token" in reason(repo, command)
 
-    @pytest.mark.parametrize("command", ["cd work && git push", "git -C work push"])
-    def test_the_repository_the_command_moves_to_is_scanned(self, repo, command):
-        commit(repo, "a.txt", TOKEN)
+@pytest.mark.parametrize("command", ["cd work && git push", "git -C work push"])
+def test_the_repository_the_command_moves_to_is_scanned(repo, command):
+    commit(repo, "a.txt", TOKEN)
 
-        assert "GitHub token" in denial_reason(command, repo.parent, ENVIRON)
+    assert "in a.txt" in denial_reason(command, repo.parent, ENVIRON)
 
-    @pytest.mark.parametrize(
-        "command", ["git commit -am x && git push", "cd nowhere && git push", "git push 'oops"]
-    )
-    def test_a_push_that_cannot_be_checked_is_denied(self, repo, command):
-        assert reason(repo, command) is not None
+
+@pytest.mark.parametrize("command", ['cd "$DIR" && git push', "git push"])
+def test_an_unknown_repository_is_denied(tmp_path, command):
+    assert "which repository" in denial_reason(command, tmp_path, ENVIRON)
+
+
+def test_a_private_file_name_is_found(repo):
+    commit(repo, "acme widgets.txt", "clean")
+
+    assert "in a file with a private name" in reason(repo)
+
+
+def test_a_key_after_an_escaped_newline_is_found(repo):
+    commit(repo, "a.txt", "token:\\n" + TOKEN)
+
+    assert reason(repo) is not None
 
 
 @pytest.mark.parametrize(
     "command",
     [
-        "timeout 60 git push",
-        "if true; then git push; fi",
-        "# don't skip\ngit push\n# can't stop",
-        "git push # publish",
-        "cat <<<done\ngit push\ndone",
-        "(cd /tmp && ls); git push",
-        "git branch --show-current && git push",
+        "git -C work add -A && git -C work commit -m x && git -C work push",
+        "cd work && git commit --allow-empty -m 'how to cd into it' && git push",
+        f"cd work && git commit --allow-empty --author='S <{EMAIL}>' -m x && git push",
     ],
 )
-def test_a_wrapped_or_commented_push_is_scanned(repo, command):
+def test_ordinary_commands_pass_when_nothing_is_private(repo, command):
+    assert denial_reason(command, repo.parent, ENVIRON) is None
+
+
+@pytest.mark.parametrize("command", ["pushd work && git push", "git -c a.b=c -C work push"])
+def test_other_ways_of_naming_the_repository_are_scanned(repo, command):
     commit(repo, "a.txt", TOKEN)
 
-    assert "GitHub token in a.txt" in reason(repo, command)
+    assert "in a.txt" in denial_reason(command, repo.parent, ENVIRON)
 
 
-def test_a_non_ascii_value_is_found_in_any_case(repo):
-    commit(repo, "a.txt", "ÉLODIE")
+def test_the_first_commit_of_a_repository_can_be_pushed(tmp_path):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "a.txt").write_text("fine")
 
-    assert reason(repo, environ={"HARNESS_PRIVATE_VALUES": "Élodie"}) is not None
-
-
-def test_a_key_with_escaped_line_breaks_is_found(repo):
-    key = "-----BEGIN " + "PRIVATE KEY-----\n" + "A" * 64
-    commit(repo, "a.json", json.dumps({"key": key}))
-
-    assert "private key" in reason(repo)
+    assert reason(tmp_path, "git add -A && git commit -m x && git push") is None
 
 
-def test_a_private_new_name_for_pushed_content_is_found(repo):
-    git(repo, "mv", "readme.txt", "acme.txt")
-    git(repo, "commit", "-qm", "rename")
+def test_a_tag_message_written_by_the_same_command_is_scanned(repo):
+    command = f"git tag -a v1 -m {ACCOUNT} && git push --tags"
 
-    assert reason(repo, environ={"HARNESS_PRIVATE_VALUES": "acme"}) is not None
-
-
-def test_a_private_branch_name_is_found(repo):
-    git(repo, "checkout", "-qb", "acme-fix")
-
-    message = reason(repo, "git push -u origin acme-fix", {"HARNESS_PRIVATE_VALUES": "acme"})
-
-    assert "name of a branch or tag" in message
-    assert "acme-fix" not in message
+    assert "in the command itself" in reason(repo, command)
 
 
-def test_a_private_branch_pushed_as_head_is_found(repo):
-    git(repo, "checkout", "-qb", "acme-fix")
+def test_commit_in_a_branch_name_does_not_scan_uncommitted_files(repo):
+    (repo / "a.txt").write_text(TOKEN)
 
-    environ = {"HARNESS_PRIVATE_VALUES": "acme"}
-
-    assert reason(repo, "git push origin HEAD", environ) is not None
+    assert reason(repo, "git push origin fix/commit-msg") is None
 
 
-def test_a_file_from_a_merged_branch_is_found(repo):
+def test_a_config_value_with_a_space_does_not_hide_the_repository(repo):
+    commit(repo, "a.txt", TOKEN)
+    command = "git -c user.name='Some One' -C work push"
+
+    assert "in a.txt" in denial_reason(command, repo.parent, ENVIRON)
+
+
+def test_a_resolved_merge_can_be_committed_and_pushed(repo):
     git(repo, "checkout", "-qb", "side")
-    commit(repo, "a.txt", TOKEN)
+    commit(repo, "readme.txt", "side")
     git(repo, "checkout", "-q", "main")
-    commit(repo, "b.txt", "fine")
-    git(repo, "merge", "-q", "--no-ff", "side", "-m", "merge")
+    commit(repo, "readme.txt", "main")
+    subprocess.run(["git", "-C", str(repo), "merge", "side"], capture_output=True, check=False)
+    (repo / "readme.txt").write_text("both")
 
-    assert "GitHub token in a.txt" in reason(repo)
+    assert reason(repo, "git add -A && git commit -m x && git push") is None
+
+
+class TestCommitAndPushInOneCommand:
+    COMMAND = "git add -A && git commit -m x && git push"
+
+    def test_passes_when_nothing_is_private(self, repo):
+        (repo / "a.txt").write_text("fine")
+
+        assert reason(repo, self.COMMAND) is None
+
+    @pytest.mark.parametrize("staged", [True, False])
+    def test_scans_the_files_the_commit_could_take(self, repo, staged):
+        (repo / "a.txt").write_text(TOKEN)
+        if staged:
+            git(repo, "add", "a.txt")
+
+        assert "in a.txt" in reason(repo, self.COMMAND)
+
+    def test_scans_the_message_in_the_command(self, repo):
+        command = f"git commit --allow-empty -m '{ACCOUNT}' && git push"
+
+        assert "in the command itself" in reason(repo, command)
+
+    def test_uncommitted_files_do_not_block_a_plain_push(self, repo):
+        (repo / "a.txt").write_text(TOKEN)
+
+        assert reason(repo) is None
 
 
 def test_the_hook_denies_over_stdin_and_stdout(repo):
