@@ -12,6 +12,19 @@
             ]
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/repo_hooks/dispatch.py"
+            ],
+            "timeout": 900
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -39,6 +52,34 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/review_gate/hook.py"
             ]
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/repo_hooks/dispatch.py"
+            ],
+            "timeout": 900
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/repo_hooks/dispatch.py"
+            ],
+            "timeout": 900
           }
         ]
       }

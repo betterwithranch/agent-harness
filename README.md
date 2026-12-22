@@ -1,7 +1,7 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds one hook set today: the review gate.
+holds two hook sets: the review gate and repository hooks.
 
 ## Review gate
 
@@ -47,6 +47,52 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
 Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
 which also blocks pushes again until both reviews are run.
+
+## Repository hooks
+
+A cloud project thread doesn't run the hooks in a repository's `.claude/settings.json`
+([docs](https://code.claude.com/docs/en/claude-projects)). This runs them, for the
+repository the thread is changing.
+
+| Event | What runs |
+| --- | --- |
+| `Edit`, `Write`, `MultiEdit`, `NotebookEdit` | The `PostToolUse` hooks of the repository holding the file. On the first edit there, its `SessionStart` hooks run first. |
+| `Stop`, `SubagentStop` | The hooks of each repository with uncommitted changes or commits not on its default branch. |
+
+Each hook runs from its repository, with `CLAUDE_PROJECT_DIR` set to it.
+
+### Turn it on
+
+Install the plugin and set `HARNESS_TRUSTED_OWNERS` in the cloud environment to the
+GitHub owners whose hooks may run, separated by commas:
+
+```
+HARNESS_TRUSTED_OWNERS=your-org,your-login
+```
+
+Nothing runs when it is unset, or outside a cloud session (`CLAUDE_CODE_REMOTE`). In a
+cloud session that isn't a project thread, the repository the session started in is
+skipped, because Claude Code loads its hooks itself.
+
+Whatever tools the hooks call must be installed by the environment.
+
+### Security
+
+These hooks run with no trust prompt, with the environment's variables and credentials.
+The owner list limits which repositories they come from, and hook entries are read from
+the default branch. The scripts those entries call are read from the working tree, so a
+checked-out branch, or the agent, can change what they do.
+
+### Limits
+
+- Only `SessionStart`, `PostToolUse`, `Stop` and `SubagentStop` command hooks run.
+  Handlers of other types, or with `if`, `async` or `asyncRewake`, are reported and not run.
+- Hooks declared by a repository's plugins (`enabledPlugins`) don't run.
+- A file changed through Bash runs no `PostToolUse` hook. The `Stop` hooks still run.
+- Hooks run one after another, not in parallel, and all of one event's hooks share a
+  900 second limit.
+- `CLAUDE_ENV_FILE` isn't provided to `SessionStart` hooks.
+- Project threads are detected with `CLAUDE_CODE_PROJECTS_SESSION`, which is not documented.
 
 ## Development
 
