@@ -47,12 +47,15 @@ def main() -> None:
     set_up = SessionRecord.path_for(os.environ, payload.session_id).exists()
     reason = denial_reason(payload.command, set_up)
     if reason:
-        output = {
+        decision = {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
             "permissionDecisionReason": reason,
         }
-        sys.stdout.write(json.dumps({"hookSpecificOutput": output}))
+        output: dict[str, object] = {"hookSpecificOutput": decision}
+        if not set_up:
+            output["systemMessage"] = reason
+        sys.stdout.write(json.dumps(output))
 
 
 if __name__ == "__main__":

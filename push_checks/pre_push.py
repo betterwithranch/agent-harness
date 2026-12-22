@@ -3,13 +3,15 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import review_gate_path  # noqa: F401
-from betterleaks import ScannerError
+from betterleaks import MissingScanner, ScannerError
 from config import session_gate
 from data_scan import DataScan, block_message
 from git_command import GitError
+from notice import Notice
 from private_data import PrivateData
 from push import Push
 from session_record import SessionRecord
+from shortfall import NO_SCANNER
 
 
 def stays_on_this_machine(url: str) -> bool:
@@ -35,6 +37,9 @@ def main() -> None:
     record_path, _, url = sys.argv[1:4]
     try:
         message = refusal(url, sys.stdin, Path(record_path))
+    except MissingScanner:
+        Notice.beside(Path(record_path)).leave(NO_SCANNER.message)
+        message = f"Push blocked: {NO_SCANNER.message} Tell the user."
     except (GitError, ScannerError) as error:
         message = f"Push blocked: it couldn't be checked, because {error}."
     except Exception as error:  # noqa: BLE001

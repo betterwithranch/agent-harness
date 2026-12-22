@@ -22,7 +22,7 @@ class Session:
             "CLAUDE_CODE_ACCOUNT_UUID": ACCOUNT,
             **dict(environ),
         }
-        self.hook("push_checks/install.py", {})
+        self.started = self.hook("push_checks/install.py", {})
 
     def hook(self, script, payload):
         result = subprocess.run(
@@ -122,17 +122,41 @@ def test_a_push_to_a_local_directory_is_not_checked(session, repo, tmp_path):
     assert session.run(repo, f"git push '{other}' main").returncode == 0
 
 
-def test_a_missing_scanner_stops_the_push(session, repo, tmp_path):
-    commit(repo, "a.txt", "fine")
-    session.review()
+def path_with_only_git(tmp_path):
     tools = tmp_path / "tools"
     tools.mkdir()
     (tools / "git").symlink_to(shutil.which("git"))
+    return f"{tools}:/bin"
 
-    result = session.run(repo, f"PATH='{tools}:/bin' git push origin main")
+
+def shown_to_the_user(session):
+    output = session.hook("push_checks/notify.py", {})
+    return output and output["systemMessage"]
+
+
+def test_a_missing_scanner_stops_the_push_and_the_user_is_told(session, repo, tmp_path):
+    commit(repo, "a.txt", "fine")
+    session.review()
+
+    result = session.run(repo, f"PATH='{path_with_only_git(tmp_path)}' git push origin main")
 
     assert result.returncode != 0
     assert "`betterleaks` is not on PATH" in result.stderr
+    assert "`betterleaks` is not on PATH" in shown_to_the_user(session)
+    assert shown_to_the_user(session) is None
+
+
+def test_a_session_starting_without_the_scanner_tells_the_user(tmp_path):
+    tools = path_with_only_git(tmp_path)
+
+    session = Session(tmp_path, {"PATH": tools})
+
+    assert "install-prerequisites.sh" in session.started["systemMessage"]
+    assert "`betterleaks`" in session.started["hookSpecificOutput"]["additionalContext"]
+
+
+def test_a_session_with_everything_it_needs_starts_silently(session):
+    assert session.started is None
 
 
 def test_the_guard_passes_a_plain_push_after_setup(session):
@@ -145,6 +169,7 @@ def test_the_guard_denies_a_push_in_a_session_that_was_not_set_up(session):
     output = session.hook("push_checks/guard.py", payload)
 
     assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "weren't set up" in output["systemMessage"]
 
 
 def test_an_unreachable_destination_stops_the_push_without_a_traceback(session, repo):
@@ -220,7 +245,7 @@ def test_a_long_file_name_that_is_not_utf8_is_checked(session, repo):
     assert "Traceback" not in result.stderr
 
 
-def test_an_old_git_refuses_every_push(tmp_path, repo):
+def test_an_old_git_refuses_every_push_and_the_user_is_told(tmp_path, repo):
     tools = tmp_path / "old"
     tools.mkdir()
     (tools / "git").write_text(
@@ -234,7 +259,9 @@ def test_an_old_git_refuses_every_push(tmp_path, repo):
 
     result = session.run(repo, "bash -c 'git push origin main'")
 
-    assert "git is too old" in result.stderr
+    assert "git is older than 2.54" in session.started["systemMessage"]
+    assert "git is older than 2.54" in result.stderr
+    assert "git is older than 2.54" in shown_to_the_user(session)
 
 
 def test_a_session_that_fails_to_set_up_again_is_not_taken_as_set_up(session):

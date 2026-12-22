@@ -1,16 +1,19 @@
+import json
 import os
 import shlex
+import shutil
 import sys
 from collections.abc import Mapping
 from pathlib import Path
 
+from betterleaks import SCANNER
 from git_command import git
 from hook_payload import HookPayload
+from notice import Notice
 from session_record import SessionRecord
+from shortfall import MINIMUM_GIT, NO_SCANNER, OLD_GIT, Shortfall
 
 HOOK_NAME = "agent-harness"
-# The first version that runs a hook named in configuration. Older ones ignore it silently.
-MINIMUM_GIT = (2, 54)
 SCRIPTS = Path(__file__).resolve().parent
 
 
@@ -19,8 +22,13 @@ def git_version() -> tuple[int, int]:
     return int(major), int(minor)
 
 
-def git_settings(record_path: Path) -> dict[str, str]:
-    if git_version() < MINIMUM_GIT:
+def shortfalls() -> list[Shortfall]:
+    found = [OLD_GIT] if git_version() < MINIMUM_GIT else []
+    return found if shutil.which(SCANNER) else [*found, NO_SCANNER]
+
+
+def git_settings(record_path: Path, missing: list[Shortfall]) -> dict[str, str]:
+    if OLD_GIT in missing:
         # The one hook setting an old git obeys: every push runs a script that refuses it.
         return {"core.hooksPath": str(SCRIPTS / "old_git")}
     command = shlex.join([sys.executable, str(SCRIPTS / "pre_push.py"), str(record_path)])
@@ -46,14 +54,31 @@ def environment_script(settings: Mapping[str, str]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def session_start_output(missing: list[Shortfall]) -> dict[str, object]:
+    text = " ".join(shortfall.message for shortfall in missing)
+    # Not every Claude Code surface shows `systemMessage`, so Claude is asked to pass it on too.
+    return {
+        "systemMessage": text,
+        "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": f"Tell the user this now: {text}",
+        },
+    }
+
+
 def main() -> None:
     session_id = HookPayload.read(sys.stdin).session_id
     record_path = SessionRecord.path_for(os.environ, session_id)
     # The record says the hook is set up, so an earlier one goes first and a new one comes last.
     record_path.unlink(missing_ok=True)
+    missing = shortfalls()
+    notice = shlex.quote(str(Notice.beside(record_path).path))
     with open(os.environ["CLAUDE_ENV_FILE"], "a") as file:
-        file.write(environment_script(git_settings(record_path)))
+        file.write(environment_script(git_settings(record_path, missing)))
+        file.write(f"export AGENT_HARNESS_NOTICE={notice}\n")
     SessionRecord.from_environ(session_id, os.environ).write(record_path)
+    if missing:
+        sys.stdout.write(json.dumps(session_start_output(missing)))
 
 
 if __name__ == "__main__":

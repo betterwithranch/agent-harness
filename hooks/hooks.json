@@ -12,6 +12,18 @@
             ]
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/push_checks/notify.py"
+            ]
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -50,6 +62,20 @@
             "command": "python3",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/push_checks/install.py"
+            ]
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/push_checks/notify.py"
             ]
           }
         ]

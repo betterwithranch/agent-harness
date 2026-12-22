@@ -42,6 +42,10 @@ With git older than 2.54, the session is set up to refuse every push instead. Th
 `core.hooksPath`, also stops repositories' own git hooks from running until git is upgraded.
 Without Betterleaks, the push is refused when the hook runs.
 
+In either case you are told what is missing and how to fix it, when the session starts and when a
+push is refused: the plugin sends a `systemMessage` and asks Claude to pass it on. Whether the
+`systemMessage` itself shows in claude.ai cloud sessions hasn't been confirmed.
+
 ### Install
 
 ```shell

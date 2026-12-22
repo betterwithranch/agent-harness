@@ -16,6 +16,10 @@ class ScannerError(Exception):
     pass
 
 
+class MissingScanner(ScannerError):
+    pass
+
+
 @dataclass(frozen=True)
 class _Finding:
     file: str
@@ -63,6 +67,6 @@ def _scan(scanned: Path, report: Path) -> None:
     try:
         subprocess.run(command, check=True, capture_output=True, env=environ)
     except FileNotFoundError as error:
-        raise ScannerError(f"`{SCANNER}` is not on PATH") from error
+        raise MissingScanner(f"`{SCANNER}` is not on PATH") from error
     except subprocess.CalledProcessError as error:
         raise ScannerError(f"`{SCANNER}` exited with status {error.returncode}") from error

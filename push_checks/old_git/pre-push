@@ -1,3 +1,2 @@
 #!/bin/sh
-echo "Push blocked: it can't be checked, because git is too old to run them. Tell the user." >&2
-exit 1
+exec python3 "$(dirname "$0")/../refuse_push.py"
