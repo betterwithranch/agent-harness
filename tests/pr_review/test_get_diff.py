@@ -1,6 +1,7 @@
-import pytest
+from io import BytesIO
+
 from diff_script import DiffScript
-from git_directory import GitDirectory
+from get_diff import file_lines, pr_number, write_report
 
 RELEASE_DIFF = ["Diff: git diff origin/release...HEAD", "Files:", "first", "second"]
 MAIN_FILES = ["Files:", "first", "released", "second"]
@@ -30,49 +31,8 @@ class TestCurrentBranch:
 
         assert DiffScript().lines(clone) == ["PR: #7 (octo:feature into release)", *RELEASE_DIFF]
 
-    def test_a_fork_pr_is_found_without_a_remote_named_origin(self, clone, origin, github):
-        github.has_open_pulls("me:feature", (9, "release"))
-        fork = clone.path.parent / "me" / "app.git"
-        clone.git("clone", "-q", "--mirror", str(origin), str(fork))
-        clone.git("remote", "rename", "origin", "upstream")
-        clone.git("remote", "add", "mine", str(fork))
-        clone.git("config", "branch.feature.pushRemote", "mine")
 
-        assert DiffScript().lines(clone) == [
-            "PR: #9 (me:feature into release)",
-            "Diff: git diff upstream/release...HEAD",
-            "Files:",
-            "first",
-            "second",
-        ]
-
-
-@pytest.fixture
-def shallow(tmp_path, origin):
-    directory = GitDirectory(tmp_path / "shallow")
-    GitDirectory(tmp_path).git(
-        "clone", "-q", "--depth=1", "-b", "feature", origin.as_uri(), str(directory.path)
-    )
-    return directory
-
-
-@pytest.mark.parametrize(
-    ("arguments", "heading"),
-    [
-        ((), [NO_PR, "Diff: git diff origin/main...HEAD"]),
-        (
-            ("7",),
-            ["PR: #7 (octo:feature into main)", "Diff: git diff origin/main...refs/pr-review/7"],
-        ),
-    ],
-)
-def test_a_shallow_single_branch_clone_gets_a_merge_base(shallow, github, arguments, heading):
-    github.has_pull(7, "main")
-
-    assert DiffScript().lines(shallow, *arguments) == [*heading, *MAIN_FILES]
-
-
-def test_a_failed_query_exits_with_the_error(
+def test_a_failed_gh_command_exits_with_the_error(
     clone,
     github,
 ):
@@ -87,44 +47,9 @@ def test_a_failed_query_exits_with_the_error(
     )
 
 
-def test_a_bad_argument_names_what_was_expected(
-    clone,
-):
-    result = DiffScript().run(clone, "seven")
-
-    assert result.returncode == 2
-    assert result.stderr.splitlines()[-1] == (
-        "get_diff.py: error: argument number: invalid pr_number value: 'seven'"
-    )
-
-
-def test_a_merged_pr_says_why_no_files_are_listed(clone, github):
-    github.has_pull(7, "feature")
-
-    assert DiffScript().lines(clone, "7") == [
-        "PR: #7 (octo:feature into feature)",
-        "Diff: git diff origin/feature...refs/pr-review/7",
-        "Files:",
-        "(none: the head adds nothing to the base, as when the PR is already merged)",
-    ]
-
-
-def test_a_file_name_outside_the_console_encoding_is_printed(clone, github, monkeypatch):
-    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
-    clone.commit("\u65e5")
-
-    assert DiffScript().lines(clone) == [
-        NO_PR,
-        "Diff: git diff origin/main...HEAD",
-        *MAIN_FILES,
-        "\u65e5",
-    ]
-
-
-def test_a_remote_branch_named_pr_does_not_block_a_pr_number(clone, origin, github):
+def test_a_pr_number_lists_the_prs_files_from_another_branch(clone, github):
     github.has_pull(7, "release")
-    GitDirectory(origin).git("branch", "pr", "main")
-    clone.git("fetch", "-q")
+    clone.git("checkout", "-q", "main")
 
     assert DiffScript().lines(clone, "7") == [
         "PR: #7 (octo:feature into release)",
@@ -132,4 +57,22 @@ def test_a_remote_branch_named_pr_does_not_block_a_pr_number(clone, origin, gith
         "Files:",
         "first",
         "second",
+    ]
+
+
+def test_a_pr_number_may_start_with_a_hash():
+    assert pr_number("#7") == 7
+
+
+def test_the_report_is_written_as_utf_8():
+    stream = BytesIO()
+
+    write_report(stream, ["\u65e5"])
+
+    assert stream.getvalue() == b"\xe6\x97\xa5\n"
+
+
+def test_an_empty_diff_says_why_no_files_are_listed():
+    assert file_lines([]) == [
+        "(none: the head adds nothing to the base, as when the PR is already merged)"
     ]

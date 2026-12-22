@@ -1,6 +1,7 @@
 import re
 
 from commands import Command
+from github_name import fold_case
 
 
 class Checkout:
@@ -10,8 +11,7 @@ class Checkout:
     @staticmethod
     def full_name_of(url: str) -> str:
         parts = re.split(r"[/:]", url.rstrip("/").removesuffix(".git"))
-        # GitHub ignores case in owner and repository names.
-        return "/".join(parts[-2:]).lower()
+        return fold_case("/".join(parts[-2:]))
 
     @classmethod
     def owner_of(cls, url: str) -> str:
@@ -29,11 +29,11 @@ class Checkout:
         return None
 
     def push_owner(self, branch: str) -> str | None:
-        remote = self._push_remote(branch) or "origin"
+        push_urls = {name: url for name, url, use in self._remote_urls() if use == "(push)"}
         # "." pushes to the checkout itself, which has no owner.
+        remote = self._push_remote(branch) or ("origin" if "origin" in push_urls else ".")
         if remote == ".":
             return None
-        push_urls = {name: url for name, url, use in self._remote_urls() if use == "(push)"}
         # `gh pr checkout` can configure a URL where a remote's name usually is.
         return self.owner_of(push_urls.get(remote, remote))
 

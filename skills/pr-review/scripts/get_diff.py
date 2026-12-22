@@ -1,6 +1,7 @@
 import argparse
 import shlex
 import sys
+from typing import BinaryIO
 
 from checkout import Checkout
 from comparison import Comparison
@@ -11,6 +12,15 @@ NO_FILES = "(none: the head adds nothing to the base, as when the PR is already 
 
 def pr_number(text: str) -> int:
     return int(text.removeprefix("#"))
+
+
+def file_lines(files: list[str]) -> list[str]:
+    return files or [NO_FILES]
+
+
+def write_report(stream: BinaryIO, lines: list[str]) -> None:
+    # Windows' console encoding can't print every file name.
+    stream.write(("\n".join(lines) + "\n").encode("utf-8"))
 
 
 def main() -> int:
@@ -27,9 +37,8 @@ def main() -> int:
         return 1
     # The base branch's name comes from the repository, so quote it for the shell.
     diff = f"git diff {shlex.quote(comparison.revisions)}"
-    lines = [comparison.summary, f"Diff: {diff}", "Files:", *(files or [NO_FILES])]
-    # Windows' console encoding can't print every file name.
-    sys.stdout.buffer.write(("\n".join(lines) + "\n").encode("utf-8"))
+    lines = [comparison.summary, f"Diff: {diff}", "Files:", *file_lines(files)]
+    write_report(sys.stdout.buffer, lines)
     return 0
 
 

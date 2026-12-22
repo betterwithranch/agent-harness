@@ -48,8 +48,8 @@ class Comparison:
         if pull_request and pull_request.head_owner not in trusted_owners:
             raise DiffError(
                 f"the open PR for {branch} is #{pull_request.number} from {pull_request.head}, "
-                "not from the repository's owner or your push remote's; ask whether to review "
-                "it, then run again with its number"
+                "and no push setting says this branch is pushed there; if that is the PR to "
+                "review, as with your own fork, run again with its number"
             )
         return pull_request
 

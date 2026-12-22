@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = f"""#!{sys.executable}
-import json, os, sys
-jq_outputs = json.loads(os.environ["GH_JQ_OUTPUTS"])
-endpoint = sys.argv[2]
-if endpoint in jq_outputs:
-    print(jq_outputs[endpoint])
-elif "/pulls?head=" not in endpoint:
+GH_THAT_RUNS_JQ = f"""#!{sys.executable}
+import json, os, subprocess, sys
+responses = json.loads(os.environ["GH_RESPONSES"])
+endpoint, query = sys.argv[2], sys.argv[4]
+if endpoint not in responses and "/pulls?head=" not in endpoint:
     sys.exit(f"no response for {{endpoint}}")
+data = json.dumps(responses.get(endpoint, []))
+sys.exit(subprocess.run(["jq", "-r", query], input=data, text=True).returncode)
 """
 
 
@@ -20,20 +20,24 @@ class FakeGitHub:
     def __init__(self, directory: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         gh = directory / "gh"
         directory.mkdir()
-        gh.write_text(SCRIPT)
+        gh.write_text(GH_THAT_RUNS_JQ)
         gh.chmod(0o755)
         monkeypatch.setenv("PATH", f"{directory}{os.pathsep}{os.environ['PATH']}")
         self._monkeypatch = monkeypatch
-        self._jq_outputs: dict[str, str] = {}
-        self._set("", "octo/app main")
+        self._responses: dict[str, object] = {}
+        self._set("", {"full_name": "octo/app", "default_branch": "main"})
 
     def has_pull(self, number: int, base: str) -> None:
-        self._set(f"/pulls/{number}", f"{number} {base} octo:feature")
+        self._set(f"/pulls/{number}", self._pull(number, base, "octo:feature"))
 
     def has_open_pulls(self, head: str, *pulls: tuple[int, str]) -> None:
-        lines = "\n".join(f"{number} {base} {head}" for number, base in pulls)
-        self._set(f"/pulls?head={head}&state=open", lines)
+        data = [self._pull(number, base, head) for number, base in pulls]
+        self._set(f"/pulls?head={head}&state=open", data)
 
-    def _set(self, path: str, jq_output: str) -> None:
-        self._jq_outputs["repos/{owner}/{repo}" + path] = jq_output
-        self._monkeypatch.setenv("GH_JQ_OUTPUTS", json.dumps(self._jq_outputs))
+    @staticmethod
+    def _pull(number: int, base: str, head: str) -> dict[str, object]:
+        return {"number": number, "base": {"ref": base}, "head": {"label": head}}
+
+    def _set(self, path: str, data: object) -> None:
+        self._responses["repos/{owner}/{repo}" + path] = data
+        self._monkeypatch.setenv("GH_RESPONSES", json.dumps(self._responses))
