@@ -113,7 +113,8 @@ The push checks are not a security boundary:
 - UTF-16 and UTF-32 are read, and zip, tar, gzip, bzip2 and xz archives are opened, including
   Office files. Other encodings and formats, and Betterleaks rules that depend on a file's name,
   find nothing.
-- A UUID is never treated as a key.
+- A UUID is never treated as a key, so a provider's key in that form, such as Heroku's or Snyk's,
+  isn't caught.
 - Session transcripts aren't recognised as such. One is refused only for a key or a private value
   in it.
 - Git older than 2.9 has no `core.hooksPath`, so pushes aren't refused there.

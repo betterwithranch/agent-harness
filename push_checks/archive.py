@@ -6,6 +6,7 @@ import tarfile
 import zipfile
 import zlib
 from collections.abc import Iterator
+from contextlib import suppress
 from dataclasses import dataclass
 
 MAX_DEPTH = 8
@@ -39,27 +40,30 @@ class Archive:
         return found
 
     def _members(self) -> Iterator[bytes]:
-        stream = io.BytesIO(self.content)
-        if zipfile.is_zipfile(stream):
-            with zipfile.ZipFile(stream) as archive:
-                for member in archive.infolist():
-                    yield member.filename.encode()
-                    if not member.is_dir():
-                        yield archive.read(member)
-        elif tar := self._tar():
+        for start, decompress in COMPRESSIONS.items():
+            if self.content.startswith(start):
+                # A compressed tar comes out whole, with its headers, and is unpacked in turn.
+                yield decompress(self.content)
+                return
+        # Tar goes first: a zip near the end of a tar would pass for the whole file.
+        if tar := self._tar():
             with tar as archive:
                 for member in archive:
                     yield member.name.encode(errors="surrogateescape")
                     file = archive.extractfile(member) if member.isfile() else None
                     if file:
                         yield file.read()
-        else:
-            for start, decompress in COMPRESSIONS.items():
-                if self.content.startswith(start):
-                    yield decompress(self.content)
+        elif zipfile.is_zipfile(io.BytesIO(self.content)):
+            with zipfile.ZipFile(io.BytesIO(self.content)) as archive:
+                for member in archive.infolist():
+                    yield member.filename.encode()
+                    # An encrypted or unusual member must not hide the ones after it.
+                    with suppress(*UNREADABLE):
+                        if not member.is_dir():
+                            yield archive.read(member)
 
     def _tar(self) -> tarfile.TarFile | None:
         try:
-            return tarfile.open(fileobj=io.BytesIO(self.content))
+            return tarfile.open(fileobj=io.BytesIO(self.content), mode="r:")
         except UNREADABLE:
             return None
