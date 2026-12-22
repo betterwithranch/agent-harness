@@ -118,11 +118,12 @@ def test_adds_to_the_git_configuration_already_there(tmp_path, repo):
     assert result.stdout == "kept\npre-push\n"
 
 
-def test_a_push_to_a_local_directory_is_not_checked(session, repo, tmp_path):
-    other = bare_repository(tmp_path / "other.git")
+@pytest.mark.parametrize("name", ["other.git", "other"])
+def test_a_push_to_a_local_directory_is_not_checked(session, repo, tmp_path, name):
+    bare_repository(tmp_path / "other.git")
     commit(repo, "a.txt", "unreviewed")
 
-    assert session.run(repo, f"git push '{other}' main").returncode == 0
+    assert session.run(repo, f"git push '{tmp_path / name}' main").returncode == 0
 
 
 def fake_old_git(directory):

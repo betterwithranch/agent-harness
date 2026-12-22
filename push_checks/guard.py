@@ -1,29 +1,31 @@
 import json
 import os
+import re
 import sys
 
 from hook_payload import HookPayload
 from refusal import Refusal
 from session_record import SessionRecord
-from shell_command import ShellCommand
 
+# A session that isn't set up is broken already, so this errs towards denying.
+MAY_PUSH = re.compile(r"push|send-pack|\bgh\b.*\b(create|new)\b", re.DOTALL)
 NOT_SET_UP = Refusal(
-    "the push checks weren't set up when this session started. Start a new session."
+    "the push checks weren't set up when this session started, so every command that mentions a "
+    "push is refused. Start a new session. If it happens again, check that `git` and `python3` "
+    "3.10 or later are on PATH."
 )
 
 
-def may_push(command: ShellCommand) -> bool:
-    """Whether it can publish commits, through git or through `gh`."""
-    words = command.words
-    gh_creates = "gh" in words and "create" in words and ("pr" in words or "--push" in words)
-    return command.git_subcommand in {"push", "send-pack"} or gh_creates
+def may_push(command: str) -> bool:
+    """Whether it may publish commits, through git or through `gh`."""
+    return bool(MAY_PUSH.search(command.replace("\\\n", "")))
 
 
 def main() -> None:
     payload = HookPayload.read(sys.stdin)
     if SessionRecord.path_for(os.environ, payload.session_id).exists():
         return
-    if any(map(may_push, ShellCommand.all_in(payload.command))):
+    if may_push(payload.command):
         decision = {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",

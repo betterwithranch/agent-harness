@@ -10,7 +10,9 @@ from session_record import SessionRecord
 
 def stays_on_this_machine(url: str) -> bool:
     """A push to a local directory publishes nothing, and test suites make many of them."""
-    return url.startswith("file://") or Path(url).is_dir()
+    # Git also finds `repository.git` when `repository` is named.
+    directories = (Path(url), Path(f"{url}.git"))
+    return url.startswith("file://") or any(path.is_dir() for path in directories)
 
 
 def publishes(line: bytes) -> bool:
@@ -34,7 +36,7 @@ def main() -> None:
     try:
         message = refusal(url, sys.stdin.buffer, Path(record_path))
     except Exception as error:  # noqa: BLE001
-        # A traceback can quote a file name or an address, so only its type is shown.
+        # Git refuses the push either way. This says why in one line.
         crash = Refusal(f"the check crashed with {type(error).__name__}.")
         message = crash.message_to_pass_on
     if message:

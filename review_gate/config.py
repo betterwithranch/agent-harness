@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import TypedDict
 
 from gate import GateConfig, ReviewGate, RunCounts
-from plugin_options import split_list
 
 MANIFEST = Path(__file__).resolve().parents[1] / ".claude-plugin" / "plugin.json"
 
@@ -37,6 +36,11 @@ def skill_name(raw: str) -> str:
     return raw.rsplit(":", 1)[-1]
 
 
+def _split_list(exported: str) -> list[str]:
+    # Claude Code exports a list option as one comma-separated string.
+    return [value.strip() for value in exported.split(",") if value.strip()]
+
+
 def gate_config(manifest: _Manifest, environ: Mapping[str, str]) -> GateConfig:
     # Claude Code exports only the options the user has set, so defaults come from the manifest.
     options = manifest["userConfig"]
@@ -45,7 +49,7 @@ def gate_config(manifest: _Manifest, environ: Mapping[str, str]) -> GateConfig:
     required_skills = (
         options["required_skills"]["default"]
         if skills is None
-        else [skill_name(name.removeprefix("/")) for name in split_list(skills)]
+        else [skill_name(name.removeprefix("/")) for name in _split_list(skills)]
     )
     return GateConfig(max_runs=int(float(max_runs)), required_skills=tuple(required_skills))
 

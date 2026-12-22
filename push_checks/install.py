@@ -1,13 +1,13 @@
 import json
 import os
 import shlex
+import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from git_command import git
 from hook_payload import HookPayload
-from missing_prerequisites import MINIMUM_GIT, MissingPrerequisites, Prerequisite
+from missing_prerequisites import MINIMUM_GIT, OLD_GIT_MESSAGE
 from notice import NOTICE_VARIABLE, Notice
 from session_record import SessionRecord
 
@@ -16,12 +16,10 @@ SCRIPTS = Path(__file__).resolve().parent
 
 
 def git_version() -> tuple[int, int]:
-    major, minor = git("version").decode().split()[2].split(".")[:2]
+    command = ["git", "version"]
+    output = subprocess.run(command, check=True, capture_output=True, text=True).stdout
+    major, minor = output.split()[2].split(".")[:2]
     return int(major), int(minor)
-
-
-def missing_prerequisites() -> tuple[Prerequisite, ...]:
-    return (Prerequisite.GIT,) if git_version() < MINIMUM_GIT else ()
 
 
 def hook_settings(record_path: Path) -> dict[str, str]:
@@ -60,13 +58,13 @@ def environment_script(settings: Mapping[str, str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def session_start_output(missing: MissingPrerequisites) -> dict[str, object]:
+def session_start_output(message: str) -> dict[str, object]:
     # Not every Claude Code surface shows `systemMessage`, so Claude is asked to pass it on too.
     return {
-        "systemMessage": missing.message,
+        "systemMessage": message,
         "hookSpecificOutput": {
             "hookEventName": "SessionStart",
-            "additionalContext": f"Tell the user this now: {missing.message}",
+            "additionalContext": f"Tell the user this now: {message}",
         },
     }
 
@@ -78,15 +76,15 @@ def main() -> None:
     # The record says the hook is set up, so an earlier one goes first and a new one comes last.
     record_path.unlink(missing_ok=True)
     notice.take()
-    missing = missing_prerequisites()
+    git_is_old = git_version() < MINIMUM_GIT
     with open(os.environ["CLAUDE_ENV_FILE"], "a") as file:
-        if Prerequisite.GIT in missing:
+        if git_is_old:
             file.write(refuse_all_script(notice))
         else:
             file.write(environment_script(hook_settings(record_path)))
     SessionRecord.from_environ(session_id, os.environ).write(record_path)
-    if missing:
-        sys.stdout.write(json.dumps(session_start_output(MissingPrerequisites(missing))))
+    if git_is_old:
+        sys.stdout.write(json.dumps(session_start_output(OLD_GIT_MESSAGE)))
 
 
 if __name__ == "__main__":

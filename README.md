@@ -18,8 +18,9 @@ Stops a push until `/code-review` and `/pr-review` have each been run in the ses
 
 ### Setup
 
-A `PreToolUse` hook denies every `git push`, `gh pr create` and `gh repo create --push` in a
-session where the check wasn't set up, because git would push unchecked. If the hook itself fails
+In a session where the check wasn't set up, git would push unchecked, so a `PreToolUse` hook
+denies every command that mentions `push` or `send-pack`, or runs `gh` with `create` or `new`,
+and says how to fix it. That includes harmless ones such as `grep push`. If the hook itself fails
 to run, every Bash command is denied.
 
 With git older than 2.54, the session is set up to refuse every push instead. That setting,
