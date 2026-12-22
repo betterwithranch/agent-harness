@@ -30,6 +30,10 @@ def git(directory: Path, *arguments: str, absent_status: int | None = None) -> s
     raise GitError(result.stderr.strip())
 
 
+def is_checkout(directory: Path) -> bool:
+    return (directory / ".git").exists()
+
+
 @dataclass(frozen=True)
 class Repo:
     path: Path
@@ -84,14 +88,14 @@ class Session:
 
     def repos(self) -> list[Repo]:
         """The repositories whose hooks this plugin runs, worktrees included."""
-        if (self.root / ".git").exists():
+        if is_checkout(self.root):
             checkouts = [self.root]
         else:
-            checkouts = sorted(path for path in self.root.iterdir() if (path / ".git").exists())
+            checkouts = sorted(path for path in self.root.iterdir() if is_checkout(path))
         found: dict[Path, Repo] = {}
         for checkout in checkouts:
             for repo in Repo(checkout).worktrees():
-                if not (self.root_loads_natively and repo.path == self.root):
+                if not self._claude_code_runs(repo, edit=False):
                     found[repo.path] = repo
         return list(found.values())
 
@@ -99,10 +103,16 @@ class Session:
         """The repository whose hooks an edit to `file_path` should run."""
         if ".git" in file_path.parts:
             return None
-        top = next((parent for parent in file_path.parents if (parent / ".git").exists()), None)
+        top = next((parent for parent in file_path.parents if is_checkout(parent)), None)
         repo = next((repo for repo in self.repos() if repo.path == top), None)
-        # Claude Code already runs the start repository's edit hooks for its worktrees.
-        starts_in_repo = (self.root / ".git").exists()
-        if self.root_loads_natively and starts_in_repo and repo in Repo(self.root).worktrees():
+        if repo is None or self._claude_code_runs(repo, edit=True):
             return None
         return repo
+
+    def _claude_code_runs(self, repo: Repo, *, edit: bool) -> bool:
+        """Whether Claude Code runs the hooks itself: every hook of the start checkout, and
+        the edit hooks of that checkout's worktrees.
+        """
+        if not (self.root_loads_natively and is_checkout(self.root)):
+            return False
+        return repo.path == self.root or (edit and repo in Repo(self.root).worktrees())

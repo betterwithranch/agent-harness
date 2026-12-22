@@ -8,7 +8,6 @@ from __future__ import annotations
 import fcntl
 import json
 import os
-import re
 import signal
 import sys
 import time
@@ -18,36 +17,45 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 
-from handlers import Report, handlers, run
+from hook_settings import CommandHook, Rejected, parse
+from report import RepoEvent, Report
 from repos import Repo, Session
+from runner import run
 from session_file import SessionFile
 
-# What malformed settings, a malformed payload or a failing filesystem raise here.
-EXPECTED_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, re.error)
+# What malformed settings or JSON, and a failing git or filesystem, raise here.
+EXPECTED_ERRORS = (OSError, ValueError)
 # Under the timeout in hooks.json, so what has been collected is still reported.
 BUDGET_SECONDS = 1740
 
 
-class SetUp:
-    """Which repositories have had their SessionStart hooks succeed in this session."""
+class RepoSetUp:
+    """Which of one repository's SessionStart hooks have succeeded in this session."""
 
+    def __init__(self, file: SessionFile, repo: Repo) -> None:
+        self._file = file
+        self._records = file.load()
+        self._keys: list[str] = self._records.setdefault(str(repo.path), [])
+
+    def done(self, hook: CommandHook | Rejected) -> bool:
+        return hook.key in self._keys
+
+    def record(self, hook: CommandHook | Rejected) -> None:
+        self._keys.append(hook.key)
+        self._file.save(self._records)
+
+
+class SetUp:
     def __init__(self, directory: Path, session_id: str) -> None:
         self._file = SessionFile(directory, session_id)
 
     @contextmanager
-    def succeeded(self, repo: Repo) -> Iterator[list[str]]:
-        """The keys of `repo`'s handlers that have succeeded. Keys added in the block are saved.
-
-        Other hooks of this session wait until the block ends.
-        """
+    def locked(self, repo: Repo) -> Iterator[RepoSetUp]:
+        """`repo`'s record. Other hooks of this session wait until the block ends."""
         self._file.path.parent.mkdir(parents=True, exist_ok=True)
         with self._file.path.with_suffix(".lock").open("w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            records = self._file.load()
-            try:
-                yield records.setdefault(str(repo.path), [])
-            finally:
-                self._file.save(records)
+            yield RepoSetUp(self._file, repo)
 
 
 def session_from(environment: Mapping[str, str]) -> Session | None:
@@ -64,13 +72,20 @@ def session_from(environment: Mapping[str, str]) -> Session | None:
 
 
 def targets(payload: dict[str, object], session: Session) -> list[Repo]:
-    """The repositories the event concerns. A stop runs hooks only in those with changes."""
+    """The repositories an event may concern: the one holding an edited file, or all of them
+    on a stop. `covers` says which of those it does.
+    """
     if payload["hook_event_name"] == "PostToolUse":
         tool_input = payload.get("tool_input") or {}
         file_path = tool_input.get("file_path") or tool_input.get("notebook_path")
         repo = session.repo_of(Path(file_path).resolve()) if file_path else None
         return [repo] if repo else []
     return session.repos()
+
+
+def covers(payload: dict[str, object], repo: Repo) -> bool:
+    """A stop concerns only a repository with changes."""
+    return payload["hook_event_name"] == "PostToolUse" or repo.has_changes()
 
 
 def subject(payload: dict[str, object]) -> str | None:
@@ -81,52 +96,53 @@ def subject(payload: dict[str, object]) -> str | None:
     return None
 
 
-def set_up_repo(
-    repo: Repo,
-    settings: dict[str, object],
-    payload: dict[str, object],
-    set_up: SetUp,
-    report: Report,
-    deadline: float,
-) -> None:
-    """Run the repository's SessionStart hooks that haven't succeeded yet."""
-    start = payload | {"hook_event_name": "SessionStart", "source": "startup"}
-    with set_up.succeeded(repo) as done:
-        for handler in handlers(settings, "SessionStart", "startup", repo.name, report):
-            key = json.dumps(handler, sort_keys=True)
-            if key not in done and run(handler, start, repo.path, report, deadline):
-                done.append(key)
+def set_up_repo(repo: Repo, settings: dict[str, object], event: RepoEvent, set_up: SetUp) -> Report:
+    """Run the repository's SessionStart hooks that haven't succeeded yet, ahead of `event`."""
+    payload = event.payload | {"hook_event_name": "SessionStart", "source": "startup"}
+    start = RepoEvent(event.directory, payload, event.deadline)
+    report = Report()
+    with set_up.locked(repo) as record:
+        for hook in parse(settings, start.name, "startup"):
+            if record.done(hook):
+                continue
+            said = run(hook, start)
+            report.add(said)
+            if not said.failed:
+                record.record(hook)
+    # Context on a stop keeps the agent going, so setup output is dropped there.
+    if event.name != "PostToolUse":
+        report.context.clear()
+    return report
+
+
+def run_repo(repo: Repo, event: RepoEvent, set_up: SetUp) -> Report:
+    ref = repo.default_ref()
+    if ref is None:
+        message = (
+            f"{event.prefix} hooks did not run: no default branch found. "
+            "Set it with `git remote set-head origin --auto`."
+        )
+        return Report(messages=[message])
+    settings = repo.settings(ref)
+    report = set_up_repo(repo, settings, event, set_up)
+    for hook in parse(settings, event.name, subject(event.payload)):
+        report.add(run(hook, event))
+    return report
 
 
 def dispatch(
     payload: dict[str, object], session: Session, set_up: SetUp
 ) -> dict[str, object] | None:
-    event = str(payload["hook_event_name"])
     deadline = time.monotonic() + BUDGET_SECONDS
     report = Report()
     for repo in targets(payload, session):
+        event = RepoEvent(repo.path, payload, deadline)
         try:
-            if event != "PostToolUse" and not repo.has_changes():
-                continue
-            ref = repo.default_ref()
-            if ref is None:
-                report.messages.append(
-                    f"[{repo.name}] {event} hooks did not run: no default branch found. "
-                    "Set it with `git remote set-head origin --auto`."
-                )
-                continue
-            settings = repo.settings(ref)
-            setup_report = Report()
-            set_up_repo(repo, settings, payload, set_up, setup_report, deadline)
-            report.messages += setup_report.messages
-            # Context on a stop keeps the agent going, so setup output is dropped there.
-            if event == "PostToolUse":
-                report.context += setup_report.context
-            for handler in handlers(settings, event, subject(payload), repo.name, report):
-                run(handler, payload, repo.path, report, deadline)
+            if covers(payload, repo):
+                report.add(run_repo(repo, event, set_up))
         except EXPECTED_ERRORS as error:  # one repository's bad settings must not hide the others
-            report.messages.append(f"[{repo.name}] {event} hooks did not run: {error}")
-    return report.output(event)
+            report.messages.append(f"{event.prefix} hooks did not run: {error}")
+    return report.output(str(payload["hook_event_name"]))
 
 
 def main() -> None:

@@ -1,5 +1,5 @@
 import pytest
-from handlers import matches
+from hook_settings import matches
 
 
 @pytest.mark.parametrize(

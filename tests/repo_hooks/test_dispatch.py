@@ -32,6 +32,16 @@ def stop(**fields):
     return {"hook_event_name": "Stop", "session_id": "session-1", **fields}
 
 
+@pytest.fixture
+def make_changed_repo(make_repo):
+    def make(name, hooks=None):
+        repo = make_repo(name, hooks)
+        (repo / "new.py").write_text("")
+        return repo
+
+    return make
+
+
 def on_stop(*commands):
     return {"Stop": [{"hooks": list(commands)}]}
 
@@ -72,11 +82,12 @@ class TestDispatch:
         assert (first / ".log").exists()
         assert not (second / ".log").exists()
 
-    def test_stop_runs_only_repositories_with_changes(self, make_repo, session, set_up):
+    def test_stop_runs_only_repositories_with_changes(
+        self, make_repo, make_changed_repo, session, set_up
+    ):
         hooks = on_stop(command("echo broken >&2; exit 2"))
-        changed = make_repo("changed", hooks)
+        make_changed_repo("changed", hooks)
         make_repo("clean", hooks)
-        (changed / "new.py").write_text("")
 
         output = dispatch(stop(), session, set_up)
 
@@ -85,21 +96,24 @@ class TestDispatch:
         assert "broken" in output["reason"]
         assert "[clean]" not in output["reason"]
 
-    def test_combines_an_exit_code_block_with_a_json_block(self, make_repo, session, set_up):
+    def test_combines_an_exit_code_block_with_a_json_block(
+        self, make_changed_repo, session, set_up
+    ):
         hooks = on_stop(
             command("echo from-stderr >&2; exit 2"),
             command("""echo '{"decision": "block", "reason": "from-json"}'"""),
         )
-        (make_repo("app", hooks) / "new.py").write_text("")
+        make_changed_repo("app", hooks)
 
         reason = dispatch(stop(), session, set_up)["reason"]
 
         assert "from-stderr" in reason
         assert "from-json" in reason
 
-    def test_passes_the_payload_on_with_the_repository_as_cwd(self, make_repo, session, set_up):
-        repo = make_repo("app", on_stop(command("cat > .payload")))
-        (repo / "new.py").write_text("")
+    def test_passes_the_payload_on_with_the_repository_as_cwd(
+        self, make_changed_repo, session, set_up
+    ):
+        repo = make_changed_repo("app", on_stop(command("cat > .payload")))
 
         dispatch(stop(stop_hook_active=True), session, set_up)
 
@@ -117,8 +131,8 @@ class TestDispatch:
             (command("echo 'No such file' >&2; exit 2"), "failed with exit code 2"),
         ],
     )
-    def test_reports_without_blocking(self, make_repo, session, set_up, handler, said):
-        (make_repo("app", on_stop(handler)) / "new.py").write_text("")
+    def test_reports_without_blocking(self, make_changed_repo, session, set_up, handler, said):
+        make_changed_repo("app", on_stop(handler))
 
         output = dispatch(stop(), session, set_up)
 
@@ -141,24 +155,25 @@ class TestDispatch:
 
         assert (repo / ".log").read_text().split() == ["setup", "setup"]
 
-    def test_setup_output_does_not_keep_a_stop_going(self, make_repo, session, set_up):
+    def test_setup_output_does_not_keep_a_stop_going(self, make_changed_repo, session, set_up):
         hooks = {"SessionStart": [{"hooks": [command("echo ready")]}]}
-        (make_repo("app", hooks) / "new.py").write_text("")
+        make_changed_repo("app", hooks)
 
         assert dispatch(stop(), session, set_up) is None
 
-    def test_hooks_out_of_time_are_reported(self, make_repo, session, set_up, monkeypatch):
+    def test_hooks_out_of_time_are_reported(self, make_changed_repo, session, set_up, monkeypatch):
         monkeypatch.setattr("dispatch.BUDGET_SECONDS", 0)
-        (make_repo("app", on_stop(command("true"))) / "new.py").write_text("")
+        make_changed_repo("app", on_stop(command("true")))
 
         output = dispatch(stop(), session, set_up)
 
         assert "no time left" in output["systemMessage"]
 
-    def test_a_repository_without_a_default_branch_is_reported(self, make_repo, session, set_up):
-        repo = make_repo("app", on_stop(command("true")))
+    def test_a_repository_without_a_default_branch_is_reported(
+        self, make_changed_repo, session, set_up
+    ):
+        repo = make_changed_repo("app", on_stop(command("true")))
         git(repo, "update-ref", "-d", "refs/remotes/origin/main")
-        (repo / "new.py").write_text("")
 
         assert "no default branch" in dispatch(stop(), session, set_up)["systemMessage"]
 
@@ -174,9 +189,9 @@ class TestDispatch:
         ],
     )
     def test_a_malformed_handler_does_not_stop_the_next_one(
-        self, make_repo, session, set_up, handler
+        self, make_changed_repo, session, set_up, handler
     ):
-        (make_repo("app", on_stop(handler, command("exit 2"))) / "new.py").write_text("")
+        make_changed_repo("app", on_stop(handler, command("exit 2")))
 
         output = dispatch(stop(), session, set_up)
 
@@ -184,18 +199,18 @@ class TestDispatch:
         assert output["decision"] == "block"
 
     @pytest.mark.parametrize("field", ["async", "asyncRewake"])
-    def test_a_false_async_field_still_runs(self, make_repo, session, set_up, field):
+    def test_a_false_async_field_still_runs(self, make_changed_repo, session, set_up, field):
         handler = command("exit 2", **{field: False})
-        (make_repo("app", on_stop(handler)) / "new.py").write_text("")
+        make_changed_repo("app", on_stop(handler))
 
         assert dispatch(stop(), session, set_up)["decision"] == "block"
 
     @pytest.mark.parametrize("background", ["sleep 20 &", "setsid sleep 20 &"])
     def test_a_background_process_does_not_delay_the_result(
-        self, make_repo, session, set_up, background
+        self, make_changed_repo, session, set_up, background
     ):
         handler = command(f"{background} echo ready >&2; exit 2", timeout=5)
-        (make_repo("app", on_stop(handler)) / "new.py").write_text("")
+        make_changed_repo("app", on_stop(handler))
         started = time.monotonic()
 
         output = dispatch(stop(), session, set_up)
@@ -203,9 +218,9 @@ class TestDispatch:
         assert "ready" in output["reason"]
         assert time.monotonic() - started < 4
 
-    def test_setup_cannot_block(self, make_repo, session, set_up):
+    def test_setup_cannot_block(self, make_changed_repo, session, set_up):
         setup = command("""echo '{"decision": "block", "reason": "no"}'""")
-        (make_repo("app", {"SessionStart": [{"hooks": [setup]}]}) / "new.py").write_text("")
+        make_changed_repo("app", {"SessionStart": [{"hooks": [setup]}]})
 
         assert dispatch(stop(), session, set_up) is None
 
@@ -219,11 +234,10 @@ class TestDispatch:
         assert (repo / ".log").read_text().split() == ["setup"]
 
     def test_one_repository_with_bad_settings_does_not_hide_another(
-        self, make_repo, session, set_up
+        self, make_changed_repo, session, set_up
     ):
-        broken = make_repo("broken", {"Stop": "not a list"})
-        (broken / "new.py").write_text("")
-        (make_repo("working", on_stop(command("exit 2"))) / "new.py").write_text("")
+        make_changed_repo("broken", {"Stop": "not a list"})
+        make_changed_repo("working", on_stop(command("exit 2")))
 
         output = dispatch(stop(), session, set_up)
 
@@ -232,10 +246,9 @@ class TestDispatch:
 
 
 class TestMain:
-    def test_terminating_the_dispatcher_kills_the_running_hook(self, make_repo, tmp_path):
+    def test_terminating_the_dispatcher_kills_the_running_hook(self, make_changed_repo, tmp_path):
         hook = command('echo $$ > "$CLAUDE_PROJECT_DIR/.pid"; exec sleep 30')
-        repo = make_repo("app", on_stop(hook))
-        (repo / "new.py").write_text("")
+        repo = make_changed_repo("app", on_stop(hook))
         environment = os.environ | {
             "CLAUDE_CODE_REMOTE": "true",
             "CLAUDE_PROJECT_DIR": str(repo.parent),
@@ -261,19 +274,14 @@ class TestMain:
             os.kill(int(pid_file.read_text()), 0)
 
 
-def run_stop(repo_session, set_up):
-    return dispatch({"hook_event_name": "Stop", "session_id": "session-1"}, repo_session, set_up)
-
-
-def test_only_the_session_start_hooks_that_failed_run_again(make_repo, session, set_up):
-    repo = make_repo(
+def test_only_the_session_start_hooks_that_failed_run_again(make_changed_repo, session, set_up):
+    repo = make_changed_repo(
         "app",
         {"SessionStart": [{"hooks": [command("echo >> ok"), command("echo >> bad; exit 1")]}]},
     )
-    (repo / "change").write_text("")
 
-    run_stop(session, set_up)
-    run_stop(session, set_up)
+    dispatch(stop(), session, set_up)
+    dispatch(stop(), session, set_up)
 
     assert (repo / "ok").read_text() == "\n"
     assert (repo / "bad").read_text() == "\n\n"
@@ -290,26 +298,17 @@ def test_an_unreadable_matcher_leaves_the_other_groups_running(make_repo, sessio
         },
     )
 
-    output = dispatch(
-        {
-            "hook_event_name": "PostToolUse",
-            "tool_name": "Edit",
-            "tool_input": {"file_path": str(repo / "file")},
-        },
-        session,
-        set_up,
-    )
+    output = dispatch(edit(repo / "file"), session, set_up)
 
     assert (repo / "ran").exists()
     assert "matcher `(?<t>Edit)` was skipped" in output["systemMessage"]
 
 
-def test_a_non_object_hook_specific_output_keeps_the_block(make_repo, session, set_up):
+def test_a_non_object_hook_specific_output_keeps_the_block(make_changed_repo, session, set_up):
     printed = '{"decision":"block","reason":"x","hookSpecificOutput":"oops"}'
-    repo = make_repo("app", {"Stop": [{"hooks": [command(f"echo '{printed}'")]}]})
-    (repo / "change").write_text("")
+    make_changed_repo("app", on_stop(command(f"echo '{printed}'")))
 
-    assert run_stop(session, set_up)["decision"] == "block"
+    assert dispatch(stop(), session, set_up)["decision"] == "block"
 
 
 @pytest.mark.parametrize("event", ["Stop", "PostToolUse"])
@@ -319,11 +318,9 @@ def test_a_git_failure_is_reported(make_repo, session, set_up, monkeypatch, even
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
     monkeypatch.setenv("GIT_CONFIG_SYSTEM", "/dev/null")
 
-    output = dispatch(
-        {"hook_event_name": event, "tool_input": {"file_path": str(repo / "file")}},
-        session,
-        set_up,
-    )
+    payload = edit(repo / "file") if event == "PostToolUse" else stop()
+
+    output = dispatch(payload, session, set_up)
 
     assert f"[app] {event} hooks did not run" in output["systemMessage"]
     assert "dubious ownership" in output["systemMessage"]
