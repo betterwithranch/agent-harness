@@ -208,6 +208,15 @@ def test_the_guard_passes_a_plain_push_after_setup(session):
     assert session.hook("push_checks/guard.py", {"tool_input": {"command": "git push"}}) is None
 
 
+def test_the_guard_denies_a_push_that_would_skip_the_git_hook(session):
+    payload = {"tool_input": {"command": "git push --no-verify"}}
+
+    output = session.hook("push_checks/guard.py", payload)
+
+    assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "would skip the push checks" in output["systemMessage"]
+
+
 def test_the_git_hook_follows_settings_changed_during_the_session(session, repo):
     commit(repo, "a.txt", "fine")
     session.environ["CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS"] = "simplify"

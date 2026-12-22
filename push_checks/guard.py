@@ -9,6 +9,10 @@ from session_record import SessionRecord
 
 # A session that isn't set up is broken already, so this errs towards denying.
 MAY_PUSH = re.compile(r"push|send-pack|\bgh\b.*\b(create|new)\b", re.DOTALL)
+# An escaped character or quoted text, such as a commit message, is never an option.
+QUOTED = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL)
+PUSH_WITHOUT_VERIFY = re.compile(r"\bgit\b[^;&|\n]*\spush\s(?:[^;&|\n]*\s)?--no-veri")
+SKIPS_THE_HOOK = Refusal("`--no-verify` would skip the push checks. Push again without it.")
 NOT_SET_UP = Refusal(
     "the push checks weren't set up when this session started, so every command that mentions a "
     "push is refused. Start a new session. If it happens again, check that `git` and `python3` "
@@ -16,9 +20,18 @@ NOT_SET_UP = Refusal(
 )
 
 
+def join_continued_lines(command: str) -> str:
+    return command.replace("\\\n", "")
+
+
 def may_push(command: str) -> bool:
     """Whether it may publish commits, through git or through `gh`."""
-    return bool(MAY_PUSH.search(command.replace("\\\n", "")))
+    return bool(MAY_PUSH.search(join_continued_lines(command)))
+
+
+def skips_the_hook(command: str) -> bool:
+    unquoted = QUOTED.sub("_", join_continued_lines(command))
+    return bool(PUSH_WITHOUT_VERIFY.search(unquoted))
 
 
 def refusal_for(command: str, session_id: str) -> Refusal | None:
@@ -28,6 +41,8 @@ def refusal_for(command: str, session_id: str) -> Refusal | None:
     record_path = SessionRecord.path_for(os.environ, session_id)
     if not record_path.exists():
         return NOT_SET_UP
+    if skips_the_hook(command):
+        return SKIPS_THE_HOOK
     try:
         # The git hook gets no plugin settings, so a push carries the current ones to it.
         SessionRecord.from_environ(session_id, os.environ).write(record_path)
