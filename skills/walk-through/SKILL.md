@@ -16,12 +16,11 @@ Help the user work through a list of items (recommendations, issues, tasks, etc.
 - Present multiple items at once
 - Take action on an item before the user decides
 - Assume what the user wants to do
-- Use AskUserQuestion (it returns empty results without waiting)
 
 **ALWAYS:**
 - Present exactly ONE item
-- Show the available options as plain text
-- Stop and wait for the user to type their response
+- Offer the options with buttons when the session can
+- Stop and wait for the user's response
 - Act only after receiving user's decision
 
 ## When to Use This Skill
@@ -48,28 +47,20 @@ Give a clear recommendation on what action to take (fix it, skip it, needs discu
 
 ### Step 3: Show Options and STOP
 
-Present the options as plain text and END YOUR TURN. Wait for the user to respond.
+Offer four options, marking the one you recommend:
 
-```
-**What would you like to do?**
 - **fix** - Implement the fix/change now
 - **skip** - Move to the next item without action
 - **discuss** - Get more details or discuss alternatives
 - **stop** - End the walk-through session
-```
 
-**⚠️ CRITICAL: YOUR TURN MUST END AFTER PRESENTING OPTIONS.**
+Use whatever tool the session has for asking the user to choose with buttons, such as `AskUserQuestion` or a decision card. If it has none, list the options as plain text and ask the user to type one. Show the item's details before asking.
 
-Do NOT:
-- Call any tools after presenting options
-- Take any action before user responds
-- Assume what the user wants
+**⚠️ CRITICAL: do nothing more with the item until the user has chosen.** A posted card or a plain-text menu is the end of your turn. A tool that waits returns the choice directly. An empty or missing answer is not a choice.
 
-Just output the item details, your recommendation, and the options menu, then STOP. The user will type their choice.
+### Step 4: Take Action Based on Response
 
-### Step 4: Take Action Based on Response (IN THE NEXT TURN)
-
-When you receive the user's response in the next turn (accept variations like "1", "fix it" or "f"):
+When you receive the user's choice (for typed answers, accept variations like "1", "fix it" or "f"):
 
 **CRITICAL**: First output a brief acknowledgment (e.g., "Got it, fixing..." or "Skipping to next item...") before taking any action.
 
