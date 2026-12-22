@@ -19,8 +19,9 @@ def interpret(event: str, label: str, code: int, stdout: str, stderr: str) -> Re
         and not stdout
         and any(text in stderr.lower() for text in MISSING_SCRIPT)
     )
-    # A SessionStart hook can't block anything, so its exit 2 is only a failure.
-    blocked = code == 2 and not missing_script and event != "SessionStart"
+    # A SessionStart hook can't block or end the turn, which would override another hook's block.
+    can_block = event != "SessionStart"
+    blocked = can_block and code == 2 and not missing_script
     output = _json_object(stdout)
     succeeded = code == 0 or (output is not None and code != 2)
     report = Report(failed=not succeeded)
@@ -30,21 +31,20 @@ def interpret(event: str, label: str, code: int, stdout: str, stderr: str) -> Re
             report.context.append(f"{label}: {context}")
         if message := output.get("systemMessage"):
             report.messages.append(f"{label}: {message}")
-        # Nor can a SessionStart hook end the turn: that would override another hook's block.
-        if output.get("continue") is False and event != "SessionStart":
+        if can_block and output.get("continue") is False:
             report.stop_reasons.append(f"{label}: {output.get('stopReason', '')}")
-    if output is not None and output.get("decision") == "block" and event != "SessionStart":
+    if can_block and output is not None and output.get("decision") == "block":
         report.reasons.append(f"{label}: {output.get('reason', '')}")
     elif blocked:
         report.reasons.append(f"{label}:\n{stderr}")
     elif not succeeded:
         report.messages.append(f"{label} failed with exit code {code}: {stderr}")
-    elif output is None and stdout and event == "SessionStart":
+    elif output is None and stdout and not can_block:
         report.context.append(f"{label}: {stdout}")
     return report
 
 
-def _json_object(text: str) -> dict | None:
+def _json_object(text: str) -> dict[object, object] | None:
     try:
         value = json.loads(text)
     except ValueError:

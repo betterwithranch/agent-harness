@@ -23,6 +23,10 @@ class CommandHook:
     """None when the command is a shell line."""
     timeout: float
 
+    @property
+    def name(self) -> str:
+        return _named(self.command)
+
 
 @dataclass(frozen=True)
 class Rejected:
@@ -36,9 +40,11 @@ class Rejected:
     """False for what is left out on purpose, so it isn't tried again."""
 
 
-def matches(matcher: str | None, subject: str) -> bool:
+def matches(matcher: object, subject: str) -> bool:
     if matcher in (None, "", "*"):
         return True
+    if not isinstance(matcher, str):
+        raise TypeError("a matcher must be a string")
     if EXACT_MATCHER.fullmatch(matcher):
         return subject in {part.strip() for part in re.split(r"[|,]", matcher)}
     return re.search(matcher, subject) is not None
@@ -52,8 +58,9 @@ def parse(
         return []
     hooks: list[CommandHook | Rejected] = []
     groups = _object(settings.get("hooks", {}), "`hooks`").get(event, [])
-    for group in _list(groups, f"`hooks.{event}`"):
-        matcher = _object(group, f"a `{event}` group").get("matcher")
+    for entry in _list(groups, f"`hooks.{event}`"):
+        group = _object(entry, f"a `{event}` group")
+        matcher = group.get("matcher")
         try:
             wanted = subject is None or matches(matcher, subject)
         except (re.error, TypeError) as error:
@@ -65,16 +72,21 @@ def parse(
     return hooks
 
 
-def _object(value: object, name: str) -> dict:
+def _object(value: object, name: str) -> dict[str, object]:
     if not isinstance(value, dict):
         raise SettingsError(f"{name} must be an object")
     return value
 
 
-def _list(value: object, name: str) -> list:
+def _list(value: object, name: str) -> list[object]:
     if not isinstance(value, list):
         raise SettingsError(f"{name} must be a list")
     return value
+
+
+def _named(hook: object) -> str:
+    """How messages name a hook."""
+    return f"hook `{hook}`"
 
 
 def _hook(declared: object) -> CommandHook | Rejected:
@@ -86,7 +98,7 @@ def _hook(declared: object) -> CommandHook | Rejected:
     if not isinstance(declared, dict):
         subject = "hook"
         return rejected("not an object.")
-    subject = f"hook `{declared.get('command', declared.get('type'))}`"
+    subject = _named(declared.get("command", declared.get("type")))
     unsupported = [name for name in UNSUPPORTED_FIELDS if declared.get(name)]
     if declared.get("type") != "command" or unsupported:
         why = ", ".join(unsupported) or f"type {declared.get('type')}"

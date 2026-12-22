@@ -17,7 +17,7 @@ def run(hook: CommandHook | Rejected, event: RepoEvent) -> Report:
     """What running `hook` for `event` said, or why it could not run."""
     if isinstance(hook, Rejected):
         return _unrun(f"{event.prefix} {hook.subject} {hook.problem}", failed=hook.failed)
-    label = f"{event.prefix} hook `{hook.command}`"
+    label = f"{event.prefix} {hook.name}"
     remaining = event.deadline - time.monotonic()
     if remaining <= 0:
         return _unrun(f"{label} was not run: no time left for this event.")

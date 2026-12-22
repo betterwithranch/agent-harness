@@ -53,14 +53,15 @@ class RunCounts:
 
     def __init__(self, directory: Path, session_id: str) -> None:
         self._file = SessionFile(directory, session_id)
-        self._runs: dict[str, int] = self._file.load()
+        saved = self._file.load().items()
+        self._runs = {skill: runs for skill, runs in saved if isinstance(runs, int)}
 
     def of(self, skill: str) -> int:
         return self._runs.get(skill, 0)
 
     def add(self, skill: str) -> int:
         self._runs[skill] = self.of(skill) + 1
-        self._file.save(self._runs)
+        self._file.save(dict(self._runs))
         return self._runs[skill]
 
 

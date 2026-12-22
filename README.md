@@ -72,8 +72,8 @@ only the `Stop` and `SubagentStop` hooks, plus `SessionStart` hooks before the f
 Claude entered with `EnterWorktree`, Claude Code runs the `Stop` and
 `SubagentStop` hooks there too, so they run twice.
 
-Hook entries are read from the default branch. Whatever tools the hooks call must be
-installed by the environment.
+Hook entries are read from the default branch, and the scripts they call from the checked-out
+branch. Whatever tools the hooks call must be installed by the environment.
 
 ### Limits
 

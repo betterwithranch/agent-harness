@@ -6,6 +6,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
+def is_edit(event: str) -> bool:
+    """Whether `event` follows an edit. The other events the dispatcher gets are stops."""
+    return event == "PostToolUse"
+
+
 @dataclass
 class Report:
     reasons: list[str] = field(default_factory=list)
@@ -40,7 +45,10 @@ class Report:
 
 @dataclass(frozen=True)
 class RepoEvent:
-    """One event as the repository at `directory` sees it. `deadline` is a `time.monotonic` value."""
+    """One event as the repository at `directory` sees it.
+
+    `deadline` is a `time.monotonic` value.
+    """
 
     directory: Path
     payload: dict[str, object]
@@ -54,3 +62,6 @@ class RepoEvent:
     def prefix(self) -> str:
         """What starts every message about this event."""
         return f"[{self.directory.name}] {self.name}"
+
+    def skipped(self, why: str) -> str:
+        return f"{self.prefix} hooks did not run: {why}"

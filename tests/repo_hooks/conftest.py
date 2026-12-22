@@ -1,8 +1,10 @@
 import json
 import subprocess
+import time
 
 import pytest
-from repos import Session
+from dispatch import session_from
+from report import RepoEvent
 
 
 def git(directory, *arguments):
@@ -44,5 +46,25 @@ def make_repo(workspace):
 
 
 @pytest.fixture
-def session(workspace):
-    return Session(root=workspace, root_loads_natively=True)
+def make_session():
+    def make(root, *, project_thread=False):
+        environment = {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_PROJECT_DIR": str(root)}
+        if project_thread:
+            environment["CLAUDE_CODE_PROJECTS_SESSION"] = "1"
+        return session_from(environment)
+
+    return make
+
+
+@pytest.fixture
+def session(make_session, workspace):
+    return make_session(workspace)
+
+
+@pytest.fixture
+def make_event(tmp_path):
+    def make(name="Stop", seconds_left=60, **payload):
+        deadline = time.monotonic() + seconds_left
+        return RepoEvent(tmp_path, {"hook_event_name": name, **payload}, deadline)
+
+    return make
