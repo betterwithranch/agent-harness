@@ -51,10 +51,10 @@ which also blocks pushes again until both reviews are run.
 ## Agent automation audit
 
 The `agent-harness:agent-automation-audit` skill audits whether coding agents can work on a
-repo and verify their own work. It takes each gap with the `walk-through` skill, which has
-to be available in the session.
+repo and verify their own work. It reports all six items, then hands the gaps to the
+`agent-harness:walk-through` skill.
 
-Its eval cases build invented fixture repos:
+Each eval case's `scaffold.sh` writes a small invented repo:
 
 ```shell
 claude plugin eval . --scaffold --allow-tools Bash

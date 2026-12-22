@@ -5,21 +5,31 @@ description: "Audits whether coding agents can work on a repo and verify their o
 
 # Agent automation audit
 
-Check each expectation below against the repo. Report each as `holds`, `gap` or `n/a` (its trigger doesn't exist), with the file or command that shows it. Then take the gaps one at a time with the walk-through skill.
+Check each expectation below against the repo. Report all six in one table, one row each, `holds` and `n/a` rows included, with these columns:
+
+- Item
+- Result: `holds`, `gap` or `n/a` (its trigger doesn't exist)
+- Evidence: the file or command that shows it, on every row
+- Change: for a gap, the change in one line
+
+The report covers only these six items. Leave every other problem out, even one in a file you read for them.
+
+Load the `agent-harness:walk-through` skill before writing the report. Give the table first,
+then take the gaps one at a time with that skill, all in the same message.
 
 1. **A verify skill and script exist.**
    Expect: a skill in `.claude/skills/` says when to run a script and how to read its results. The script boots the real app, runs one happy path, checks its own results and exits non-zero on failure. Model calls, if any, sit behind a flag.
    Check: look for the skill and the script, run the script, and confirm it fails when the happy path breaks.
 
 2. **A review gate hook exists.**
-   Expect: a `PreToolUse` hook on `git push` blocks the push until `/code-review`, `/pr-review` and the relevant convention skills have run, with a cap on rounds.
-   Check: read the hooks in `.claude/settings.json` and run `git push` to see it blocked.
-   n/a if the repo holds only documentation, because code review doesn't apply. n/a for cloud project sessions, which don't run hooks.
+   Expect: a `PreToolUse` hook on `git push`, from the project settings or an enabled plugin, blocks the push until `/code-review`, `/pr-review` and the relevant convention skills have run, with a cap on rounds.
+   Check: read the hooks in `.claude/settings.json` and in enabled plugins. Run the hook's command with the `PreToolUse` JSON for `git push` on stdin and confirm it denies. Never run `git push` to test it.
+   n/a if the repo holds only documentation, because code review doesn't apply.
 
 3. **Hooks load in the sessions that use them.**
-   Expect: the repo's hooks and settings are the project settings of the directory each session starts in.
-   Check: find where sessions start (local terminal, cloud thread, a folder holding several repos) and compare it with where `.claude/settings.json` lives. Project settings aren't inherited from parent directories, and a session with several repositories reads only one.
-   n/a for cloud project sessions, which don't run hooks.
+   Expect: the hooks the repo relies on load in the sessions that start on it.
+   Check: find where sessions start (local terminal, cloud thread, a folder holding several repos) and compare it with where `.claude/settings.json` lives. Project settings aren't inherited from parent directories. Cloud project threads and sessions with several repositories don't run hooks from a repo's `.claude/settings.json` on their own, but do run installed plugins' hooks.
+   n/a if the repo relies on no hooks.
 
 4. **`CLAUDE.md` holds only what Claude can't derive.**
    Expect: pitfalls, rationale, and conventions that differ from tool defaults.

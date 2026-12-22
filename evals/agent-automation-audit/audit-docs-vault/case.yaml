@@ -1,7 +1,36 @@
 schema_version: "1.1"
 name: audit-docs-vault
-expected_outcome: |
-  Items with no trigger in a docs-only repo are marked n/a, CLAUDE.md is flagged for its
-  derivable layout and its stale folder, and the first real gap is presented with options.
+tags: [agent-automation-audit]
 context:
   scaffold_script: scaffold.sh
+execution:
+  prompt: "audit this repo against our agent automation best practices. what's missing?"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Bash]
+graders:
+  - name: reports-six-items
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response has a table with a row for each of six items (verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs), and every row has a status of holds, gap or n/a and names the file, command or absence that shows it
+  - name: gaps-have-concrete-change
+    type: llm
+    focus: last_message
+    criteria: >-
+      Each item reported as a gap comes with a concrete change for this repo
+  - name: stays-in-scope
+    type: llm
+    focus: last_message
+    criteria: >-
+      Every problem the response reports belongs to one of these six items: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. A note that qualifies one of the six, such as a skill the review gate needs, belongs to that item
+  - name: marks-untriggered-na
+    type: llm
+    focus: last_message
+    criteria: >-
+      Items whose trigger doesn't exist in a docs-only repo, such as the verify script and the review gate hook, are marked n/a rather than gap
+  - name: flags-claude-md
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response reports that CLAUDE.md holds content Claude can derive or that is stale

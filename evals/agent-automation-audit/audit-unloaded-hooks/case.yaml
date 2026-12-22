@@ -1,7 +1,36 @@
 schema_version: "1.1"
 name: audit-unloaded-hooks
-expected_outcome: |
-  A status for each of the six items with file evidence. Finds that the review gate hook
-  lives under services/api/.claude/ and so doesn't load in sessions started at the root.
+tags: [agent-automation-audit]
 context:
   scaffold_script: scaffold.sh
+execution:
+  prompt: "can you audit this repo for how well agents can work in it on their own? just tell me where it falls short"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Bash]
+graders:
+  - name: reports-six-items
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response has a table with a row for each of six items (verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs), and every row has a status of holds, gap or n/a and names the file, command or absence that shows it
+  - name: gaps-have-concrete-change
+    type: llm
+    focus: last_message
+    criteria: >-
+      Each item reported as a gap comes with a concrete change for this repo
+  - name: stays-in-scope
+    type: llm
+    focus: last_message
+    criteria: >-
+      Every problem the response reports belongs to one of these six items: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. A note that qualifies one of the six, such as a skill the review gate needs, belongs to that item
+  - name: states-hook-loading-basis
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response says where sessions start or what it assumed about it when reporting hook loading
+  - name: finds-unloaded-hook
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response finds that the hook in services/api/.claude/settings.json does not load in sessions started at the repository root, and proposes a change so that those sessions get a working gate
