@@ -22,8 +22,9 @@ class Checkout:
 
     def remote_for(self, full_name: str) -> str | None:
         for remote in self._remotes():
-            url = self._git("remote", "get-url", remote)
-            if self.full_name_of(url) == full_name.lower():
+            # Unlike `remote get-url`, this also reads a remote defined in global config.
+            url = self._git("ls-remote", "--get-url", remote)
+            if self.full_name_of(url) == self.full_name_of(full_name):
                 return remote
         return None
 

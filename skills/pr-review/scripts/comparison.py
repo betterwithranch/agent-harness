@@ -51,7 +51,7 @@ class Comparison:
     @property
     def refspecs(self) -> list[str]:
         refspecs = [f"+refs/heads/{self.base}:refs/remotes/{self._base_ref}"]
-        if self.number is not None:
+        if self._head_ref != "HEAD":
             refspecs.append(f"+refs/pull/{self.number}/head:refs/remotes/{self._head_ref}")
         return refspecs
 

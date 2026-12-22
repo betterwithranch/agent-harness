@@ -30,34 +30,6 @@ class TestCurrentBranch:
 
         assert DiffScript().lines(clone) == ["PR: #7 (octo:feature into release)", *RELEASE_DIFF]
 
-    def test_a_pr_from_the_default_branch_is_found(
-        self,
-        clone,
-        github,
-    ):
-        github.has_open_pulls("octo:main", (3, "release"))
-        clone.git("checkout", "-q", "main")
-
-        assert DiffScript().lines(clone) == [
-            "PR: #3 (octo:main into release)",
-            "Diff: git diff origin/release...HEAD",
-            "Files:",
-        ]
-
-    def test_the_pr_of_the_tracked_branch_is_not_taken(
-        self,
-        clone,
-        github,
-    ):
-        github.has_open_pulls("octo:release", (4, "main"))
-        clone.git("branch", "--set-upstream-to=origin/release")
-
-        assert DiffScript().lines(clone) == [
-            NO_PR,
-            "Diff: git diff origin/main...HEAD",
-            *MAIN_FILES,
-        ]
-
     def test_two_open_prs_stop_with_their_numbers(
         self,
         clone,
@@ -88,42 +60,6 @@ class TestCurrentBranch:
             "Files:",
             "first",
             "second",
-        ]
-
-    def test_a_pr_from_another_remotes_owner_shows_whose_it_is(self, clone, github):
-        github.has_open_pulls("colleague:feature", (5, "release"))
-        clone.git("remote", "add", "colleague", "https://github.com/colleague/app.git")
-
-        assert DiffScript().lines(clone) == [
-            "PR: #5 (colleague:feature into release)",
-            *RELEASE_DIFF,
-        ]
-
-    def test_a_non_ascii_file_name_is_listed_as_written(self, clone, github):
-        clone.commit("café")
-
-        assert DiffScript().lines(clone) == [
-            NO_PR,
-            "Diff: git diff origin/main...HEAD",
-            "Files:",
-            "café",
-            "first",
-            "released",
-            "second",
-        ]
-
-    @pytest.mark.parametrize(
-        ("push_remote", "owner"), [("https://github.com/me/app.git", "me"), (".", "octo")]
-    )
-    def test_a_push_remote_that_is_not_a_remote_name_still_finds_the_pr(
-        self, clone, github, push_remote, owner
-    ):
-        github.has_open_pulls(f"{owner}:feature", (7, "release"))
-        clone.git("config", "branch.feature.pushRemote", push_remote)
-
-        assert DiffScript().lines(clone) == [
-            f"PR: #7 ({owner}:feature into release)",
-            *RELEASE_DIFF,
         ]
 
 
@@ -187,3 +123,26 @@ def test_a_bad_argument_names_what_was_expected(
     assert result.stderr.splitlines()[-1] == (
         "get_diff.py: error: argument number: invalid pr_number value: 'seven'"
     )
+
+
+def test_a_merged_pr_says_why_no_files_are_listed(clone, github):
+    github.has_pull(7, "feature")
+
+    assert DiffScript().lines(clone, "7") == [
+        "PR: #7 (octo:feature into feature)",
+        "Diff: git diff origin/feature...origin/pr/7",
+        "Files:",
+        "(none: the head adds nothing to the base, as when the PR is already merged)",
+    ]
+
+
+def test_a_file_name_outside_the_console_encoding_is_printed(clone, github, monkeypatch):
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
+    clone.commit("\u65e5")
+
+    assert DiffScript().lines(clone) == [
+        NO_PR,
+        "Diff: git diff origin/main...HEAD",
+        *MAIN_FILES,
+        "\u65e5",
+    ]

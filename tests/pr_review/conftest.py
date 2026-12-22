@@ -43,3 +43,9 @@ def clone(tmp_path: Path, origin):
     GitDirectory(tmp_path).git("clone", "-q", str(origin), str(directory.path))
     directory.git("checkout", "-q", "feature")
     return directory
+
+
+@pytest.fixture
+def in_clone(clone, monkeypatch):
+    monkeypatch.chdir(clone.path)
+    return clone
