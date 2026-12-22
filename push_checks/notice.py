@@ -5,6 +5,9 @@ from pathlib import Path
 import review_gate_on_sys_path  # noqa: F401
 from private_atomic_file import PrivateAtomicFile
 
+# How a git hook that is given no arguments learns where to leave its notice.
+NOTICE_VARIABLE = "AGENT_HARNESS_NOTICE"
+
 
 @dataclass(frozen=True)
 class Notice:

@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from notice import Notice
+from refusal import Refusal
 
 # The first version that runs a hook named in configuration. Older ones ignore it silently.
 MINIMUM_GIT = (2, 54)
@@ -25,4 +26,4 @@ class MissingPrerequisites:
     def refuse(self, notice: Notice) -> str:
         """What a git hook prints, leaving the user's copy for a Claude Code hook to show."""
         notice.leave(self.message)
-        return f"Push blocked: {self.message} Tell the user."
+        return Refusal(self.message).message_to_pass_on

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from git_command import git
 from git_output import ChangedFile, GitObject
+from git_text import GitText
 from published_item import PublishedItem
 
 
@@ -53,7 +54,7 @@ class Push:
             if file.sha in paths:
                 paths[file.sha].add(file.path)
         ref_names = [
-            PublishedItem("a branch or tag name", ref.remote_name.encode(errors="surrogateescape"))
+            PublishedItem("a branch or tag name", GitText.of(ref.remote_name).raw)
             for ref in self.refs
         ]
         return ref_names + names + self._contents(paths)
@@ -61,7 +62,7 @@ class Push:
     def _fetch_destination_tips(self) -> list[str]:
         # Tracking refs can be stale, or describe another repository, so the destination is asked.
         listing = git("ls-remote", "--refs", "--heads", "--tags", "--", self.url)
-        lines = listing.decode(errors="surrogateescape").split("\n")[:-1]
+        lines = GitText(listing).text.split("\n")[:-1]
         tips = {ref: sha for sha, ref in (line.split("\t") for line in lines)}
         held = git("cat-file", "--batch-check", stdin=_lines(tips.values())).splitlines()
         missing = [ref for ref, line in zip(tips, held, strict=True) if line.endswith(b" missing")]
@@ -91,4 +92,4 @@ class Push:
 
 
 def _lines(values: Iterable[str]) -> bytes:
-    return "".join(f"{value}\n" for value in values).encode(errors="surrogateescape")
+    return GitText.of("".join(f"{value}\n" for value in values)).raw

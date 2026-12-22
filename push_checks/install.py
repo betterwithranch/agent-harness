@@ -10,7 +10,7 @@ from betterleaks import NOT_ON_PATH, SCANNER
 from git_command import git
 from hook_payload import HookPayload
 from missing_prerequisites import MINIMUM_GIT, OLD_GIT, MissingPrerequisites
-from notice import Notice
+from notice import NOTICE_VARIABLE, Notice
 from session_record import SessionRecord
 
 HOOK_NAME = "agent-harness"
@@ -46,7 +46,7 @@ def refuse_all_script(notice: Notice) -> str:
     existing = "${GIT_CONFIG_PARAMETERS:+$GIT_CONFIG_PARAMETERS }"
     return (
         f'export GIT_CONFIG_PARAMETERS="{existing}"{quoted}\n'
-        f"export AGENT_HARNESS_NOTICE={shlex.quote(str(notice.path))}\n"
+        f"export {NOTICE_VARIABLE}={shlex.quote(str(notice.path))}\n"
     )
 
 

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from betterleaks import items_holding_secrets
 from private_data import PrivateData
 from published_item import PublishedItem
+from refusal import Refusal
 
 MAX_LISTED_FINDINGS = 20
 
@@ -35,7 +36,7 @@ def block_message(found: list[str]) -> str:
     unlisted = len(found) - MAX_LISTED_FINDINGS
     return "\n".join(
         [
-            "Push blocked: it would publish private data.",
+            Refusal("it would publish private data.").message,
             *found[:MAX_LISTED_FINDINGS],
             *([f"- and {unlisted} more"] if unlisted > 0 else []),
             "Rewrite the commits to remove it: a later deletion still publishes it.",
