@@ -29,6 +29,16 @@ class TestSessionRepos:
 
         assert session.repos() == [Repo(tmp_path / "tree")]
 
+    def test_an_edit_in_the_start_repositorys_worktree_is_left_to_claude_code(
+        self, make_repo, tmp_path
+    ):
+        repo = make_repo("app")
+        git(repo, "worktree", "add", "-q", str(tmp_path / "tree"))
+
+        session = Session(root=repo, root_loads_natively=True)
+
+        assert session.repo_of(tmp_path / "tree" / "file.py") is None
+
     def test_the_start_repository_runs_in_a_project_thread(self, make_repo):
         repo = make_repo("app")
 

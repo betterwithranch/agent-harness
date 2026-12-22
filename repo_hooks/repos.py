@@ -75,8 +75,13 @@ class Session:
         return list(found.values())
 
     def repo_of(self, file_path: Path) -> Repo | None:
+        """The repository whose hooks an edit to `file_path` should run."""
         directory = next((parent for parent in file_path.parents if parent.is_dir()), None)
         top = git(directory, "rev-parse", "--show-toplevel") if directory else None
         if top is None:
             return None
-        return next((repo for repo in self.repos() if repo.path == Path(top).resolve()), None)
+        repo = next((repo for repo in self.repos() if repo.path == Path(top).resolve()), None)
+        # Claude Code already runs the start repository's edit hooks for its worktrees.
+        if self.root_loads_natively and repo in Repo(self.root).worktrees():
+            return None
+        return repo
