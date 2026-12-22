@@ -164,7 +164,8 @@ def _execute(
     """The exit code and output of the hook's own process.
 
     Files rather than pipes carry its streams, so a background process it leaves running
-    neither delays the result nor gets killed. A timeout or a signal kills its process group.
+    neither delays the result nor gets killed. That includes stdin: a pipe such a process held
+    open would stall the write of a large payload. A timeout or a signal kills its process group.
     """
     with (
         tempfile.TemporaryFile() as source,

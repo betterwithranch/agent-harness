@@ -327,3 +327,17 @@ def test_a_git_failure_is_reported(make_repo, session, set_up, monkeypatch, even
 
     assert f"[app] {event} hooks did not run" in output["systemMessage"]
     assert "dubious ownership" in output["systemMessage"]
+
+
+def test_a_background_process_holding_stdin_does_not_stall_a_large_payload(
+    make_repo, session, set_up
+):
+    hook = command("exec 3<&0; sleep 20 <&3 >/dev/null 2>&1 &", timeout=10)
+    repo = make_repo("app", {"PostToolUse": [{"hooks": [hook]}]})
+    payload = {
+        "hook_event_name": "PostToolUse",
+        "tool_name": "Write",
+        "tool_input": {"file_path": str(repo / "file"), "content": "x" * 1_000_000},
+    }
+
+    assert dispatch(payload, session, set_up) is None
