@@ -23,8 +23,8 @@ PR number: $ARGUMENTS (if blank, use the current branch's PR)
    `git fetch origin pull/<number>/head:refs/remotes/origin/pr/<number>`, which
    also works when the PR comes from a fork. With no PR, the head is `HEAD`.
 3. Diff from the merge base to the head: `git diff origin/<base>...<head>` (three
-   dots), where `<head>` is `origin/pr/<number>` for a PR. Review only this diff. Changes that landed on the base since the
-   branch was cut are not part of the PR.
+   dots), where `<head>` is `origin/pr/<number>` for a PR. Review only this diff.
+   Changes that landed on the base since the branch was cut are not part of the PR.
 
 ## Step 2: List what to check
 
