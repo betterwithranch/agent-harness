@@ -98,8 +98,8 @@ a local install does hasn't been confirmed; if yours doesn't, list your email ab
 
 The push checks are not a security boundary:
 
-- The bypass check names only `--no-verify`. A command can skip the checks in other ways, such
-  as `git send-pack`, running as another user with `sudo`, clearing the environment, or
+- The bypass check names only an unquoted `--no-verify`, not one inside `bash -c '…'`. A
+  command can also skip the checks in other ways, such as `git send-pack`, running as another user with `sudo`, clearing the environment, or
   `-c hook.agent-harness.enabled=false`.
 - A push that doesn't go through this git configuration isn't checked: one made through an
   API, by a tool that isn't run from Bash, or by another git library.

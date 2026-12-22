@@ -9,9 +9,11 @@ from session_record import SessionRecord
 
 # A session that isn't set up is broken already, so this errs towards denying.
 MAY_PUSH = re.compile(r"push|send-pack|\bgh\b.*\b(create|new)\b", re.DOTALL)
-# An escaped character or quoted text, such as a commit message, is never an option.
+# Quoted and escaped text, such as a commit message, is data that must not match as an option.
 QUOTED = re.compile(r"""\\.|'[^']*'|"(?:\\.|[^"\\])*\"""", re.DOTALL)
-PUSH_WITHOUT_VERIFY = re.compile(r"\bgit\b[^;&|\n]*\spush\s(?:[^;&|\n]*\s)?--no-veri")
+# One command's text, where the `&` of a redirection such as `2>&1` doesn't end it.
+SAME_COMMAND = r"(?:>&|&>|[^;&|\n])*"
+PUSH_WITHOUT_VERIFY = re.compile(rf"\bgit\b{SAME_COMMAND}[ \t]push{SAME_COMMAND}[ \t]--no-veri")
 SKIPS_THE_HOOK = Refusal("`--no-verify` would skip the push checks. Push again without it.")
 NOT_SET_UP = Refusal(
     "the push checks weren't set up when this session started, so every command that mentions a "
