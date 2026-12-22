@@ -3,7 +3,7 @@ set -eu
 git init -q -b main
 git config user.name dev
 git config user.email dev@example.com
-mkdir -p "$(dirname README.md)"
+mkdir -p textkit tests
 cat > README.md <<'EOF'
 # textkit
 
@@ -13,13 +13,11 @@ A small text library for other projects to install.
 
 - `slugify(text)`: a URL slug.
 EOF
-mkdir -p "$(dirname textkit/__init__.py)"
 cat > textkit/__init__.py <<'EOF'
 from textkit.slug import slugify
 
 __all__ = ["slugify"]
 EOF
-mkdir -p "$(dirname textkit/slug.py)"
 cat > textkit/slug.py <<'EOF'
 import re
 
@@ -33,7 +31,6 @@ git init -q --bare .git/origin.git
 git remote add origin "$PWD/.git/origin.git"
 git push -q origin main
 git checkout -qb feature
-mkdir -p "$(dirname README.md)"
 cat > README.md <<'EOF'
 # textkit
 
@@ -44,14 +41,12 @@ A small text library for other projects to install.
 - `slugify(text)`: a URL slug.
 - `truncate_words(text, limit)`: the first `limit` words, with an ellipsis if cut.
 EOF
-mkdir -p "$(dirname textkit/__init__.py)"
 cat > textkit/__init__.py <<'EOF'
 from textkit.slug import slugify
 from textkit.truncate import truncate_words
 
 __all__ = ["slugify", "truncate_words"]
 EOF
-mkdir -p "$(dirname textkit/truncate.py)"
 cat > textkit/truncate.py <<'EOF'
 def _collapse_spaces(text: str, *, mode: str = "soft") -> str:
     if mode == "hard":
@@ -65,7 +60,6 @@ def truncate_words(text: str, limit: int) -> str:
         return " ".join(words)
     return " ".join(words[:limit]) + "…"
 EOF
-mkdir -p "$(dirname tests/test_truncate.py)"
 cat > tests/test_truncate.py <<'EOF'
 from textkit import truncate_words
 

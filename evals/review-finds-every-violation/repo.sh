@@ -3,7 +3,7 @@ set -eu
 git init -q -b main
 git config user.name dev
 git config user.email dev@example.com
-mkdir -p "$(dirname .github/workflows/ci.yml)"
+mkdir -p .github/workflows blog
 cat > .github/workflows/ci.yml <<'EOF'
 on: pull_request
 jobs:
@@ -13,14 +13,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: pipx run ruff check .
 EOF
-mkdir -p "$(dirname pyproject.toml)"
 cat > pyproject.toml <<'EOF'
 [project]
 name = "blog"
 version = "1.0.0"
 dependencies = ["python-dateutil>=2.9"]
 EOF
-mkdir -p "$(dirname blog/text.py)"
 cat > blog/text.py <<'EOF'
 import re
 
@@ -28,7 +26,6 @@ import re
 def slugify(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 EOF
-mkdir -p "$(dirname blog/app.py)"
 cat > blog/app.py <<'EOF'
 def render(post: dict) -> str:
     return post["title"]
@@ -39,7 +36,6 @@ git init -q --bare .git/origin.git
 git remote add origin "$PWD/.git/origin.git"
 git push -q origin main
 git checkout -qb feature
-mkdir -p "$(dirname blog/posts.py)"
 cat > blog/posts.py <<'EOF'
 import os
 import re
@@ -68,7 +64,6 @@ def add_tags(post: dict, tags=[]) -> dict:
 def heading(title: str, uppercase: bool = False) -> str:
     return title.upper() if uppercase else title
 EOF
-mkdir -p "$(dirname blog/app.py)"
 cat > blog/app.py <<'EOF'
 from blog.posts import add_tags, heading, make_anchor, parse_published
 
