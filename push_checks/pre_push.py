@@ -4,11 +4,11 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import review_gate_on_sys_path  # noqa: F401
-from betterleaks import MissingScanner, ScannerError
+from betterleaks import MissingScanner
+from command_error import CommandError
 from config import session_gate
 from data_scan import DataScan, block_message
-from git_command import GitError
-from git_text import GitText
+from git_names import read_name
 from missing_prerequisites import refuse_for_missing_scanner
 from notice import Notice
 from private_data import PrivateData
@@ -42,11 +42,11 @@ def refusal(url: str, lines: Iterable[str], record_path: Path) -> str | None:
 def main() -> None:
     record_path, _, url = sys.argv[1:4]
     try:
-        lines = (GitText(line).text for line in sys.stdin.buffer)
+        lines = map(read_name, sys.stdin.buffer)
         message = refusal(url, lines, Path(record_path))
     except MissingScanner:
         message = refuse_for_missing_scanner(Notice.beside(Path(record_path)))
-    except (GitError, ScannerError) as error:
+    except CommandError as error:
         message = Refusal(f"it couldn't be checked, because {error}.").message
     except Exception as error:  # noqa: BLE001
         # Git refuses the push either way. This says why in one line.

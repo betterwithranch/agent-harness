@@ -1,3 +1,4 @@
+import gzip
 import json
 import os
 import shutil
@@ -293,3 +294,17 @@ def test_a_session_that_fails_to_set_up_again_is_not_taken_as_set_up(session):
     output = session.hook("push_checks/guard.py", {"tool_input": {"command": "git push"}})
 
     assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_a_compressed_file_too_big_for_memory_stops_the_push(session, repo):
+    with gzip.open(repo / "a.gz", "wb") as file:
+        for _ in range(600):
+            file.write(bytes(1 << 20))
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "change")
+    session.review()
+
+    result = session.run(repo, "ulimit -v 400000; git push origin main")
+
+    assert result.returncode != 0
+    assert "the check crashed with MemoryError" in result.stderr

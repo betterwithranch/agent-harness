@@ -29,7 +29,7 @@ def test_names_keys_and_private_values_without_repeating_them(scan):
 )
 def test_a_private_file_name_is_not_repeated(secret, kind, scan):
     name = f"{secret}.txt"
-    item = PublishedItem(f"the name of {name}", name.encode())
+    item = PublishedItem.name_of(name)
 
     assert scan.redacted_findings([item]) == [f"- {kind} in a file with a private name"]
 

@@ -1,10 +1,12 @@
 import re
 from dataclasses import dataclass
 
-from git_text import GitText
+from git_names import shown_name
 
 # A header's further lines are indented by one space.
 MERGED_TAG = re.compile(rb"^mergetag (.*(?:\n .*)*)", re.MULTILINE)
+# A tag keeps its own name, which can differ from the ref it is pushed as.
+TAG_NAME = re.compile(rb"^tag (.*)$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -21,7 +23,7 @@ class ChangedFile:
         for status, path in zip(fields[::2], fields[1::2], strict=True):
             *_, sha, letters = status.split()
             added = set(letters) == set(b"A")
-            files.append(cls(sha.decode(), GitText(path).for_display, added))
+            files.append(cls(sha.decode(), shown_name(path), added))
         return files
 
 
@@ -40,7 +42,7 @@ class GitObject:
             GitObject(self.sha, "tag", tag.replace(b"\n ", b"\n")).published_text
             for tag in MERGED_TAG.findall(headers)
         ]
-        return b"\n".join([message, *merged])
+        return b"\n".join([*TAG_NAME.findall(headers), message, *merged])
 
     @classmethod
     def from_batch(cls, output: bytes) -> list["GitObject"]:

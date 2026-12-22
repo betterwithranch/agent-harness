@@ -109,10 +109,11 @@ The push checks are not a security boundary:
 - A push that only deletes a branch or tag needs no review.
 - Before scanning, the hook fetches any branch or tag of the destination that the clone lacks.
 - The scan covers what the destination's branches and tags don't already hold. A value whose
-  variable is unset isn't checked, and neither are author addresses.
+  variable is unset isn't checked, and neither are author names or addresses.
 - UTF-16 and UTF-32 are read, and zip, tar, gzip, bzip2 and xz archives are opened, including
   Office files. Other encodings and formats, and Betterleaks rules that depend on a file's name,
   find nothing.
+- A secret longer than 5,000 bytes, other than a private key, can be missed.
 - A UUID is never treated as a key, so a provider's key in that form, such as Heroku's or Snyk's,
   isn't caught.
 - Session transcripts aren't recognised as such. One is refused only for a key or a private value
@@ -120,7 +121,8 @@ The push checks are not a security boundary:
 - Git older than 2.9 has no `core.hooksPath`, so pushes aren't refused there.
 - Settings changed during a session reach the push check at the next command that mentions a
   push.
-- A first push of a large repository holds every new object in memory.
+- A first push of a large repository holds every new object in memory. A check that runs out of
+  memory, on such a push or on a huge compressed file, refuses the push.
 - The plugin writes none of your private values to disk, and no copy of what is pushed.
 
 ### Resetting the count
