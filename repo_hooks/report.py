@@ -20,7 +20,6 @@ class Report:
         self.messages += other.messages
         self.context += other.context
         self.stop_reasons += other.stop_reasons
-        self.failed = self.failed or other.failed
 
     def output(self, event: str) -> dict[str, object] | None:
         """This report as the JSON a hook for `event` prints, or None when nothing was said."""

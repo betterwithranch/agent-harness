@@ -38,10 +38,6 @@ def is_checkout(directory: Path) -> bool:
 class Repo:
     path: Path
 
-    @property
-    def name(self) -> str:
-        return self.path.name
-
     def default_ref(self) -> str | None:
         for ref in DEFAULT_BRANCH_REFS:
             verify = ("rev-parse", "--verify", "--quiet", ref)

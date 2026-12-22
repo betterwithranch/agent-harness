@@ -30,7 +30,8 @@ def interpret(event: str, label: str, code: int, stdout: str, stderr: str) -> Re
             report.context.append(f"{label}: {context}")
         if message := output.get("systemMessage"):
             report.messages.append(f"{label}: {message}")
-        if output.get("continue") is False:
+        # Nor can a SessionStart hook end the turn: that would override another hook's block.
+        if output.get("continue") is False and event != "SessionStart":
             report.stop_reasons.append(f"{label}: {output.get('stopReason', '')}")
     if output is not None and output.get("decision") == "block" and event != "SessionStart":
         report.reasons.append(f"{label}: {output.get('reason', '')}")

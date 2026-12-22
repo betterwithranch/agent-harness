@@ -349,3 +349,16 @@ def test_malformed_event_settings_are_reported_before_setup_runs(make_repo, sess
 
     assert "`hooks.PostToolUse` must be a list" in output["systemMessage"]
     assert not (repo / "ran").exists()
+
+
+def test_setup_cannot_end_the_turn(make_changed_repo, session, set_up):
+    printed = '{"continue":false,"stopReason":"setup says stop"}'
+    hooks = on_stop(command("exit 2")) | {
+        "SessionStart": [{"hooks": [command(f"echo '{printed}'")]}]
+    }
+    make_changed_repo("app", hooks)
+
+    output = dispatch(stop(), session, set_up)
+
+    assert output["decision"] == "block"
+    assert "continue" not in output
