@@ -83,6 +83,9 @@ def run(
     `time.monotonic` value.
     """
     event = str(payload["hook_event_name"])
+    if not isinstance(handler, dict):
+        report.messages.append(f"[{directory.name}] {event} hook was not run: not an object.")
+        return False
     label = f"[{directory.name}] {event} hook `{handler.get('command', handler.get('type'))}`"
     unsupported = [name for name in UNSUPPORTED_FIELDS if handler.get(name)]
     if handler.get("type") != "command" or unsupported:
@@ -115,7 +118,7 @@ def run(
         code, stdout, stderr = _execute(
             command, directory, environment, json.dumps(payload | {"cwd": str(directory)}), timeout
         )
-    except OSError as error:
+    except (OSError, ValueError) as error:  # ValueError: a NUL character in the command
         report.messages.append(f"{label} failed to start: {error}")
         return False
     except subprocess.TimeoutExpired:

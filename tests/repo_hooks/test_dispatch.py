@@ -168,6 +168,9 @@ class TestDispatch:
             command("true", timeout="5"),
             {"type": "command"},
             command("true", args="x"),
+            command("true\0"),
+            "true",
+            None,
         ],
     )
     def test_a_malformed_handler_does_not_stop_the_next_one(
@@ -177,7 +180,7 @@ class TestDispatch:
 
         output = dispatch(stop(), session, set_up)
 
-        assert "was not run" in output["systemMessage"]
+        assert "[app] Stop hook" in output["systemMessage"]
         assert output["decision"] == "block"
 
     @pytest.mark.parametrize("field", ["async", "asyncRewake"])
