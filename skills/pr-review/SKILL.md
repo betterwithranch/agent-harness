@@ -1,0 +1,134 @@
+---
+name: pr-review
+description: Review a PR (by number, or the current branch's) against its base branch for framework misuse, reinvented functionality, speculative code, and comments that narrate code or cover for poor design.
+argument-hint: "[pr-number]"
+---
+
+# PR review
+
+Review one pull request against its base branch and report every violation of
+the four rules below. Work through the steps in order.
+
+PR number: $ARGUMENTS (if blank, use the current branch's PR)
+
+## Step 1: Get the diff
+
+1. Find the base and head branches. `gh` fills in `{owner}`, `{repo}` and
+   `{branch}` from the git remote and the checked-out branch.
+   - PR number given: `gh api "repos/{owner}/{repo}/pulls/<number>"`
+   - No number: `gh api "repos/{owner}/{repo}/pulls?head={owner}:{branch}&state=open"`
+   - No number and no PR: the head is the current branch, and the base is the
+     default branch from `gh api "repos/{owner}/{repo}" --jq .default_branch`
+2. Fetch both. For a PR, fetch the head as `pull/<number>/head`, which also
+   works when the PR comes from a fork.
+3. Diff from the merge base to the head: `git diff <base>...<head>` (three
+   dots). Review only this diff. Changes that landed on the base since the
+   branch was cut are not part of the PR.
+
+## Step 2: List what to check
+
+Before judging anything, write down:
+
+- **Files:** every file in the diff, from `git diff --name-only <base>...<head>`.
+- **Additions:** every function, method, class, parameter, option, field, type
+  member, column and piece of stored state the diff adds or widens. Rule 4
+  needs a consumer lookup for each one.
+
+Step 4 checks the review against these lists.
+
+## Step 3: Apply every rule to every change
+
+Go file by file and hunk by hunk, applying all four rules to each. Do not
+sample, stop after the first findings, or review only the files or rules that
+look most relevant. Read the surrounding code, the project's dependencies and
+the framework's docs where a rule depends on them.
+
+Don't duplicate what CI does.
+
+### Rule 1: Use frameworks correctly
+
+Framework correctness takes priority over project conventions. Matching an
+existing project pattern does not make framework misuse acceptable. Misuse
+includes deprecated APIs, bypassed lifecycle or state management, and unsafe
+patterns the framework's docs warn against.
+
+| New code | Project convention | Do this |
+| --- | --- | --- |
+| Misuses the framework | Has the same misuse | Flag the new code and recommend the framework-correct approach. Note that the convention has the same problem, but don't ask the PR to fix code outside its diff. |
+| Misuses the framework | Is correct, or there is none | Flag the new code and recommend the framework-correct approach. |
+| Is framework-correct | Misuses the framework | Don't flag it. Don't ask the author to match an incorrect convention. |
+| Is framework-correct | Is also valid, but different | Ask the author to follow the project convention. |
+
+### Rule 2: Don't reinvent existing functionality
+
+Search the project and its dependencies for anything that already does what the
+new code does. If it exists, name it and recommend using it. If it doesn't, but
+a common dependency provides it, suggest adding that dependency instead.
+
+### Rule 3: Keep code simple and comments useful
+
+- Flag comments that narrate what the code does.
+- Flag comments that make up for poor naming or design, and recommend the
+  rename or redesign that would make the comment unnecessary.
+- Flag code where a simpler available solution meets the same requirements,
+  and name that solution.
+
+### Rule 4: No speculative code
+
+Speculative code is written ahead of the code that needs it. Its design can't
+be checked against a real consumer, and it is left orphaned if the later work
+goes differently.
+
+For each item on the additions list, find the application code that consumes
+its result. Having a caller is not enough. The item is speculative when:
+
+- only specs call or read it;
+- it is called, but nothing in the app reads back what it saves, caches or
+  returns;
+- its only consumers are themselves speculative (flag the chain together);
+- it is more general than its consumers need: options no caller passes, type or
+  enum values nothing produces, or an interface, registry or base class with
+  one implementation.
+
+Ask for speculative code to be removed and added in the PR where its consumer
+lands, even when the PR description or a plan says it will be needed.
+
+**Exception:** backend changes for upcoming frontend changes are acceptable,
+even when no frontend code in this PR uses them yet. This covers what the
+frontend will call: endpoints and the code that serves them. It does not cover
+backend code whose consumer is later backend work, even when the data it
+handles comes from the frontend.
+
+## Step 4: Confirm the review is complete
+
+Go back to the lists from step 2 and confirm that:
+
+- every file was checked against all four rules;
+- every addition has a named consumer, falls under the rule 4 exception, or is
+  flagged.
+
+A review that has not applied each rule to each change is incomplete. Finish
+any gaps before reporting.
+
+## Step 5: Report
+
+Give each finding in this form:
+
+```
+**<path>:<line>** (Rule <n>: <rule name>)
+Problem: <what is wrong, with the evidence>
+Fix: <the specific change to make>
+```
+
+For example:
+
+```
+**app/services/export_cache.rb:12** (Rule 4: No speculative code)
+Problem: `ExportCache#store` is called from `ExportJob`, but nothing in the app
+reads the cached value. Only `export_cache_spec.rb` does.
+Fix: Remove `ExportCache` and the call to it, and add them in the PR that reads
+the cache.
+```
+
+If there are no findings, say so. If part of the diff could not be checked,
+name the part and the reason.

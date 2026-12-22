@@ -1,7 +1,7 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds one hook set today: the review gate.
+holds one hook set, the review gate, and one skill, `pr-review`.
 
 ## Review gate
 
@@ -19,7 +19,7 @@ claude plugin install agent-harness@betterwithranch
 
 - Claude Code 2.1.295 or later.
 - `python3` 3.10 or later on `PATH`.
-- The `code-review` and `pr-review` skills available in the session.
+- The `code-review` skill available in the session. `pr-review` ships with this plugin.
 
 ### Configuration
 
@@ -47,6 +47,12 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
 Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
 which also blocks pushes again until both reviews are run.
+
+## PR review
+
+`/pr-review [pr-number]` reviews a pull request, or the current branch's, against its base
+branch for framework misuse, reinvented functionality, speculative code and comments that
+narrate code.
 
 ## Development
 
