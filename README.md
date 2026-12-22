@@ -86,6 +86,8 @@ branch. Whatever tools the hooks call must be installed by the environment.
 - The default branch is `origin/HEAD`, or else `main` or `master`. With none of them, the
   repository's hooks are reported as not run.
 - A subagent's edit doesn't receive `SessionStart` context. It waits for the main agent's next edit.
+- `SessionStart` hooks run as for a `startup` source, so those that match only `resume`, `clear`
+  or `compact` never run.
 - A failed `SessionStart` hook runs again at the next edit or stop.
 - When `SessionStart` hooks first run at a stop, their context is passed on at the next edit
   in that repository.

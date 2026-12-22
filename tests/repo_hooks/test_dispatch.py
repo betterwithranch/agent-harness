@@ -114,8 +114,16 @@ class TestDispatch:
         }
         assert second is None
 
-    @pytest.mark.parametrize(("hooks", "reported"), [(on_stop(FAIL), True), ({}, False)])
-    def test_a_missing_default_branch_is_reported_only_for_a_repository_with_hooks(
+    @pytest.mark.parametrize(
+        ("hooks", "reported"),
+        [
+            (on_stop(FAIL), True),
+            ({"SessionStart": [{"hooks": [FAIL]}]}, True),
+            ({"PostToolUse": [{"hooks": [FAIL]}]}, False),
+            ({}, False),
+        ],
+    )
+    def test_a_missing_default_branch_is_reported_only_for_hooks_the_event_would_run(
         self, make_repo, session, hooks, reported
     ):
         repo = make_repo("app", hooks)
@@ -164,8 +172,21 @@ class TestDispatch:
         assert output == {
             "decision": "block",
             "reason": reason,
-            "systemMessage": "[app] SessionStart hooks did not run: "
-            f"[Errno 17] File exists: '{state}'",
+            "systemMessage": f"[app] SessionStart setup stopped: [Errno 17] File exists: '{state}'",
+        }
+
+    def test_a_failed_save_keeps_what_the_setup_hook_said(self, make_repo, session):
+        hook = command(
+            'state="$CLAUDE_PROJECT_DIR/.git/agent-harness-set-up"; '
+            'rm -r "$state"; touch "$state"; exit 1'
+        )
+        repo = make_repo("app", {"SessionStart": [{"hooks": [hook]}]})
+        state = repo / ".git" / "agent-harness-set-up"
+
+        assert dispatch(edit(repo / "a.py"), session) == {
+            "systemMessage": textwrap.dedent(f"""\
+                [app] SessionStart hook `{hook["command"]}` failed with exit code 1: 
+                [app] SessionStart setup stopped: [Errno 17] File exists: '{state}'""")
         }
 
     def test_one_repository_with_bad_settings_does_not_hide_another(

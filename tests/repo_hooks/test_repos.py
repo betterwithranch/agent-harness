@@ -1,10 +1,10 @@
 import pytest
 from conftest import git
-from repos import Repo
+from repos import GitError, Repo
 
 
 class TestSessionRepos:
-    def test_finds_every_repository_under_the_start_directory(self, make_repo, session):
+    def test_finds_every_repository_directly_inside_the_start_directory(self, make_repo, session):
         first, second = make_repo("first"), make_repo("second")
 
         assert session.repos() == [Repo(first), Repo(second)]
@@ -43,6 +43,25 @@ class TestRepo:
         (path / ".claude" / "settings.json").write_text('{"disableAllHooks": true}')
 
         assert Repo(path).settings("refs/remotes/origin/main") == {"hooks": {}}
+
+    def test_settings_are_read_through_a_symbolic_link(self, make_repo):
+        path = make_repo("app")
+        git(path, "mv", ".claude", "shared")
+        (path / ".claude").symlink_to("shared")
+        git(path, "add", ".claude")
+        git(path, "commit", "-qm", "link")
+
+        assert Repo(path).settings("HEAD") == {"hooks": {}}
+
+    def test_a_settings_link_out_of_the_repository_is_an_error(self, make_repo):
+        path = make_repo("app")
+        git(path, "rm", "-rq", ".claude")
+        (path / ".claude").symlink_to("/elsewhere")
+        git(path, "add", ".claude")
+        git(path, "commit", "-qm", "link")
+
+        with pytest.raises(GitError, match="leads to no file"):
+            Repo(path).settings("HEAD")
 
     def test_a_commit_not_on_the_default_branch_is_a_change(self, make_repo):
         path = make_repo("app")

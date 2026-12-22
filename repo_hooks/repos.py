@@ -21,11 +21,16 @@ def git(directory: Path, *arguments: str) -> str:
 
 
 def _run_git(
-    directory: Path, arguments: tuple[str, ...], *, expected: tuple[int, ...] = (0,)
+    directory: Path,
+    arguments: tuple[str, ...],
+    *,
+    stdin: str | None = None,
+    expected: tuple[int, ...] = (0,),
 ) -> subprocess.CompletedProcess[str]:
     result = subprocess.run(
         # Without optional locks, `status` can't make another process's git command fail.
         ["git", "--no-optional-locks", "-C", str(directory), *arguments],
+        input=stdin,
         capture_output=True,
         text=True,
         check=False,
@@ -59,11 +64,20 @@ class Repo:
         if ref is None:
             file = self.path / SETTINGS_PATH
             text = file.read_text() if file.exists() else ""
-        elif git(self.path, "ls-tree", ref, "--", SETTINGS_PATH):
-            text = git(self.path, "show", f"{ref}:{SETTINGS_PATH}")
         else:
-            text = ""
+            text = self._committed(ref, SETTINGS_PATH)
         return json.loads(text) if text else {}
+
+    def _committed(self, ref: str, path: str) -> str:
+        """The file at `path` in `ref`, following symbolic links, or nothing if there is none."""
+        arguments = ("cat-file", "--batch", "--follow-symlinks")
+        answer = _run_git(self.path, arguments, stdin=f"{ref}:{path}\n").stdout
+        header, _, content = answer.partition("\n")
+        if header.endswith(" missing"):
+            return ""
+        if header.split()[1:2] != ["blob"]:
+            raise GitError(f"`{path}` at {ref} is a link that leads to no file in the repository")
+        return content
 
     def has_changes(self, ref: str) -> bool:
         """Uncommitted changes, or commits that `ref` doesn't have.

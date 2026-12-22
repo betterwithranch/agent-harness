@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 
-from hook_settings import declares_hooks, parse
+from hook_settings import parse
 from report import RepoEvent, Report, is_edit
 from repos import Repo, Session
 from runner import run
@@ -24,6 +24,8 @@ from time_budget import budget_seconds
 
 # What malformed settings or JSON, and a failing git or filesystem, raise here.
 EXPECTED_ERRORS = (OSError, ValueError)
+# The event that setup stands in for.
+SESSION_START: dict[str, object] = {"hook_event_name": "SessionStart", "source": "startup"}
 
 
 def session_from(environment: Mapping[str, str]) -> Session | None:
@@ -67,7 +69,7 @@ def subject(payload: dict[str, object]) -> str | None:
 
 def set_up_repo(repo: Repo, settings: dict[str, object], event: RepoEvent) -> Report:
     """Run the repository's SessionStart hooks that haven't succeeded yet, ahead of `event`."""
-    payload = event.payload | {"hook_event_name": "SessionStart", "source": "startup"}
+    payload = event.payload | SESSION_START
     start = RepoEvent(event.directory, payload, event.deadline)
     hooks = parse(settings, start.name, subject(payload))
     report = Report()
@@ -82,30 +84,34 @@ def set_up_repo(repo: Repo, settings: dict[str, object], event: RepoEvent) -> Re
                 if record.done(hook):
                     continue
                 said = run(hook, start)
-                record.add(hook, said)
+                # Reported before it is recorded, so a failed save can't lose what it said.
                 report.add(said)
-            report.context = record.take_context() if takes_context else []
+                record.add(hook, said)
+            if takes_context:
+                report.context = record.take_context()
     except OSError as error:  # an unwritable git directory must not stop the event's own hooks
+        report.messages.append(f"{start.prefix} setup stopped: {error}")
+    if not takes_context:
         report.context = []
-        report.messages.append(start.skipped(str(error)))
     return report
 
 
 def run_repo(repo: Repo, event: RepoEvent) -> Report:
     """What the repository's hooks say about `event`: nothing at a stop without changes, and
-    only a notice when it has hooks but no default branch to read them from.
+    only a notice when the checkout has hooks for it but no default branch to read them from.
     """
     ref = repo.default_ref()
-    if ref is None:
-        if not declares_hooks(repo.settings(ref)):
-            return Report()
-        why = "no default branch found. Set it with `git remote set-head origin --auto`."
-        return Report(messages=[event.skipped(why)])
-    if not is_edit(event.name) and not repo.has_changes(ref):
+    if ref is not None and not is_edit(event.name) and not repo.has_changes(ref):
         return Report()
     settings = repo.settings(ref)
     # Read before setup, so malformed settings can't discard what setup said.
     hooks = parse(settings, event.name, subject(event.payload))
+    if ref is None:
+        start_name = str(SESSION_START["hook_event_name"])
+        if not hooks and not parse(settings, start_name, subject(SESSION_START)):
+            return Report()
+        why = "no default branch found. Set it with `git remote set-head origin --auto`."
+        return Report(messages=[event.skipped(why)])
     report = set_up_repo(repo, settings, event)
     for hook in hooks:
         report.add(run(hook, event))

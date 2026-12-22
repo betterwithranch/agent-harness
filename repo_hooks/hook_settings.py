@@ -51,17 +51,11 @@ def matches(matcher: object, subject: str) -> bool:
     return re.search(matcher, subject) is not None
 
 
-def declares_hooks(settings: dict[str, object]) -> bool:
-    """Whether the settings declare any hook that isn't disabled."""
-    declared = _object(settings, "settings")
-    return not declared.get("disableAllHooks") and declared.get("hooks", {}) != {}
-
-
 def parse(
     settings: dict[str, object], event: str, subject: str | None
 ) -> list[CommandHook | Rejected]:
     """The hooks for one event. A None subject means the event takes no matcher."""
-    if not declares_hooks(settings):
+    if _object(settings, "settings").get("disableAllHooks"):
         return []
     hooks: list[CommandHook | Rejected] = []
     groups = _object(settings.get("hooks", {}), "`hooks`").get(event, [])

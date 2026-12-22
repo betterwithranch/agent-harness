@@ -1,6 +1,6 @@
 import pytest
 from conftest import command
-from hook_settings import CommandHook, Rejected, declares_hooks, matches, parse
+from hook_settings import CommandHook, Rejected, matches, parse
 
 
 def stop_settings(*declared):
@@ -90,15 +90,3 @@ class TestParse:
             Rejected("(?<t>Edit)", "matcher `(?<t>Edit)`", problem, failed=True),
             CommandHook('{"command": "true", "type": "command"}', "true", None, 600),
         ]
-
-
-@pytest.mark.parametrize(
-    ("settings", "expected"),
-    [
-        ({}, False),
-        ({"hooks": {"Stop": []}}, True),
-        ({"hooks": {"Stop": []}, "disableAllHooks": True}, False),
-    ],
-)
-def test_says_whether_settings_declare_hooks(settings, expected):
-    assert declares_hooks(settings) is expected
