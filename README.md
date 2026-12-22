@@ -2,6 +2,13 @@
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects.
 
+## Install
+
+```shell
+claude plugin marketplace add betterwithranch/agent-harness
+claude plugin install agent-harness@betterwithranch
+```
+
 ## Simplest design first
 
 At session start, Claude is told to name the smallest solution and any existing tool or
@@ -12,13 +19,6 @@ blocks code written without it. Subagents don't receive it.
 
 Denies `git push` in Bash until `/code-review` and `/pr-review` have each been run in the
 session.
-
-### Install
-
-```shell
-claude plugin marketplace add betterwithranch/agent-harness
-claude plugin install agent-harness@betterwithranch
-```
 
 ### Requirements
 
