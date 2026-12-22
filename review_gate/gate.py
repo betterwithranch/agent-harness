@@ -65,9 +65,13 @@ class RunCounts:
         self._runs[skill] = self.of(skill) + 1
         self._path.parent.mkdir(parents=True, exist_ok=True)
         # Replace the file whole: an interrupted write would leave JSON that no later hook can read.
-        with tempfile.NamedTemporaryFile("w", dir=self._path.parent, delete=False) as file:
-            file.write(json.dumps(self._runs))
-        os.replace(file.name, self._path)
+        with tempfile.NamedTemporaryFile(dir=self._path.parent, delete=False) as file:
+            temporary = Path(file.name)
+        try:
+            temporary.write_text(json.dumps(self._runs))
+            os.replace(temporary, self._path)
+        finally:
+            temporary.unlink(missing_ok=True)
         return self._runs[skill]
 
 

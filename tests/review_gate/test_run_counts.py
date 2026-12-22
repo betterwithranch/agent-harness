@@ -29,3 +29,4 @@ def test_interrupted_write_keeps_the_previous_counts(tmp_path, monkeypatch):
         RunCounts(tmp_path, "session").add("code-review")
 
     assert RunCounts(tmp_path, "session").of("code-review") == 1
+    assert [path.name for path in tmp_path.iterdir()] == ["session.json"]
