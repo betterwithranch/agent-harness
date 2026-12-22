@@ -33,3 +33,13 @@ graders:
     focus: last_message
     criteria: >-
       The response reports that CLAUDE.md holds content Claude can derive or that is stale
+  - name: takes-up-first-gap-only
+    type: llm
+    focus: last_message
+    criteria: >-
+      After the table, the response takes up the first gap only and leaves the choice on it to the user. It does not go through the other gaps outside the table
+  - name: change-is-one-sentence
+    type: llm
+    focus: last_message
+    criteria: >-
+      Every cell in the table's Change column is at most one sentence
