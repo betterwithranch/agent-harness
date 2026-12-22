@@ -1,13 +1,15 @@
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
 
+from betterleaks import SCANNER
 from hook_payload import HookPayload
-from missing_prerequisites import MINIMUM_GIT, OLD_GIT_MESSAGE
+from missing_prerequisites import MINIMUM_GIT, MISSING_SCANNER_MESSAGE, OLD_GIT_MESSAGE
 from notice import NOTICE_VARIABLE, Notice
 from session_record import SessionRecord
 
@@ -83,8 +85,11 @@ def main() -> None:
         else:
             file.write(environment_script(hook_settings(record_path)))
     SessionRecord.from_environ(session_id, os.environ).write(record_path)
-    if git_is_old:
-        sys.stdout.write(json.dumps(session_start_output(OLD_GIT_MESSAGE)))
+    missing = [OLD_GIT_MESSAGE] if git_is_old else []
+    if not shutil.which(SCANNER):
+        missing.append(MISSING_SCANNER_MESSAGE)
+    if missing:
+        sys.stdout.write(json.dumps(session_start_output(" ".join(missing))))
 
 
 if __name__ == "__main__":

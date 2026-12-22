@@ -45,7 +45,7 @@ def gate_variables() -> tuple[str, ...]:
     return (DATA_DIRECTORY, *map(_option_variable, _manifest()["userConfig"]))
 
 
-def _split_list(exported: str) -> list[str]:
+def split_list(exported: str) -> list[str]:
     # Claude Code exports a list option as one comma-separated string.
     return [value.strip() for value in exported.split(",") if value.strip()]
 
@@ -58,7 +58,7 @@ def gate_config(manifest: _Manifest, environ: Mapping[str, str]) -> GateConfig:
     required_skills = (
         options["required_skills"]["default"]
         if skills is None
-        else [skill_name(name.removeprefix("/")) for name in _split_list(skills)]
+        else [skill_name(name.removeprefix("/")) for name in split_list(skills)]
     )
     return GateConfig(max_runs=int(float(max_runs)), required_skills=tuple(required_skills))
 
