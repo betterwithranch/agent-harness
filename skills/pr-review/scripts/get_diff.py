@@ -8,8 +8,6 @@ from comparison import Comparison
 from errors import DiffError
 from github import GitHubRepository
 
-NO_FILES = "(none: the head adds nothing to the base)"
-
 
 def pr_number(text: str) -> int:
     return int(text.removeprefix("#"))
@@ -18,7 +16,7 @@ def pr_number(text: str) -> int:
 def report_lines(summary: str, notes: list[str], revisions: str, files: list[str]) -> list[str]:
     # The base branch's name comes from the repository, so quote it for the shell.
     diff = f"Diff: git diff {shlex.quote(revisions)}"
-    return [summary, *notes, diff, "Files:", *(files or [NO_FILES])]
+    return [summary, *notes, diff, "Files:", *files]
 
 
 def write_report(stream: BinaryIO, lines: list[str]) -> None:
@@ -39,7 +37,9 @@ def main() -> int:
     except (DiffError, FileNotFoundError) as error:
         sys.stderr.write(f"error: {error}\n")
         return 1
-    lines = report_lines(comparison.summary, notes, comparison.revisions, files)
+    lines = report_lines(
+        comparison.summary, notes, comparison.revisions, files or [comparison.no_files]
+    )
     write_report(sys.stdout.buffer, lines)
     return 0
 

@@ -2,6 +2,7 @@ from io import BytesIO
 
 from diff_script import DiffScript
 from get_diff import pr_number, report_lines, write_report
+from git_directory import GitDirectory
 
 RELEASE_DIFF = ["Diff: git diff origin/release...HEAD", "Files:", "first", "second"]
 MAIN_FILES = ["Files:", "first", "released", "second"]
@@ -82,13 +83,30 @@ def test_the_report_lists_notes_before_a_shell_quoted_diff_command():
     ]
 
 
-def test_an_empty_diff_says_why_no_files_are_listed():
-    assert report_lines("summary", [], "origin/main...HEAD", [])[-1] == (
-        "(none: the head adds nothing to the base)"
-    )
-
-
-def test_uncommitted_changes_are_reported_as_not_reviewed(clone, github):
+def test_the_report_of_a_merged_pr_with_uncommitted_changes(clone, github):
+    github.has_pull(7, "feature")
     (clone.path / "untracked").write_text("new")
 
-    assert DiffScript().lines(clone)[1] == "Not reviewed: uncommitted changes in this checkout."
+    assert DiffScript().lines(clone, "7") == [
+        "PR: #7 (octo:feature into feature)",
+        "Not reviewed: uncommitted changes in this checkout.",
+        "Diff: git diff origin/feature...refs/pr-review/7",
+        "Files:",
+        "(none: the head adds nothing to the base, as when the PR is already merged)",
+    ]
+
+
+def test_a_missing_program_exits_with_the_error(clone, tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    result = DiffScript().run(clone, "7")
+
+    assert result.returncode == 1
+    assert result.stderr == "error: [Errno 2] No such file or directory: 'gh'\n"
+
+
+def test_a_force_pushed_base_is_still_fetched(clone, origin, github):
+    github.has_pull(7, "release")
+    GitDirectory(origin).git("update-ref", "refs/heads/release", "main")
+
+    assert DiffScript().lines(clone, "7")[-3:] == ["first", "released", "second"]

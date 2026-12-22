@@ -23,6 +23,7 @@ def test_repository_name_ignores_url_form_credentials_and_case(url):
         "https://example.com/github.com/octo/app.git",
         "/srv/git/octo/app.git",
         "origin",
+        "git@github-work:octo/app.git",
     ],
 )
 def test_a_url_that_names_no_repository_on_the_host_has_no_name(url):

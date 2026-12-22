@@ -54,8 +54,10 @@ which also blocks pushes again until both reviews are run.
 branch for framework misuse, reinvented functionality, speculative code, poorly structured
 code and tests, and comments that narrate code.
 
-It needs `git` and a signed-in GitHub CLI (`gh`), and matches only remotes whose URL names
-the repository's GitHub host, not an SSH host alias.
+It needs `git` and a signed-in GitHub CLI (`gh`). Remotes must name the repository's GitHub
+host: SSH host aliases and `ssh.github.com` aren't recognised. `gh` picks the repository
+from the `upstream`, `github` or `origin` remote, in that order, so a fork clone needs
+`upstream` to find PRs on the parent. For GitHub Enterprise, set `GH_HOST`.
 
 ## Development
 

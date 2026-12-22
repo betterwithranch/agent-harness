@@ -1,5 +1,8 @@
 import re
 
+# What `repository_name` doesn't match, for the errors that stop on it.
+UNRECOGNISED = "where SSH host aliases and ssh.github.com aren't recognised"
+
 
 def fold_case(name: str) -> str:
     # GitHub ignores case in owner and repository names.

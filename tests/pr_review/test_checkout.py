@@ -11,14 +11,6 @@ def test_a_remote_defined_in_global_config_is_matched(in_clone, tmp_path, monkey
     assert Checkout().remote_for("other/app", "github.com") == "shared"
 
 
-def test_a_remote_without_a_url_adds_no_owner(in_clone, tmp_path, monkeypatch):
-    config = tmp_path / "gitconfig"
-    config.write_text('[remote "pruned"]\n\tprune = true\n')
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
-
-    assert Checkout().possible_push_owners("feature", "github.com") == {"octo"}
-
-
 @pytest.mark.parametrize(
     ("push_remote", "owner"),
     [("https://github.com/me/app.git", "me"), (".", None)],
@@ -70,7 +62,9 @@ def test_a_partial_clones_remote_is_still_found(in_clone):
     assert Checkout().remote_for("octo/app", "github.com") == "origin"
 
 
-def test_a_push_url_that_is_no_remote_adds_its_owner(in_clone):
-    in_clone.git("config", "branch.feature.pushRemote", "https://github.com/me/app.git")
+def test_the_remote_is_found_beside_one_without_a_url(in_clone, tmp_path, monkeypatch):
+    config = tmp_path / "gitconfig"
+    config.write_text('[remote "pruned"]\n\tprune = true\n')
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
 
-    assert Checkout().possible_push_owners("feature", "github.com") == {"octo", "me"}
+    assert Checkout().remote_for("octo/app", "github.com") == "origin"

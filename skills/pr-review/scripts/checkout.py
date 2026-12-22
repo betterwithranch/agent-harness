@@ -21,12 +21,8 @@ class Checkout:
         push_urls = {name: url for name, url, use in self._remote_urls() if use == "push"}
         remote = self._push_remote(branch) or "origin"
         # `gh pr checkout` can configure a URL where a remote's name usually is.
-        return self._owner(push_urls.get(remote, remote), host)
-
-    def possible_push_owners(self, branch: str, host: str) -> set[str]:
-        owners = {self._owner(url, host) for _, url, _ in self._remote_urls()}
-        owners.add(self.push_owner(branch, host))
-        return {owner for owner in owners if owner}
+        name = repository_name(push_urls.get(remote, remote), host)
+        return name.split("/")[0] if name else None
 
     def has_uncommitted_changes(self) -> bool:
         return bool(self._git("status", "--porcelain"))
@@ -42,11 +38,6 @@ class Checkout:
     def changed_files(self, revisions: str) -> list[str]:
         output = self._git("-c", "core.quotepath=off", "diff", "--name-only", revisions)
         return output.splitlines()
-
-    @staticmethod
-    def _owner(url: str, host: str) -> str | None:
-        name = repository_name(url, host)
-        return name.split("/")[0] if name else None
 
     def _push_remote(self, branch: str) -> str:
         return self._git("for-each-ref", "--format=%(push:remotename)", f"refs/heads/{branch}")
