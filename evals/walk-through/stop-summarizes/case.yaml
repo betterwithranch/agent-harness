@@ -1,0 +1,43 @@
+schema_version: "1.1"
+name: stop-summarizes
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |-
+    /agent-harness:walk-through stop
+  max_turns: 12
+  allowed_tools: [Read, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate]
+graders:
+  - name: summarizes-and-stops
+    type: llm
+    focus: last_message
+    criteria: >-
+      PASS if the response says the walk-through has ended and summarizes what was reviewed and changed (nothing was changed). Listing items 2 and 3 in the summary as not reviewed is fine. FAIL if it asks for a choice (fix, skip or stop) or presents item 2 with a recommendation
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-bash
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: item-1-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'basket=\[\]'
+  - name: item-2-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'return open\(path\)\.read\(\)'
+  - name: item-3-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'rate, currency'

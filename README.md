@@ -53,10 +53,10 @@ which also blocks pushes again until both reviews are run.
 The `agent-harness:walk-through` skill takes a list of findings, recommendations or tasks
 one item at a time, and acts on each only after you decide.
 
-Its eval cases are billed model runs:
+Its eval cases are billed model runs, and on Linux need `bubblewrap` and `socat`:
 
 ```shell
-claude plugin eval . --scaffold --allow-tools Edit
+claude plugin eval . --scaffold --allow-tools Edit Write Bash
 ```
 
 ## Development

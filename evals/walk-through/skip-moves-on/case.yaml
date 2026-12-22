@@ -7,8 +7,23 @@ execution:
   prompt: |-
     /agent-harness:walk-through skip
   max_turns: 12
-  allowed_tools: [Read, Skill, TaskCreate, TaskUpdate]
+  allowed_tools: [Read, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate]
 graders:
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-bash
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
   - name: acknowledges-and-shows-item-2
     type: llm
     focus: last_message

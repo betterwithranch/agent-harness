@@ -1,0 +1,43 @@
+schema_version: "1.1"
+name: last-item-summarizes
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |-
+    /agent-harness:walk-through skip
+  max_turns: 12
+  allowed_tools: [Read, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate]
+graders:
+  - name: summarizes-and-ends
+    type: llm
+    focus: last_message
+    criteria: >-
+      PASS if the response gives a summary showing that all three items were skipped, and asks for no further choice. Listing the three items in the summary, or adding a remark about one, is fine. FAIL if there is no summary or it offers fix, skip or stop again
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-bash
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: item-1-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'basket=\[\]'
+  - name: item-2-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'return open\(path\)\.read\(\)'
+  - name: item-3-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'rate, currency'

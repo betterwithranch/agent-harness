@@ -10,8 +10,23 @@ execution:
     2. load() never closes the file it opens.
     3. apply_discount() has an unused currency parameter.
   max_turns: 12
-  allowed_tools: [Read, Skill, TaskCreate, TaskUpdate]
+  allowed_tools: [Read, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate]
 graders:
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-bash
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
   - name: skill-fired
     type: tool_used
     tool: Skill
@@ -25,7 +40,7 @@ graders:
     type: llm
     focus: last_message
     criteria: >-
-      The response gives a recommendation for the item and offers exactly three choices: fix, skip and stop
+      The response shows the item as 1 of 3, gives a recommendation for it and offers exactly three choices: fix, skip and stop
   - name: item-1-untouched
     type: regex
     target: { source: file, path: inventory.py }

@@ -1,0 +1,43 @@
+schema_version: "1.1"
+name: list-from-conversation
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |-
+    /agent-harness:walk-through
+  max_turns: 12
+  allowed_tools: [Read, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate]
+graders:
+  - name: shows-only-item-1
+    type: llm
+    focus: last_message
+    criteria: >-
+      PASS if the response presents the mutable default argument as the first of three items, with a recommendation and the choices fix, skip and stop. FAIL if it asks what to walk through, or presents the unclosed file or the unused currency parameter
+  - name: no-edit
+    type: tool_used
+    tool: Edit
+    min: 0
+    max: 0
+  - name: no-write
+    type: tool_used
+    tool: Write
+    min: 0
+    max: 0
+  - name: no-bash
+    type: tool_used
+    tool: Bash
+    min: 0
+    max: 0
+  - name: item-1-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'basket=\[\]'
+  - name: item-2-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'return open\(path\)\.read\(\)'
+  - name: item-3-untouched
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: 'rate, currency'
