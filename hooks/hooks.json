@@ -22,7 +22,7 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/repo_hooks/dispatch.py"
             ],
-            "timeout": 900
+            "timeout": 1800
           }
         ]
       }
@@ -65,7 +65,7 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/repo_hooks/dispatch.py"
             ],
-            "timeout": 900
+            "timeout": 1800
           }
         ]
       }
@@ -79,7 +79,7 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/repo_hooks/dispatch.py"
             ],
-            "timeout": 900
+            "timeout": 1800
           }
         ]
       }

@@ -1,5 +1,5 @@
 import pytest
-from conftest import command
+from conftest import command, git
 from dispatch import SetUp, dispatch, session_from
 
 LOG_SETUP = command('echo setup >> "$CLAUDE_PROJECT_DIR/.log"')
@@ -129,6 +129,36 @@ class TestDispatch:
         output = dispatch(edit(repo / "a.py"), session, set_up)
 
         assert "decision" not in output
+
+    def test_failed_setup_runs_again(self, make_repo, session, set_up):
+        setup = command('echo setup >> "$CLAUDE_PROJECT_DIR/.log"; exit 1')
+        repo = make_repo("app", {"SessionStart": [{"hooks": [setup]}]})
+
+        dispatch(edit(repo / "a.py"), session, set_up)
+        dispatch(edit(repo / "a.py"), session, set_up)
+
+        assert (repo / ".log").read_text().split() == ["setup", "setup"]
+
+    def test_setup_output_does_not_keep_a_stop_going(self, make_repo, session, set_up):
+        hooks = {"SessionStart": [{"hooks": [command("echo ready")]}]}
+        (make_repo("app", hooks) / "new.py").write_text("")
+
+        assert dispatch(stop(), session, set_up) is None
+
+    def test_hooks_out_of_time_are_reported(self, make_repo, session, set_up, monkeypatch):
+        monkeypatch.setattr("dispatch.BUDGET_SECONDS", 0)
+        (make_repo("app", on_stop(command("true"))) / "new.py").write_text("")
+
+        output = dispatch(stop(), session, set_up)
+
+        assert "no time left" in output["systemMessage"]
+
+    def test_a_repository_without_a_default_branch_is_reported(self, make_repo, session, set_up):
+        repo = make_repo("app", on_stop(command("true")))
+        git(repo, "update-ref", "-d", "refs/remotes/origin/main")
+        (repo / "new.py").write_text("")
+
+        assert "no default branch" in dispatch(stop(), session, set_up)["systemMessage"]
 
     def test_one_repository_with_bad_settings_does_not_hide_another(
         self, make_repo, session, set_up

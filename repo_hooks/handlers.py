@@ -11,6 +11,7 @@ import os
 import re
 import signal
 import subprocess
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -68,15 +69,28 @@ def handlers(settings: dict[str, object], event: str, subject: str | None) -> li
     ]
 
 
-def run(handler: dict, payload: dict[str, object], directory: Path, report: Report) -> None:
-    """Run one handler for the repository at `directory` and add its outcome to `report`."""
+def run(
+    handler: dict,
+    payload: dict[str, object],
+    directory: Path,
+    report: Report,
+    deadline: float,
+) -> bool:
+    """Run one handler for the repository at `directory` and add its outcome to `report`.
+
+    True when the handler ran and exited 0. `deadline` is a `time.monotonic` value.
+    """
     event = str(payload["hook_event_name"])
     label = f"[{directory.name}] {event} hook `{handler.get('command', handler.get('type'))}`"
     unsupported = [name for name in UNSUPPORTED_FIELDS if name in handler]
     if handler.get("type") != "command" or unsupported:
         why = ", ".join(unsupported) or f"type {handler.get('type')}"
         report.messages.append(f"{label} was not run: {why} is not supported.")
-        return
+        return True
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        _failed(handler, f"{label} was not run: no time left for this event.", report)
+        return False
 
     def expand(text: str) -> str:
         return text.replace("${CLAUDE_PROJECT_DIR}", str(directory))
@@ -105,8 +119,8 @@ def run(handler: dict, payload: dict[str, object], directory: Path, report: Repo
         )
     except OSError as error:
         _failed(handler, f"{label} failed to start: {error}", report)
-        return
-    timeout = handler.get("timeout", DEFAULT_TIMEOUT_SECONDS)
+        return False
+    timeout = min(handler.get("timeout", DEFAULT_TIMEOUT_SECONDS), remaining)
     try:
         stdout, stderr = process.communicate(
             json.dumps(payload | {"cwd": str(directory)}), timeout=timeout
@@ -114,9 +128,10 @@ def run(handler: dict, payload: dict[str, object], directory: Path, report: Repo
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGKILL)
         process.communicate()
-        _failed(handler, f"{label} timed out after {timeout} seconds.", report)
-        return
+        _failed(handler, f"{label} timed out after {timeout:.0f} seconds.", report)
+        return False
     _record(handler, event, label, process.returncode, stdout.strip(), stderr.strip(), report)
+    return process.returncode == 0
 
 
 def _failed(handler: dict, message: str, report: Report) -> None:

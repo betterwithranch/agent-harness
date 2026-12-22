@@ -5,11 +5,14 @@ A cloud project thread loads no repository's `.claude/settings.json` hooks, so t
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import re
 import sys
-from collections.abc import Mapping
+import time
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 
 from handlers import Report, handlers, run
@@ -17,23 +20,30 @@ from repos import Repo, Session
 
 # What malformed settings, a malformed payload or a failing filesystem raise here.
 EXPECTED_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, re.error)
+# Under the timeout in hooks.json, so what has been collected is still reported.
+BUDGET_SECONDS = 1740
 
 
 class SetUp:
-    """Which repositories have had their SessionStart hooks run in this session."""
+    """Which repositories have had their SessionStart hooks succeed in this session."""
 
     def __init__(self, directory: Path, session_id: str) -> None:
         self._path = directory / f"{session_id}.json"
-        self._done: list[str] = json.loads(self._path.read_text()) if self._path.exists() else []
 
-    def claim(self, repo: Repo) -> bool:
-        """True once per repository."""
-        if str(repo.path) in self._done:
-            return False
-        self._done.append(str(repo.path))
+    @contextmanager
+    def pending(self, repo: Repo) -> Iterator[Callable[[], None] | None]:
+        """A call that records `repo` as set up, or None when it already is.
+
+        Other hooks of this session wait until the block ends.
+        """
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps(self._done))
-        return True
+        with self._path.with_suffix(".lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            done = json.loads(self._path.read_text()) if self._path.exists() else []
+            if str(repo.path) in done:
+                yield None
+            else:
+                yield lambda: self._path.write_text(json.dumps([*done, str(repo.path)]))
 
 
 def session_from(environment: Mapping[str, str]) -> Session | None:
@@ -72,20 +82,51 @@ def subject(payload: dict[str, object]) -> str | None:
     return None
 
 
+def set_up_repo(
+    repo: Repo,
+    settings: dict[str, object],
+    payload: dict[str, object],
+    set_up: SetUp,
+    report: Report,
+    deadline: float,
+) -> None:
+    """Run the repository's SessionStart hooks, again next time unless they all succeed."""
+    with set_up.pending(repo) as record:
+        if record is None:
+            return
+        start = payload | {"hook_event_name": "SessionStart", "source": "startup"}
+        succeeded = [
+            run(handler, start, repo.path, report, deadline)
+            for handler in handlers(settings, "SessionStart", "startup")
+        ]
+        if all(succeeded):
+            record()
+
+
 def dispatch(
     payload: dict[str, object], session: Session, set_up: SetUp
 ) -> dict[str, object] | None:
     event = str(payload["hook_event_name"])
+    deadline = time.monotonic() + BUDGET_SECONDS
     report = Report()
     for repo in targets(payload, session):
         try:
+            if repo.default_ref() is None:
+                report.messages.append(
+                    f"[{repo.name}] {event} hooks did not run: no default branch found. "
+                    "Set it with `git remote set-head origin --auto`."
+                )
+                continue
             settings = repo.settings()
-            if set_up.claim(repo):
-                start = payload | {"hook_event_name": "SessionStart", "source": "startup"}
-                for handler in handlers(settings, "SessionStart", "startup"):
-                    run(handler, start, repo.path, report)
+            setup_report = Report()
+            set_up_repo(repo, settings, payload, set_up, setup_report, deadline)
+            report.messages += setup_report.messages
+            report.reasons += setup_report.reasons
+            # Context on a stop keeps the agent going, so setup output is dropped there.
+            if event == "PostToolUse":
+                report.context += setup_report.context
             for handler in handlers(settings, event, subject(payload)):
-                run(handler, payload, repo.path, report)
+                run(handler, payload, repo.path, report, deadline)
         except EXPECTED_ERRORS as error:  # one repository's bad settings must not hide the others
             report.messages.append(f"[{repo.name}] {event} hooks did not run: {error}")
     return report.output(event)

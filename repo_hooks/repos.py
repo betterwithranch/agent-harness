@@ -79,10 +79,9 @@ class Session:
             checkouts = sorted(path for path in self.root.iterdir() if (path / ".git").exists())
         found: dict[Path, Repo] = {}
         for checkout in checkouts:
-            if self.root_loads_natively and checkout == self.root:
-                continue
             for repo in Repo(checkout).worktrees():
-                if self._trusted(repo):
+                native = self.root_loads_natively and repo.path == self.root
+                if not native and self._trusted(repo):
                     found[repo.path] = repo
         return list(found.values())
 

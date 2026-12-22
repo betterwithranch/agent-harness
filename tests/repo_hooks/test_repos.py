@@ -22,6 +22,14 @@ class TestSessionRepos:
 
         assert session.repos() == []
 
+    def test_a_worktree_of_the_start_repository_still_runs(self, make_repo, tmp_path):
+        repo = make_repo("app")
+        git(repo, "worktree", "add", "-q", str(tmp_path / "tree"))
+
+        session = Session(root=repo, trusted_owners=frozenset({"acme"}), root_loads_natively=True)
+
+        assert session.repos() == [Repo(tmp_path / "tree")]
+
     def test_the_start_repository_runs_in_a_project_thread(self, make_repo):
         repo = make_repo("app")
 

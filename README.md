@@ -81,7 +81,8 @@ Whatever tools the hooks call must be installed by the environment.
 These hooks run with no trust prompt, with the environment's variables and credentials.
 The owner list limits which repositories they come from, and hook entries are read from
 the default branch. The scripts those entries call are read from the working tree, so a
-checked-out branch, or the agent, can change what they do.
+checked-out branch, or the agent, can change what they do. Checking out a pull request
+from a fork of a trusted repository runs that contributor's code at the next stop.
 
 ### Limits
 
@@ -89,8 +90,11 @@ checked-out branch, or the agent, can change what they do.
   Handlers of other types, or with `if`, `async` or `asyncRewake`, are reported and not run.
 - Hooks declared by a repository's plugins (`enabledPlugins`) don't run.
 - A file changed through Bash runs no `PostToolUse` hook. The `Stop` hooks still run.
-- Hooks run one after another, not in parallel, and all of one event's hooks share a
-  900 second limit.
+- Hooks run one after another, not in parallel. One event's hooks share 29 minutes, and
+  hooks left over are reported as not run.
+- The default branch is `origin/HEAD`, or else `main` or `master`. With none of them, the
+  repository's hooks are reported as not run.
+- Failed `SessionStart` hooks run again at the next edit or stop.
 - `CLAUDE_ENV_FILE` isn't provided to `SessionStart` hooks.
 - Project threads are detected with `CLAUDE_CODE_PROJECTS_SESSION`, which is not documented.
 
