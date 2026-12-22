@@ -68,3 +68,9 @@ class TestRepo:
         git(path, "commit", "-qm", "more", "--allow-empty")
 
         assert Repo(path).has_changes()
+
+    def test_a_checkout_without_a_default_branch_counts_as_changed(self, make_repo):
+        path = make_repo("app")
+        git(path, "update-ref", "-d", "refs/remotes/origin/main")
+
+        assert Repo(path).has_changes()

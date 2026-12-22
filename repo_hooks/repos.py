@@ -56,7 +56,8 @@ class Repo:
         if git(self.path, "status", "--porcelain"):
             return True
         ref = self.default_ref()
-        return bool(ref) and git(self.path, "rev-list", "--count", f"{ref}..HEAD") != "0"
+        # With no default branch there's nothing to compare with: count it, so it's reported.
+        return ref is None or git(self.path, "rev-list", "--count", f"{ref}..HEAD") != "0"
 
     def worktrees(self) -> list[Repo]:
         """This checkout and its linked worktrees.

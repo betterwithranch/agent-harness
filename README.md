@@ -64,7 +64,8 @@ Each hook runs from its repository, with `CLAUDE_PROJECT_DIR` set to it.
 ### When it runs
 
 Installing the plugin turns it on in cloud sessions (`CLAUDE_CODE_REMOTE`). Hooks run from
-any repository the thread edits under the directory it started in, with no trust prompt.
+the repository the thread started in, or the repositories directly inside its start directory,
+and their worktrees, with no trust prompt. A submodule or a clone nested deeper runs none.
 In a cloud session that isn't a project thread, the repository the session started in is
 skipped, because Claude Code loads its hooks itself. For its linked worktrees, this plugin runs
 only the `Stop` and `SubagentStop` hooks, plus `SessionStart` hooks before the first of those. In a worktree

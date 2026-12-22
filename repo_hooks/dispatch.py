@@ -5,7 +5,6 @@ A cloud project thread loads no repository's `.claude/settings.json` hooks, so t
 
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import signal
@@ -52,6 +51,8 @@ class SetUp:
     @contextmanager
     def locked(self, repo: Repo) -> Iterator[RepoSetUp]:
         """`repo`'s record. Other hooks of this session wait until the block ends."""
+        import fcntl  # POSIX only: the script must still load, and do nothing, on Windows.
+
         self._file.path.parent.mkdir(parents=True, exist_ok=True)
         with self._file.path.with_suffix(".lock").open("w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
