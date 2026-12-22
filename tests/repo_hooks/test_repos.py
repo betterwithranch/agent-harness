@@ -60,8 +60,44 @@ class TestRepo:
         git(path, "add", ".claude")
         git(path, "commit", "-qm", "link")
 
-        with pytest.raises(GitError, match="leads to no file"):
+        with pytest.raises(GitError, match="links outside the repository"):
             Repo(path).settings("HEAD")
+
+    @pytest.mark.parametrize("content", ["", " \t "])
+    def test_blank_committed_settings_are_no_settings(self, make_repo, content):
+        path = make_repo("app")
+        (path / ".claude" / "settings.json").write_text(content)
+        git(path, "commit", "-qam", "blank")
+
+        assert Repo(path).settings("HEAD") == {}
+
+    @pytest.mark.parametrize("target", ["elsewhere", "nowhere"])
+    def test_settings_that_lead_to_no_file_are_no_settings(self, make_repo, target):
+        path = make_repo("app")
+        git(path, "rm", "-rq", ".claude")
+        (path / "elsewhere").mkdir()
+        (path / "elsewhere" / "other.json").write_text("{}")
+        (path / ".claude").symlink_to(target)
+        git(path, "add", "-A")
+        git(path, "commit", "-qm", "link")
+
+        assert Repo(path).settings("HEAD") == {}
+
+    def test_a_file_in_place_of_the_settings_directory_is_no_settings(self, make_repo):
+        path = make_repo("app")
+        git(path, "rm", "-rq", ".claude")
+        (path / ".claude").write_text("x")
+        git(path, "add", ".claude")
+        git(path, "commit", "-qm", "file")
+
+        assert Repo(path).settings("HEAD") == {}
+
+    def test_a_new_file_is_a_change_when_git_status_hides_untracked_files(self, make_repo):
+        path = make_repo("app")
+        git(path, "config", "status.showUntrackedFiles", "no")
+        (path / "new.py").write_text("")
+
+        assert Repo(path).has_changes("refs/remotes/origin/main")
 
     def test_a_commit_not_on_the_default_branch_is_a_change(self, make_repo):
         path = make_repo("app")

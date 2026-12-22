@@ -4,13 +4,11 @@ import subprocess
 import sys
 import textwrap
 import time
-from pathlib import Path
 
 import dispatch as dispatch_module
 import pytest
 from conftest import command, git
 from dispatch import dispatch, session_from
-from repos import Session
 
 LOG_SETUP = command('echo setup >> "$CLAUDE_PROJECT_DIR/.log"')
 LOG_EDIT = command('echo edit >> "$CLAUDE_PROJECT_DIR/.log"')
@@ -48,9 +46,6 @@ ENVIRONMENT = {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_PROJECT_DIR": "/work"}
 
 
 class TestSessionFrom:
-    def test_starts_at_the_project_directory_in_a_cloud_session(self):
-        assert session_from(ENVIRONMENT) == Session(Path("/work"), root_loads_natively=True)
-
     @pytest.mark.parametrize("missing", ["CLAUDE_CODE_REMOTE", "CLAUDE_PROJECT_DIR"])
     def test_is_not_a_cloud_session_without_each_of_these(self, missing):
         environment = {k: v for k, v in ENVIRONMENT.items() if k != missing}

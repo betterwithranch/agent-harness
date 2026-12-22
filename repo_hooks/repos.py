@@ -66,18 +66,17 @@ class Repo:
             text = file.read_text() if file.exists() else ""
         else:
             text = self._committed(ref, SETTINGS_PATH)
-        return json.loads(text) if text else {}
+        return json.loads(text) if text.strip() else {}
 
     def _committed(self, ref: str, path: str) -> str:
         """The file at `path` in `ref`, following symbolic links, or nothing if there is none."""
         arguments = ("cat-file", "--batch", "--follow-symlinks")
         answer = _run_git(self.path, arguments, stdin=f"{ref}:{path}\n").stdout
         header, _, content = answer.partition("\n")
-        if header.endswith(" missing"):
-            return ""
-        if header.split()[1:2] != ["blob"]:
-            raise GitError(f"`{path}` at {ref} is a link that leads to no file in the repository")
-        return content
+        kind = header.split()
+        if kind[0] == "symlink":
+            raise GitError(f"`{path}` at {ref} links outside the repository")
+        return content if kind[1:2] == ["blob"] else ""
 
     def has_changes(self, ref: str) -> bool:
         """Uncommitted changes, or commits that `ref` doesn't have.
@@ -89,7 +88,9 @@ class Repo:
             for tree in self.worktrees()
             if self.path in tree.path.parents
         ]
-        if git(self.path, "status", "--porcelain", "--", ".", *nested):
+        # Asked for, because `status.showUntrackedFiles=no` would hide new files.
+        status = ("status", "--porcelain", "--untracked-files=normal", "--", ".", *nested)
+        if git(self.path, *status):
             return True
         return git(self.path, "rev-list", "--count", f"{ref}..HEAD") != "0"
 

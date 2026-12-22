@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 
-from hook_settings import parse
+from hook_settings import CommandHook, Rejected, parse
 from report import RepoEvent, Report, is_edit
 from repos import Repo, Session
 from runner import run
@@ -67,11 +67,16 @@ def subject(payload: dict[str, object]) -> str | None:
     return None
 
 
+def set_up_hooks(settings: dict[str, object]) -> list[CommandHook | Rejected]:
+    """The SessionStart hooks that setup runs."""
+    return parse(settings, str(SESSION_START["hook_event_name"]), subject(SESSION_START))
+
+
 def set_up_repo(repo: Repo, settings: dict[str, object], event: RepoEvent) -> Report:
     """Run the repository's SessionStart hooks that haven't succeeded yet, ahead of `event`."""
     payload = event.payload | SESSION_START
     start = RepoEvent(event.directory, payload, event.deadline)
-    hooks = parse(settings, start.name, subject(payload))
+    hooks = set_up_hooks(settings)
     report = Report()
     if not hooks:
         return report
@@ -107,8 +112,7 @@ def run_repo(repo: Repo, event: RepoEvent) -> Report:
     # Read before setup, so malformed settings can't discard what setup said.
     hooks = parse(settings, event.name, subject(event.payload))
     if ref is None:
-        start_name = str(SESSION_START["hook_event_name"])
-        if not hooks and not parse(settings, start_name, subject(SESSION_START)):
+        if not hooks and not set_up_hooks(settings):
             return Report()
         why = "no default branch found. Set it with `git remote set-head origin --auto`."
         return Report(messages=[event.skipped(why)])
@@ -140,7 +144,7 @@ def main() -> None:
             return
         output = dispatch(json.load(sys.stdin), session)
     except EXPECTED_ERRORS as error:  # say so, or a broken dispatcher looks like passing hooks
-        output = {"systemMessage": f"Repository hooks did not run: {error}"}
+        output = Report(messages=[f"Repository hooks did not run: {error}"]).output("")
     if output:
         sys.stdout.write(json.dumps(output))
 
