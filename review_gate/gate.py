@@ -1,18 +1,13 @@
 """Decide whether a session may push, from how often it has run its review skills.
 
-Knows nothing of Claude Code: it works on skill names and shell commands.
+Knows nothing of Claude Code or git: it works on skill names.
 """
 
 import json
-import os
-import re
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-QUOTED = re.compile(r""" "(?:\\.|[^"\\])*" | '[^']*' """, re.VERBOSE)
-# `git push`, allowing global options such as `-C dir` or `-c key=value` before `push`.
-PUSH_COMMAND = re.compile(r"\bgit(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+push(?![\w.-])")
+from whole_file import WholeFile
 
 
 @dataclass(frozen=True)
@@ -63,15 +58,7 @@ class RunCounts:
 
     def add(self, skill: str) -> int:
         self._runs[skill] = self.of(skill) + 1
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        # Replace the file whole: an interrupted write would leave JSON that no later hook can read.
-        with tempfile.NamedTemporaryFile(dir=self._path.parent, delete=False) as file:
-            temporary = Path(file.name)
-        try:
-            temporary.write_text(json.dumps(self._runs))
-            os.replace(temporary, self._path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        WholeFile(self._path).write(json.dumps(self._runs))
         return self._runs[skill]
 
 
@@ -88,8 +75,6 @@ class ReviewGate:
             return None
         return RunCapReached(skill, runs, self._config.max_runs)
 
-    def push_blocked(self, command: str) -> MissingReviews | None:
-        if not PUSH_COMMAND.search(QUOTED.sub('""', command)):
-            return None
+    def missing_reviews(self) -> MissingReviews | None:
         missing = tuple(s for s in self._config.required_skills if not self._counts.of(s))
         return MissingReviews(missing, self._config.max_runs) if missing else None

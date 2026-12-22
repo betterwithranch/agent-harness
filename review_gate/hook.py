@@ -1,22 +1,16 @@
-"""Claude Code hook entry point."""
+"""Claude Code hook entry point: count the runs of the required skills."""
 
 import json
 import os
 import sys
-from pathlib import Path
 
-from claude_code import gate_config, handle, session_id
-from gate import ReviewGate, RunCounts
-
-MANIFEST = Path(__file__).resolve().parents[1] / ".claude-plugin" / "plugin.json"
-RUN_COUNTS_DIRECTORY = Path(os.environ["CLAUDE_PLUGIN_DATA"]) / "review-gate"
+from claude_code import handle, session_id
+from config import session_gate
 
 
 def main() -> None:
     payload = json.load(sys.stdin)
-    counts = RunCounts(RUN_COUNTS_DIRECTORY, session_id(payload))
-    config = gate_config(json.loads(MANIFEST.read_text()), os.environ)
-    output = handle(payload, ReviewGate(config, counts))
+    output = handle(payload, session_gate(session_id(payload), os.environ))
     if output:
         sys.stdout.write(json.dumps(output))
 

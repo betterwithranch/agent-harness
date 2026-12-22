@@ -20,11 +20,10 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git*push*)",
             "onFailure": "block",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/review_gate/hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/push_checks/guard.py"
             ]
           }
         ]
@@ -38,6 +37,19 @@
             "command": "python3",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/review_gate/hook.py"
+            ]
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/push_checks/install.py"
             ]
           }
         ]

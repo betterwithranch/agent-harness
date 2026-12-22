@@ -1,65 +1,6 @@
-import json
-from pathlib import Path
-
 import pytest
-from claude_code import BashCommand, SkillRun, gate_config, handle, parse_event
-from gate import GateConfig, MissingReviews, RunCapReached
-
-MANIFEST = json.loads(
-    (Path(__file__).resolve().parents[2] / ".claude-plugin" / "plugin.json").read_text()
-)
-
-
-class RecordingGate:
-    def __init__(self, cap=None, missing=None):
-        self.cap = cap
-        self.missing = missing
-        self.skills = []
-        self.commands = []
-
-    def skill_ran(self, skill):
-        self.skills.append(skill)
-        return self.cap
-
-    def push_blocked(self, command):
-        self.commands.append(command)
-        return self.missing
-
-
-def bash(command):
-    return {
-        "hook_event_name": "PreToolUse",
-        "tool_name": "Bash",
-        "tool_input": {"command": command},
-    }
-
-
-class TestGateConfig:
-    def test_unset_options_use_the_manifest_defaults(self):
-        assert gate_config(MANIFEST, {}) == GateConfig(
-            max_runs=3, required_skills=("code-review", "pr-review")
-        )
-
-    def test_set_options_override_the_defaults(self):
-        environ = {
-            "CLAUDE_PLUGIN_OPTION_MAX_RUNS": "5",
-            "CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS": "simplify, pr-review",
-        }
-
-        assert gate_config(MANIFEST, environ) == GateConfig(
-            max_runs=5, required_skills=("simplify", "pr-review")
-        )
-
-    @pytest.mark.parametrize("name", ["pr-review:pr-review", "/pr-review", "/pr-review:pr-review"])
-    def test_required_skills_drop_their_slash_and_plugin_prefix(self, name):
-        environ = {"CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS": name}
-
-        assert gate_config(MANIFEST, environ).required_skills == ("pr-review",)
-
-    def test_fractional_max_runs_is_rounded_down(self):
-        environ = {"CLAUDE_PLUGIN_OPTION_MAX_RUNS": "2.5"}
-
-        assert gate_config(MANIFEST, environ).max_runs == 2
+from claude_code import SkillRun, handle, parse_event
+from gate import GateConfig, ReviewGate, RunCounts
 
 
 class TestParseEvent:
@@ -77,16 +18,13 @@ class TestParseEvent:
 
         assert parse_event(payload) == SkillRun("UserPromptExpansion", "code-review")
 
-    def test_bash_tool_use_is_a_bash_command(self):
-        assert parse_event(bash("git push")) == BashCommand("git push")
-
     @pytest.mark.parametrize(
         "payload",
         [
             {"hook_event_name": "UserPromptSubmit", "prompt": "/code-review"},
             {"hook_event_name": "UserPromptExpansion"},
             {"hook_event_name": "PostToolUse", "tool_name": "Skill", "tool_input": {}},
-            {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {}},
+            {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "x"}},
             {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {}},
         ],
     )
@@ -94,22 +32,26 @@ class TestParseEvent:
         assert parse_event(payload) is None
 
 
+@pytest.fixture
+def counts(tmp_path):
+    return RunCounts(tmp_path, "s")
+
+
+@pytest.fixture
+def gate(counts):
+    return ReviewGate(GateConfig(max_runs=3, required_skills=("code-review", "pr-review")), counts)
+
+
 class TestHandle:
-    def test_skill_run_calls_the_gate_with_the_skill(self):
-        gate = RecordingGate()
+    def test_skill_run_is_counted(self, gate, counts):
         payload = {"hook_event_name": "UserPromptExpansion", "command_name": "pr-review"}
 
         assert handle(payload, gate) is None
-        assert gate.skills == ["pr-review"]
+        assert counts.of("pr-review") == 1
 
-    def test_bash_command_calls_the_gate_with_the_command(self):
-        gate = RecordingGate()
-
-        assert handle(bash("git status"), gate) is None
-        assert gate.commands == ["git status"]
-
-    def test_run_cap_becomes_additional_context_for_the_event(self):
-        gate = RecordingGate(cap=RunCapReached("code-review", runs=3, max_runs=3))
+    def test_run_cap_becomes_additional_context_for_the_event(self, gate):
+        gate.skill_ran("code-review")
+        gate.skill_ran("code-review")
         payload = {
             "hook_event_name": "PostToolUse",
             "tool_name": "Skill",
@@ -126,22 +68,6 @@ class TestHandle:
             }
         }
 
-    def test_missing_reviews_become_a_denial(self):
-        gate = RecordingGate(missing=MissingReviews(("pr-review",), max_runs=3))
-
-        assert handle(bash("git push"), gate) == {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "deny",
-                "permissionDecisionReason": (
-                    "Before pushing, run /pr-review in this session and fix what it finds. "
-                    "Run each at most 3 times."
-                ),
-            }
-        }
-
-    def test_other_events_do_not_reach_the_gate(self):
-        gate = RecordingGate()
-
+    def test_other_events_are_not_counted(self, gate, counts):
         assert handle({"hook_event_name": "Stop"}, gate) is None
-        assert (gate.skills, gate.commands) == ([], [])
+        assert counts.of("code-review") == 0

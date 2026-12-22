@@ -1,0 +1,48 @@
+import sys
+from collections.abc import Iterable
+from pathlib import Path
+
+import review_gate_path  # noqa: F401
+from betterleaks import ScannerError
+from config import session_gate
+from data_scan import DataScan, block_message
+from git_command import GitError
+from private_data import PrivateData
+from push import Push
+from session_record import SessionRecord
+
+
+def stays_on_this_machine(url: str) -> bool:
+    """A push to a local directory publishes nothing, and test suites make many of them."""
+    return url.startswith("file://") or Path(url).is_dir()
+
+
+def refusal(url: str, lines: Iterable[str], record_path: Path) -> str | None:
+    if stays_on_this_machine(url):
+        return None
+    items = Push.from_hook_input(url, lines).published_items()
+    if not items:
+        return None
+    record = SessionRecord.read(record_path)
+    found = DataScan(PrivateData.from_environ(record.environ)).findings(items)
+    if found:
+        return block_message(found)
+    missing = session_gate(record.session_id, record.environ).missing_reviews()
+    return missing.message if missing else None
+
+
+def main() -> None:
+    record_path, _, url = sys.argv[1:4]
+    try:
+        message = refusal(url, sys.stdin, Path(record_path))
+    except (GitError, ScannerError) as error:
+        message = f"Push blocked: it couldn't be checked, because {error}."
+    except Exception as error:  # noqa: BLE001
+        # A traceback can quote a file name or an address, so only its type is shown.
+        message = f"Push blocked: the check crashed with {type(error).__name__}. Tell the user."
+    if message:
+        sys.exit(message)
+
+
+if __name__ == "__main__":
+    main()
