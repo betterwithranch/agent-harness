@@ -61,28 +61,28 @@ repository the thread is changing.
 
 Each hook runs from its repository, with `CLAUDE_PROJECT_DIR` set to it.
 
-### Turn it on
+### Which repositories
 
-Install the plugin and set `HARNESS_TRUSTED_OWNERS` in the cloud environment to the
-GitHub owners whose hooks may run, separated by commas:
+Installing the plugin turns it on in cloud sessions (`CLAUDE_CODE_REMOTE`). It runs hooks
+for the repositories the session was given:
 
-```
-HARNESS_TRUSTED_OWNERS=your-org,your-login
-```
+- those checked out when the session starts
+- those attached later and registered with the session (`DirectoryAdded`)
 
-Nothing runs when it is unset, or outside a cloud session (`CLAUDE_CODE_REMOTE`). In a
-cloud session that isn't a project thread, the repository the session started in is
-skipped, because Claude Code loads its hooks itself.
+A repository cloned during the session, such as an open-source project cloned to read,
+runs no hooks. In a cloud session that isn't a project thread, the repository the session
+started in is skipped, because Claude Code loads its hooks itself.
 
 Whatever tools the hooks call must be installed by the environment.
 
 ### Security
 
 These hooks run with no trust prompt, with the environment's variables and credentials.
-The owner list limits which repositories they come from, and hook entries are read from
-the default branch. The scripts those entries call are read from the working tree, so a
-checked-out branch, or the agent, can change what they do. Checking out a pull request
-from a fork of a trusted repository runs that contributor's code at the next stop.
+Hook entries are read from the default branch. The scripts those entries call are read
+from the working tree, so a checked-out branch, or the agent, can change what they do.
+Checking out a pull request from a fork in one of the session's repositories runs that
+contributor's code at the next stop. The list of repositories is a file the agent can
+write to, so it guards against accidents, not against the agent.
 
 ### Limits
 

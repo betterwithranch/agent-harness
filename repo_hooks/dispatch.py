@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from handlers import Report, handlers, run
-from repos import Repo, Session
+from repos import Repo, Session, SessionRepos, checkouts
 
 # What malformed settings, a malformed payload or a failing filesystem raise here.
 EXPECTED_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, re.error)
@@ -46,23 +46,43 @@ class SetUp:
                 yield lambda: self._path.write_text(json.dumps([*done, str(repo.path)]))
 
 
-def session_from(environment: Mapping[str, str]) -> Session | None:
-    """None where this plugin runs nothing: outside the cloud, or with no trusted owner."""
-    owners = frozenset(
-        owner.strip().lower()
-        for owner in environment.get("HARNESS_TRUSTED_OWNERS", "").split(",")
-        if owner.strip()
-    )
+def session_root(environment: Mapping[str, str]) -> Path | None:
+    """The directory the session started in, or None outside a cloud session."""
     root = environment.get("CLAUDE_PROJECT_DIR")
-    if environment.get("CLAUDE_CODE_REMOTE") != "true" or not owners or not root:
+    if environment.get("CLAUDE_CODE_REMOTE") != "true" or not root:
         return None
-    return Session(
-        root=Path(root).resolve(),
-        trusted_owners=owners,
+    return Path(root).resolve()
+
+
+def handle(
+    payload: dict[str, object],
+    root: Path,
+    environment: Mapping[str, str],
+    data_directory: Path,
+) -> dict[str, object] | None:
+    event = payload["hook_event_name"]
+    session_id = str(payload["session_id"])
+    session_repos = SessionRepos(data_directory, session_id)
+    if event == "SessionStart":
+        session_repos.record_start(checkouts(root))
+        return None
+    if event == "DirectoryAdded":
+        session_repos.attach(Path(str(payload["directory"])))
+        return None
+    recorded = session_repos.recorded()
+    if recorded is None:
+        return {
+            "systemMessage": "Repository hooks did not run: the repositories this session "
+            "started with weren't recorded."
+        }
+    session = Session(
+        root=root,
+        recorded=recorded,
         # A project thread loads no repository hooks, even from the directory it starts in.
         # The variable is not documented.
         root_loads_natively=not environment.get("CLAUDE_CODE_PROJECTS_SESSION"),
     )
+    return dispatch(payload, session, SetUp(data_directory, session_id))
 
 
 def targets(payload: dict[str, object], session: Session) -> list[Repo]:
@@ -134,12 +154,11 @@ def dispatch(
 
 def main() -> None:
     try:
-        session = session_from(os.environ)
-        if session is None:
+        root = session_root(os.environ)
+        if root is None:
             return
-        payload = json.load(sys.stdin)
-        directory = Path(os.environ["CLAUDE_PLUGIN_DATA"]) / "repo-hooks"
-        output = dispatch(payload, session, SetUp(directory, str(payload["session_id"])))
+        data_directory = Path(os.environ["CLAUDE_PLUGIN_DATA"]) / "repo-hooks"
+        output = handle(json.load(sys.stdin), root, os.environ, data_directory)
     except EXPECTED_ERRORS as error:  # say so, or a broken dispatcher looks like passing hooks
         output = {"systemMessage": f"Repository hooks did not run: {error}"}
     if output:

@@ -83,6 +83,35 @@
           }
         ]
       }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/repo_hooks/dispatch.py"
+            ],
+            "timeout": 1800
+          }
+        ]
+      }
+    ],
+    "DirectoryAdded": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/repo_hooks/dispatch.py"
+            ],
+            "timeout": 1800
+          }
+        ]
+      }
     ]
   }
 }

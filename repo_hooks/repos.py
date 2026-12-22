@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 import json
-import re
 import subprocess
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-GITHUB_ORIGIN = re.compile(
-    r"^(?:https://(?:[^@/]+@)?|ssh://git@|git@)github\.com[:/](?P<owner>[^/]+)/"
-)
 DEFAULT_BRANCH_REFS = ("origin/HEAD", "origin/main", "origin/master")
 
 
@@ -30,9 +27,9 @@ class Repo:
     def name(self) -> str:
         return self.path.name
 
-    def owner(self) -> str | None:
-        match = GITHUB_ORIGIN.match(git(self.path, "config", "remote.origin.url") or "")
-        return match["owner"] if match else None
+    def origin(self) -> str:
+        """The URL of `origin`, or an empty string without one."""
+        return git(self.path, "config", "remote.origin.url") or ""
 
     def default_ref(self) -> str | None:
         for ref in DEFAULT_BRANCH_REFS:
@@ -63,25 +60,60 @@ class Repo:
         return [Repo(path) for path in paths if path.is_dir()]
 
 
+def checkouts(root: Path) -> list[Repo]:
+    """`root` when it is a repository, or else the repositories directly under it."""
+    if (root / ".git").exists():
+        return [Repo(root)]
+    return [Repo(path) for path in sorted(root.iterdir()) if (path / ".git").exists()]
+
+
+class SessionRepos:
+    """The checkouts a session was given, kept in a file between hooks.
+
+    These are the ones present when it started and the ones attached to it later. A repository
+    cloned during the session is neither, so its hooks don't run.
+    """
+
+    def __init__(self, directory: Path, session_id: str) -> None:
+        self._path = directory / f"{session_id}.repos.json"
+
+    def recorded(self) -> dict[str, str] | None:
+        """Each checkout's path and origin, or None when the session's start wasn't recorded."""
+        return json.loads(self._path.read_text()) if self._path.exists() else None
+
+    def record_start(self, repos: list[Repo]) -> None:
+        """Only the first call counts: a resume or restart must not adopt later clones."""
+        if self.recorded() is None:
+            self._write({str(repo.path): repo.origin() for repo in repos})
+
+    def attach(self, directory: Path) -> None:
+        top = git(directory, "rev-parse", "--show-toplevel")
+        if top:
+            repo = Repo(Path(top).resolve())
+            self._write((self.recorded() or {}) | {str(repo.path): repo.origin()})
+
+    def _write(self, checkouts: dict[str, str]) -> None:
+        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._path.write_text(json.dumps(checkouts))
+
+
 @dataclass(frozen=True)
 class Session:
-    """The repositories under the directory the session started in."""
+    """The repositories whose hooks this plugin runs."""
 
     root: Path
-    trusted_owners: frozenset[str]
+    recorded: Mapping[str, str]
     root_loads_natively: bool
 
     def repos(self) -> list[Repo]:
-        """The repositories whose hooks this plugin runs, worktrees included."""
-        if (self.root / ".git").exists():
-            checkouts = [self.root]
-        else:
-            checkouts = sorted(path for path in self.root.iterdir() if (path / ".git").exists())
+        """The recorded checkouts that still have their origin, worktrees included."""
         found: dict[Path, Repo] = {}
-        for checkout in checkouts:
-            for repo in Repo(checkout).worktrees():
-                native = self.root_loads_natively and repo.path == self.root
-                if not native and self._trusted(repo):
+        for path, origin in self.recorded.items():
+            checkout = Repo(Path(path))
+            if not checkout.path.is_dir() or checkout.origin() != origin:
+                continue
+            for repo in checkout.worktrees():
+                if not (self.root_loads_natively and repo.path == self.root):
                     found[repo.path] = repo
         return list(found.values())
 
@@ -91,7 +123,3 @@ class Session:
         if top is None:
             return None
         return next((repo for repo in self.repos() if repo.path == Path(top).resolve()), None)
-
-    def _trusted(self, repo: Repo) -> bool:
-        owner = repo.owner()
-        return owner is not None and owner.lower() in self.trusted_owners

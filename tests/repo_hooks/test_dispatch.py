@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import pytest
 from conftest import command, git
-from dispatch import SetUp, dispatch, session_from
+from dispatch import SetUp, dispatch, handle, session_root
 
 LOG_SETUP = command('echo setup >> "$CLAUDE_PROJECT_DIR/.log"')
 LOG_EDIT = command('echo edit >> "$CLAUDE_PROJECT_DIR/.log"')
@@ -28,24 +30,71 @@ def on_stop(*commands):
     return {"Stop": [{"hooks": list(commands)}]}
 
 
-ENVIRONMENT = {
-    "CLAUDE_CODE_REMOTE": "true",
-    "CLAUDE_PROJECT_DIR": "/work",
-    "HARNESS_TRUSTED_OWNERS": "Acme, other",
-}
+ENVIRONMENT = {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_PROJECT_DIR": "/work"}
 
 
-class TestSessionFrom:
-    def test_reads_the_trusted_owners_without_case(self):
-        assert session_from(ENVIRONMENT).trusted_owners == {"acme", "other"}
+class TestSessionRoot:
+    def test_is_the_project_directory_in_a_cloud_session(self):
+        assert session_root(ENVIRONMENT) == Path("/work")
 
-    @pytest.mark.parametrize(
-        "missing", ["CLAUDE_CODE_REMOTE", "CLAUDE_PROJECT_DIR", "HARNESS_TRUSTED_OWNERS"]
-    )
+    @pytest.mark.parametrize("missing", ["CLAUDE_CODE_REMOTE", "CLAUDE_PROJECT_DIR"])
     def test_runs_nothing_without_each_of_these(self, missing):
         environment = {k: v for k, v in ENVIRONMENT.items() if k != missing}
 
-        assert session_from(environment) is None
+        assert session_root(environment) is None
+
+
+class TestHandle:
+    @pytest.fixture
+    def send(self, workspace, tmp_path):
+        def send(event, **fields):
+            payload = {"hook_event_name": event, "session_id": "session-1", **fields}
+            return handle(payload, workspace, {}, tmp_path / "data")
+
+        return send
+
+    @pytest.fixture
+    def blocking(self, make_repo):
+        def make(name):
+            path = make_repo(name, on_stop(command("exit 2")))
+            (path / "new.py").write_text("")
+            return path
+
+        return make
+
+    def test_a_repository_present_at_the_start_runs_its_hooks(self, send, blocking):
+        blocking("app")
+
+        send("SessionStart")
+
+        assert "[app]" in send("Stop")["reason"]
+
+    def test_a_repository_cloned_later_runs_nothing(self, send, blocking):
+        send("SessionStart")
+        blocking("cloned")
+
+        assert send("Stop") is None
+
+    def test_a_resume_does_not_adopt_a_later_clone(self, send, blocking):
+        send("SessionStart")
+        blocking("cloned")
+
+        send("SessionStart")
+
+        assert send("Stop") is None
+
+    def test_an_attached_repository_runs_its_hooks(self, send, blocking):
+        send("SessionStart")
+        path = blocking("added")
+
+        send("DirectoryAdded", directory=str(path))
+
+        assert "[added]" in send("Stop")["reason"]
+
+    def test_without_a_record_it_says_hooks_did_not_run(self, send, blocking):
+        blocking("app")
+
+        assert "weren't recorded" in send("Stop")["systemMessage"]
 
 
 class TestDispatch:

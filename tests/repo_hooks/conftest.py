@@ -26,23 +26,30 @@ def workspace(tmp_path):
 
 
 @pytest.fixture
-def make_repo(workspace):
+def recorded():
+    """The session's record: every repository `make_repo` makes is one it was given."""
+    return {}
+
+
+@pytest.fixture
+def make_repo(workspace, recorded):
     """A clone-like repository whose default branch holds the given hooks."""
 
-    def make(name, hooks=None, owner="acme"):
+    def make(name, hooks=None):
         path = workspace / name
         (path / ".claude").mkdir(parents=True)
         git(path, "init", "-q")
         (path / ".claude" / "settings.json").write_text(json.dumps({"hooks": hooks or {}}))
         git(path, "add", "-A")
         git(path, "commit", "-qm", "init")
-        git(path, "remote", "add", "origin", f"https://github.com/{owner}/{name}")
+        git(path, "remote", "add", "origin", f"https://github.com/acme/{name}")
         git(path, "update-ref", "refs/remotes/origin/main", "HEAD")
+        recorded[str(path.resolve())] = f"https://github.com/acme/{name}"
         return path
 
     return make
 
 
 @pytest.fixture
-def session(workspace):
-    return Session(root=workspace, trusted_owners=frozenset({"acme"}), root_loads_natively=True)
+def session(workspace, recorded):
+    return Session(root=workspace, recorded=recorded, root_loads_natively=True)
