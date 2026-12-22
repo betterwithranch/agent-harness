@@ -69,7 +69,7 @@ patterns the framework's docs warn against.
 
 | New code | Project convention | Do this |
 | --- | --- | --- |
-| Misuses the framework | Has the same misuse | Flag the new code and recommend the framework-correct approach. Note that the convention has the same problem, but don't ask the PR to fix code outside its diff. |
+| Misuses the framework | Has the same misuse | Flag the new code and recommend the framework-correct approach. Note that the convention has the same problem. |
 | Misuses the framework | Is correct, or there is none | Flag the new code and recommend the framework-correct approach. |
 | Is framework-correct | Misuses the framework | Don't flag it. Don't ask the author to match an incorrect convention. |
 | Is framework-correct | Is also valid, but different | Ask the author to follow the project convention. |
