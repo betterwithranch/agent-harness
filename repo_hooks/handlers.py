@@ -11,6 +11,7 @@ import os
 import re
 import signal
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -78,15 +79,19 @@ def run(
 ) -> bool:
     """Run one handler for the repository at `directory` and add its outcome to `report`.
 
-    True when the handler ran and exited 0. `deadline` is a `time.monotonic` value.
+    False when the handler failed or could not run, and True otherwise. `deadline` is a
+    `time.monotonic` value.
     """
     event = str(payload["hook_event_name"])
     label = f"[{directory.name}] {event} hook `{handler.get('command', handler.get('type'))}`"
-    unsupported = [name for name in UNSUPPORTED_FIELDS if name in handler]
+    unsupported = [name for name in UNSUPPORTED_FIELDS if handler.get(name)]
     if handler.get("type") != "command" or unsupported:
         why = ", ".join(unsupported) or f"type {handler.get('type')}"
         report.messages.append(f"{label} was not run: {why} is not supported.")
         return True
+    if problem := _malformed(handler):
+        report.messages.append(f"{label} was not run: {problem}.")
+        return False
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         report.messages.append(f"{label} was not run: no time left for this event.")
@@ -105,33 +110,70 @@ def run(
         if name not in ("CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA")
     }
     environment["CLAUDE_PROJECT_DIR"] = str(directory)
+    timeout = min(handler.get("timeout", DEFAULT_TIMEOUT_SECONDS), remaining)
     try:
-        process = subprocess.Popen(
-            command,
-            cwd=directory,
-            env=environment,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            errors="replace",
-            start_new_session=True,
+        code, stdout, stderr = _execute(
+            command, directory, environment, json.dumps(payload | {"cwd": str(directory)}), timeout
         )
     except OSError as error:
         report.messages.append(f"{label} failed to start: {error}")
         return False
-    timeout = min(handler.get("timeout", DEFAULT_TIMEOUT_SECONDS), remaining)
-    try:
-        stdout, stderr = process.communicate(
-            json.dumps(payload | {"cwd": str(directory)}), timeout=timeout
-        )
     except subprocess.TimeoutExpired:
-        os.killpg(process.pid, signal.SIGKILL)
-        process.communicate()
         report.messages.append(f"{label} timed out after {timeout:.0f} seconds.")
         return False
-    _record(event, label, process.returncode, stdout.strip(), stderr.strip(), report)
-    return process.returncode == 0
+    return _record(event, label, code, stdout.strip(), stderr.strip(), report)
+
+
+def _malformed(handler: dict) -> str | None:
+    """Why a command handler can't be run as written, or None when it can."""
+    if not isinstance(handler.get("command"), str):
+        return "`command` must be a string"
+    args = handler.get("args", [])
+    if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
+        return "`args` must be a list of strings"
+    timeout = handler.get("timeout", DEFAULT_TIMEOUT_SECONDS)
+    if isinstance(timeout, bool) or not isinstance(timeout, int | float) or timeout <= 0:
+        return "`timeout` must be a positive number"
+    return None
+
+
+def _execute(
+    command: list[str],
+    directory: Path,
+    environment: dict[str, str],
+    stdin: str,
+    timeout: float,
+) -> tuple[int, str, str]:
+    """The exit code and output of the hook's own process.
+
+    Files rather than pipes carry its streams, so a background process it leaves running
+    neither delays the result nor gets killed. A timeout or a signal kills its process group.
+    """
+    with (
+        tempfile.TemporaryFile() as source,
+        tempfile.TemporaryFile() as output,
+        tempfile.TemporaryFile() as errors,
+    ):
+        source.write(stdin.encode())
+        source.seek(0)
+        process = subprocess.Popen(
+            command,
+            cwd=directory,
+            env=environment,
+            stdin=source,
+            stdout=output,
+            stderr=errors,
+            start_new_session=True,
+        )
+        try:
+            code = process.wait(timeout=timeout)
+        except BaseException:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+            raise
+        output.seek(0)
+        errors.seek(0)
+        return code, output.read().decode(errors="replace"), errors.read().decode(errors="replace")
 
 
 def _json_object(text: str) -> dict | None:
@@ -149,7 +191,8 @@ def _record(
     stdout: str,
     stderr: str,
     report: Report,
-) -> None:
+) -> bool:
+    """Add one finished hook's outcome to `report`. False when Claude Code calls it a failure."""
     missing_script = (
         event in STOP_EVENTS
         and not stdout
@@ -158,6 +201,7 @@ def _record(
     # A SessionStart hook can't block anything, so its exit 2 is only a failure.
     blocked = code == 2 and not missing_script and event != "SessionStart"
     output = _json_object(stdout)
+    succeeded = code == 0 or (output is not None and code != 2)
     if output is not None:
         specific = output.get("hookSpecificOutput") or {}
         if context := specific.get("additionalContext"):
@@ -167,13 +211,16 @@ def _record(
         if output.get("continue") is False:
             report.halt = True
             report.stop_reasons.append(f"{label}: {output.get('stopReason', '')}")
-        if output.get("decision") == "block":
+        if output.get("decision") == "block" and event != "SessionStart":
             report.reasons.append(f"{label}: {output.get('reason', '')}")
         elif blocked:
             report.reasons.append(f"{label}:\n{stderr}")
+        elif code == 2:
+            report.messages.append(f"{label} failed with exit code {code}: {stderr}")
     elif blocked:
         report.reasons.append(f"{label}:\n{stderr}")
     elif code != 0:
         report.messages.append(f"{label} failed with exit code {code}: {stderr}")
     elif stdout and event == "SessionStart":
         report.context.append(f"{label}: {stdout}")
+    return succeeded

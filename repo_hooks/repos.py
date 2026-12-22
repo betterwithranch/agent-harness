@@ -32,10 +32,9 @@ class Repo:
                 return ref
         return None
 
-    def settings(self) -> dict[str, object]:
-        """`.claude/settings.json` as committed on the default branch, not the working tree."""
-        ref = self.default_ref()
-        text = git(self.path, "show", f"{ref}:.claude/settings.json") if ref else None
+    def settings(self, ref: str) -> dict[str, object]:
+        """`.claude/settings.json` as committed at `ref`, not as in the working tree."""
+        text = git(self.path, "show", f"{ref}:.claude/settings.json")
         return json.loads(text) if text else {}
 
     def has_changes(self) -> bool:

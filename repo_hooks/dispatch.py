@@ -9,6 +9,7 @@ import fcntl
 import json
 import os
 import re
+import signal
 import sys
 import time
 from collections.abc import Callable, Iterator, Mapping
@@ -105,17 +106,17 @@ def dispatch(
     report = Report()
     for repo in targets(payload, session):
         try:
-            if repo.default_ref() is None:
+            ref = repo.default_ref()
+            if ref is None:
                 report.messages.append(
                     f"[{repo.name}] {event} hooks did not run: no default branch found. "
                     "Set it with `git remote set-head origin --auto`."
                 )
                 continue
-            settings = repo.settings()
+            settings = repo.settings(ref)
             setup_report = Report()
             set_up_repo(repo, settings, payload, set_up, setup_report, deadline)
             report.messages += setup_report.messages
-            report.reasons += setup_report.reasons
             # Context on a stop keeps the agent going, so setup output is dropped there.
             if event == "PostToolUse":
                 report.context += setup_report.context
@@ -127,6 +128,8 @@ def dispatch(
 
 
 def main() -> None:
+    # Exit through the exception handlers, which kill the running hook before the lock is freed.
+    signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
     try:
         session = session_from(os.environ)
         if session is None:

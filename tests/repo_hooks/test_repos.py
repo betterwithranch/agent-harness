@@ -42,7 +42,7 @@ class TestRepo:
         path = make_repo("app")
         (path / ".claude" / "settings.json").write_text('{"disableAllHooks": true}')
 
-        assert Repo(path).settings() == {"hooks": {}}
+        assert Repo(path).settings("origin/main") == {"hooks": {}}
 
     def test_a_clean_checkout_has_no_changes(self, make_repo):
         assert not Repo(make_repo("app")).has_changes()

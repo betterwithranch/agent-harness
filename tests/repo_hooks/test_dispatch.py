@@ -1,5 +1,11 @@
+import os
+import signal
+import subprocess
+import sys
+import time
 from pathlib import Path
 
+import dispatch as dispatch_module
 import pytest
 from conftest import command, git
 from dispatch import SetUp, dispatch, session_from
@@ -156,6 +162,59 @@ class TestDispatch:
 
         assert "no default branch" in dispatch(stop(), session, set_up)["systemMessage"]
 
+    @pytest.mark.parametrize(
+        "handler",
+        [
+            command("true", timeout="5"),
+            {"type": "command"},
+            command("true", args="x"),
+        ],
+    )
+    def test_a_malformed_handler_does_not_stop_the_next_one(
+        self, make_repo, session, set_up, handler
+    ):
+        (make_repo("app", on_stop(handler, command("exit 2"))) / "new.py").write_text("")
+
+        output = dispatch(stop(), session, set_up)
+
+        assert "was not run" in output["systemMessage"]
+        assert output["decision"] == "block"
+
+    @pytest.mark.parametrize("field", ["async", "asyncRewake"])
+    def test_a_false_async_field_still_runs(self, make_repo, session, set_up, field):
+        handler = command("exit 2", **{field: False})
+        (make_repo("app", on_stop(handler)) / "new.py").write_text("")
+
+        assert dispatch(stop(), session, set_up)["decision"] == "block"
+
+    @pytest.mark.parametrize("background", ["sleep 20 &", "setsid sleep 20 &"])
+    def test_a_background_process_does_not_delay_the_result(
+        self, make_repo, session, set_up, background
+    ):
+        handler = command(f"{background} echo ready >&2; exit 2", timeout=5)
+        (make_repo("app", on_stop(handler)) / "new.py").write_text("")
+        started = time.monotonic()
+
+        output = dispatch(stop(), session, set_up)
+
+        assert "ready" in output["reason"]
+        assert time.monotonic() - started < 4
+
+    def test_setup_cannot_block(self, make_repo, session, set_up):
+        setup = command("""echo '{"decision": "block", "reason": "no"}'""")
+        (make_repo("app", {"SessionStart": [{"hooks": [setup]}]}) / "new.py").write_text("")
+
+        assert dispatch(stop(), session, set_up) is None
+
+    def test_setup_with_json_and_exit_1_counts_as_done(self, make_repo, session, set_up):
+        setup = command("""echo setup >> "$CLAUDE_PROJECT_DIR/.log"; echo '{}'; exit 1""")
+        repo = make_repo("app", {"SessionStart": [{"hooks": [setup]}]})
+
+        dispatch(edit(repo / "a.py"), session, set_up)
+        dispatch(edit(repo / "a.py"), session, set_up)
+
+        assert (repo / ".log").read_text().split() == ["setup"]
+
     def test_one_repository_with_bad_settings_does_not_hide_another(
         self, make_repo, session, set_up
     ):
@@ -167,3 +226,33 @@ class TestDispatch:
 
         assert "[broken] Stop hooks did not run" in output["systemMessage"]
         assert "[working]" in output["reason"]
+
+
+class TestMain:
+    def test_terminating_the_dispatcher_kills_the_running_hook(self, make_repo, tmp_path):
+        hook = command('echo $$ > "$CLAUDE_PROJECT_DIR/.pid"; exec sleep 30')
+        repo = make_repo("app", on_stop(hook))
+        (repo / "new.py").write_text("")
+        environment = os.environ | {
+            "CLAUDE_CODE_REMOTE": "true",
+            "CLAUDE_PROJECT_DIR": str(repo.parent),
+            "CLAUDE_PLUGIN_DATA": str(tmp_path / "data"),
+        }
+        process = subprocess.Popen(
+            [sys.executable, dispatch_module.__file__],
+            env=environment,
+            stdin=subprocess.PIPE,
+            text=True,
+        )
+        process.stdin.write('{"hook_event_name": "Stop", "session_id": "s"}')
+        process.stdin.close()
+        pid_file = repo / ".pid"
+        deadline = time.monotonic() + 10
+        while not (pid_file.exists() and pid_file.read_text()) and time.monotonic() < deadline:
+            time.sleep(0.05)
+
+        process.send_signal(signal.SIGTERM)
+        process.wait(timeout=10)
+
+        with pytest.raises(ProcessLookupError):
+            os.kill(int(pid_file.read_text()), 0)

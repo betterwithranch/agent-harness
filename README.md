@@ -56,7 +56,7 @@ repository the thread is changing.
 
 | Event | What runs |
 | --- | --- |
-| `Edit`, `Write`, `MultiEdit`, `NotebookEdit` | The `PostToolUse` hooks of the repository holding the file. On the first edit there, its `SessionStart` hooks run first. |
+| `Edit`, `Write`, `NotebookEdit` | The `PostToolUse` hooks of the repository holding the file. On the first edit there, its `SessionStart` hooks run first. |
 | `Stop`, `SubagentStop` | The hooks of each repository with uncommitted changes or commits not on its default branch. |
 
 Each hook runs from its repository, with `CLAUDE_PROJECT_DIR` set to it.
