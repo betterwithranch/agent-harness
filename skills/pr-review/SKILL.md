@@ -110,18 +110,18 @@ frontend will call: endpoints and the code that serves them. It does not cover
 backend code whose consumer is later backend work, even when the data it
 handles comes from the frontend.
 
-**Exception:** a library's documented public API is consumed by the projects that
-install the library, even when nothing in its repository calls it. This covers
-only what the library exports and documents, not its internal code or unused
-options on internal functions.
+**Not speculative:** a library's public interface. The projects that install the
+library consume it, even when nothing in its repository calls it. This covers what
+the library exports, including options on public functions. It does not cover
+internal code or unused options on internal functions.
 
 ## Step 4: Confirm the review is complete
 
 Go back to the lists from step 2 and confirm that:
 
 - every file was checked against all four rules;
-- every addition has a named consumer, falls under the rule 4 exception, or is
-  flagged.
+- every addition has a named consumer, falls under a rule 4 exception or a library's
+  public interface, or is flagged.
 
 A review that has not applied each rule to each change is incomplete. Finish
 any gaps before reporting.
