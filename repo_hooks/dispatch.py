@@ -16,14 +16,10 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from handlers import Report, handlers, run
-from repos import Repo, Session, SessionRepos, checkouts
+from repos import Repo, Session
 
 # What malformed settings, a malformed payload or a failing filesystem raise here.
 EXPECTED_ERRORS = (OSError, ValueError, KeyError, TypeError, AttributeError, re.error)
-# The tool a cloud session calls after attaching a repository and cloning it. It fails for a
-# repository that isn't attached. DirectoryAdded doesn't fire for a clone inside the start
-# directory, which is where these land.
-ATTACH_TOOL = "mcp__claude-code-remote__register_repo_root"
 # Under the timeout in hooks.json, so what has been collected is still reported.
 BUDGET_SECONDS = 1740
 
@@ -50,47 +46,17 @@ class SetUp:
                 yield lambda: self._path.write_text(json.dumps([*done, str(repo.path)]))
 
 
-def session_root(environment: Mapping[str, str]) -> Path | None:
-    """The directory the session started in, or None outside a cloud session."""
+def session_from(environment: Mapping[str, str]) -> Session | None:
+    """None outside a cloud session, where Claude Code loads repository hooks itself."""
     root = environment.get("CLAUDE_PROJECT_DIR")
     if environment.get("CLAUDE_CODE_REMOTE") != "true" or not root:
         return None
-    return Path(root).resolve()
-
-
-def handle(
-    payload: dict[str, object],
-    root: Path,
-    environment: Mapping[str, str],
-    data_directory: Path,
-) -> dict[str, object] | None:
-    event = payload["hook_event_name"]
-    session_id = str(payload["session_id"])
-    # `/clear` and forks change the session ID. The cloud session's ID stays.
-    cloud_session = environment.get("CLAUDE_CODE_REMOTE_SESSION_ID") or session_id
-    session_repos = SessionRepos(data_directory, cloud_session)
-    if event == "SessionStart":
-        session_repos.record_start(checkouts(root))
-        return None
-    if event == "PostToolUse" and payload.get("tool_name") == ATTACH_TOOL:
-        attached = payload["tool_input"]
-        directory = Path(attached.get("directory") or root / attached["repo"])
-        session_repos.attach(directory, f"{attached['owner']}/{attached['repo']}")
-        return None
-    recorded = session_repos.recorded()
-    if recorded is None:
-        return {
-            "systemMessage": "Repository hooks did not run: the repositories this session "
-            "started with weren't recorded."
-        }
-    session = Session(
-        root=root,
-        recorded=recorded,
+    return Session(
+        root=Path(root).resolve(),
         # A project thread loads no repository hooks, even from the directory it starts in.
         # The variable is not documented.
         root_loads_natively=not environment.get("CLAUDE_CODE_PROJECTS_SESSION"),
     )
-    return dispatch(payload, session, SetUp(data_directory, session_id))
 
 
 def targets(payload: dict[str, object], session: Session) -> list[Repo]:
@@ -162,11 +128,12 @@ def dispatch(
 
 def main() -> None:
     try:
-        root = session_root(os.environ)
-        if root is None:
+        session = session_from(os.environ)
+        if session is None:
             return
-        data_directory = Path(os.environ["CLAUDE_PLUGIN_DATA"]) / "repo-hooks"
-        output = handle(json.load(sys.stdin), root, os.environ, data_directory)
+        payload = json.load(sys.stdin)
+        directory = Path(os.environ["CLAUDE_PLUGIN_DATA"]) / "repo-hooks"
+        output = dispatch(payload, session, SetUp(directory, str(payload["session_id"])))
     except EXPECTED_ERRORS as error:  # say so, or a broken dispatcher looks like passing hooks
         output = {"systemMessage": f"Repository hooks did not run: {error}"}
     if output:

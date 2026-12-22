@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 from conftest import command, git
-from dispatch import SetUp, dispatch, handle, session_root
+from dispatch import SetUp, dispatch, session_from
 
 LOG_SETUP = command('echo setup >> "$CLAUDE_PROJECT_DIR/.log"')
 LOG_EDIT = command('echo edit >> "$CLAUDE_PROJECT_DIR/.log"')
@@ -33,104 +33,15 @@ def on_stop(*commands):
 ENVIRONMENT = {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_PROJECT_DIR": "/work"}
 
 
-class TestSessionRoot:
-    def test_is_the_project_directory_in_a_cloud_session(self):
-        assert session_root(ENVIRONMENT) == Path("/work")
+class TestSessionFrom:
+    def test_starts_at_the_project_directory_in_a_cloud_session(self):
+        assert session_from(ENVIRONMENT).root == Path("/work")
 
     @pytest.mark.parametrize("missing", ["CLAUDE_CODE_REMOTE", "CLAUDE_PROJECT_DIR"])
     def test_runs_nothing_without_each_of_these(self, missing):
         environment = {k: v for k, v in ENVIRONMENT.items() if k != missing}
 
-        assert session_root(environment) is None
-
-
-class TestHandle:
-    @pytest.fixture
-    def send(self, workspace, tmp_path):
-        def send(event, **fields):
-            payload = {"hook_event_name": event, "session_id": "session-1", **fields}
-            return handle(payload, workspace, {}, tmp_path / "data")
-
-        return send
-
-    @pytest.fixture
-    def blocking(self, make_repo):
-        def make(name):
-            path = make_repo(name, on_stop(command("exit 2")))
-            (path / "new.py").write_text("")
-            return path
-
-        return make
-
-    def test_a_repository_present_at_the_start_runs_its_hooks(self, send, blocking):
-        blocking("app")
-
-        send("SessionStart")
-
-        assert "[app]" in send("Stop")["reason"]
-
-    def test_a_repository_cloned_later_runs_nothing(self, send, blocking):
-        send("SessionStart")
-        blocking("cloned")
-
-        assert send("Stop") is None
-
-    def test_a_resume_does_not_adopt_a_later_clone(self, send, blocking):
-        send("SessionStart")
-        blocking("cloned")
-
-        send("SessionStart")
-
-        assert send("Stop") is None
-
-    @pytest.fixture
-    def attach(self, send):
-        def attach(**tool_input):
-            tool = "mcp__claude-code-remote__register_repo_root"
-            return send("PostToolUse", tool_name=tool, tool_input=tool_input)
-
-        return attach
-
-    @pytest.mark.parametrize("given_directory", [True, False])
-    def test_a_registered_repository_runs_its_hooks(self, send, blocking, attach, given_directory):
-        send("SessionStart")
-        path = blocking("added")
-        directory = {"directory": str(path)} if given_directory else {}
-
-        attach(owner="Acme", repo="added", **directory)
-
-        assert "[added]" in send("Stop")["reason"]
-
-    def test_registering_another_repository_name_adds_nothing(self, send, blocking, attach):
-        send("SessionStart")
-        path = blocking("cloned")
-
-        attach(owner="acme", repo="other", directory=str(path))
-
-        assert send("Stop") is None
-
-    def test_registering_without_a_start_record_keeps_the_warning(self, send, blocking, attach):
-        blocking("app")
-
-        attach(owner="acme", repo="app")
-
-        assert "weren't recorded" in send("Stop")["systemMessage"]
-
-    def test_the_record_outlives_a_new_session_id(self, workspace, tmp_path, blocking):
-        blocking("app")
-        environment = {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_1"}
-        start = {"hook_event_name": "SessionStart", "session_id": "before-clear"}
-        handle(start, workspace, environment, tmp_path / "data")
-
-        stop_after = {"hook_event_name": "Stop", "session_id": "after-clear"}
-        output = handle(stop_after, workspace, environment, tmp_path / "data")
-
-        assert "[app]" in output["reason"]
-
-    def test_without_a_record_it_says_hooks_did_not_run(self, send, blocking):
-        blocking("app")
-
-        assert "weren't recorded" in send("Stop")["systemMessage"]
+        assert session_from(environment) is None
 
 
 class TestDispatch:

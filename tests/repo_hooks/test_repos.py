@@ -1,29 +1,12 @@
 from conftest import git
-from repos import Repo, Session, checkouts
-
-
-def session_in(repo, root_loads_natively):
-    return Session(repo, {str(repo): Repo(repo).origin()}, root_loads_natively)
-
-
-class TestCheckouts:
-    def test_a_root_that_is_a_repository_is_the_only_one(self, make_repo):
-        repo = make_repo("app")
-
-        assert checkouts(repo) == [Repo(repo)]
-
-    def test_otherwise_the_repositories_directly_under_the_root(self, make_repo, workspace):
-        first, second = make_repo("first"), make_repo("second")
-
-        assert checkouts(workspace) == [Repo(first), Repo(second)]
+from repos import Repo, Session
 
 
 class TestSessionRepos:
-    def test_a_path_that_now_holds_another_origin_runs_nothing(self, make_repo, session):
-        repo = make_repo("app")
-        git(repo, "remote", "set-url", "origin", "https://github.com/other/app")
+    def test_finds_every_repository_under_the_start_directory(self, make_repo, session):
+        first, second = make_repo("first"), make_repo("second")
 
-        assert session.repos() == []
+        assert session.repos() == [Repo(first), Repo(second)]
 
     def test_a_linked_worktree_is_its_own_repository(self, make_repo, session, tmp_path):
         repo = make_repo("app")
@@ -34,18 +17,24 @@ class TestSessionRepos:
     def test_the_start_repository_is_left_to_claude_code_outside_a_project_thread(self, make_repo):
         repo = make_repo("app")
 
-        assert session_in(repo, True).repos() == []
+        session = Session(root=repo, root_loads_natively=True)
+
+        assert session.repos() == []
 
     def test_a_worktree_of_the_start_repository_still_runs(self, make_repo, tmp_path):
         repo = make_repo("app")
         git(repo, "worktree", "add", "-q", str(tmp_path / "tree"))
 
-        assert session_in(repo, True).repos() == [Repo(tmp_path / "tree")]
+        session = Session(root=repo, root_loads_natively=True)
+
+        assert session.repos() == [Repo(tmp_path / "tree")]
 
     def test_the_start_repository_runs_in_a_project_thread(self, make_repo):
         repo = make_repo("app")
 
-        assert session_in(repo, False).repos() == [Repo(repo)]
+        session = Session(root=repo, root_loads_natively=False)
+
+        assert session.repos() == [Repo(repo)]
 
 
 class TestRepo:
