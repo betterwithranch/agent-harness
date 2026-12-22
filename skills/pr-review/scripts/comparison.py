@@ -21,14 +21,14 @@ class Comparison:
         if remote is None:
             raise DiffError(f"no git remote matches {repository.full_name}")
         if number is None:
-            pull_request = cls._open_pull_request(checkout, repository)
+            pull_request = cls.open_pull_request(checkout, repository)
         else:
             pull_request = repository.pull_request(number)
         base = pull_request.base if pull_request else repository.default_branch
         return cls(remote, base, number, pull_request)
 
     @staticmethod
-    def _open_pull_request(checkout: Checkout, repository: GitHubRepository) -> PullRequest | None:
+    def open_pull_request(checkout: Checkout, repository: GitHubRepository) -> PullRequest | None:
         branch = checkout.current_branch()
         if not branch:
             return None
@@ -46,14 +46,13 @@ class Comparison:
 
     @property
     def revisions(self) -> str:
-        return f"{self._base_ref}...{self._head_ref}"
+        head_ref, _ = self._head
+        return f"{self._base_ref}...{head_ref}"
 
     @property
     def refspecs(self) -> list[str]:
-        refspecs = [f"+refs/heads/{self.base}:refs/remotes/{self._base_ref}"]
-        if self._head_ref != "HEAD":
-            refspecs.append(f"+refs/pull/{self.number}/head:refs/remotes/{self._head_ref}")
-        return refspecs
+        _, head_refspecs = self._head
+        return [f"+refs/heads/{self.base}:refs/remotes/{self._base_ref}", *head_refspecs]
 
     @property
     def summary(self) -> str:
@@ -70,5 +69,9 @@ class Comparison:
         return f"{self.remote}/{self.base}"
 
     @property
-    def _head_ref(self) -> str:
-        return "HEAD" if self.number is None else f"{self.remote}/pr/{self.number}"
+    def _head(self) -> tuple[str, list[str]]:
+        if self.number is None:
+            return "HEAD", []
+        # Outside refs/remotes, where a remote branch named `pr` would block the path.
+        ref = f"refs/pr-review/{self.number}"
+        return ref, [f"+refs/pull/{self.number}/head:{ref}"]

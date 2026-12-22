@@ -30,7 +30,8 @@ class Checkout:
 
     def possible_push_owners(self, branch: str) -> set[str]:
         lines = self._git("remote", "-v").splitlines()
-        urls = [line.split("\t")[1].rsplit(" ", 1)[0] for line in lines]
+        # A remote configured with no URL is listed without one.
+        urls = [line.split("\t")[1].rsplit(" ", 1)[0] for line in lines if "\t" in line]
         push_remote = self._git(
             "for-each-ref", "--format=%(push:remotename)", f"refs/heads/{branch}"
         )

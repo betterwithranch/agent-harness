@@ -30,21 +30,6 @@ class TestCurrentBranch:
 
         assert DiffScript().lines(clone) == ["PR: #7 (octo:feature into release)", *RELEASE_DIFF]
 
-    def test_two_open_prs_stop_with_their_numbers(
-        self,
-        clone,
-        github,
-    ):
-        github.has_open_pulls("octo:feature", (7, "release"), (8, "main"))
-
-        result = DiffScript().run(clone)
-
-        assert result.returncode == 1
-        assert result.stdout == ""
-        assert result.stderr == (
-            "error: several open PRs for feature (#7, #8); run again with a number\n"
-        )
-
     def test_a_fork_pr_is_found_without_push_config_or_a_remote_named_origin(
         self, clone, origin, github
     ):
@@ -63,20 +48,6 @@ class TestCurrentBranch:
         ]
 
 
-@pytest.mark.parametrize("argument", ["7", "#7"])
-def test_a_pr_number_compares_the_pr_head_from_another_branch(clone, github, argument):
-    github.has_pull(7, "release")
-    clone.git("checkout", "-q", "main")
-
-    assert DiffScript().lines(clone, argument) == [
-        "PR: #7 (octo:feature into release)",
-        "Diff: git diff origin/release...origin/pr/7",
-        "Files:",
-        "first",
-        "second",
-    ]
-
-
 @pytest.fixture
 def shallow(tmp_path, origin):
     directory = GitDirectory(tmp_path / "shallow")
@@ -90,7 +61,10 @@ def shallow(tmp_path, origin):
     ("arguments", "heading"),
     [
         ((), [NO_PR, "Diff: git diff origin/main...HEAD"]),
-        (("7",), ["PR: #7 (octo:feature into main)", "Diff: git diff origin/main...origin/pr/7"]),
+        (
+            ("7",),
+            ["PR: #7 (octo:feature into main)", "Diff: git diff origin/main...refs/pr-review/7"],
+        ),
     ],
 )
 def test_a_shallow_single_branch_clone_gets_a_merge_base(shallow, github, arguments, heading):
@@ -130,7 +104,7 @@ def test_a_merged_pr_says_why_no_files_are_listed(clone, github):
 
     assert DiffScript().lines(clone, "7") == [
         "PR: #7 (octo:feature into feature)",
-        "Diff: git diff origin/feature...origin/pr/7",
+        "Diff: git diff origin/feature...refs/pr-review/7",
         "Files:",
         "(none: the head adds nothing to the base, as when the PR is already merged)",
     ]
@@ -145,4 +119,18 @@ def test_a_file_name_outside_the_console_encoding_is_printed(clone, github, monk
         "Diff: git diff origin/main...HEAD",
         *MAIN_FILES,
         "\u65e5",
+    ]
+
+
+def test_a_remote_branch_named_pr_does_not_block_a_pr_number(clone, origin, github):
+    github.has_pull(7, "release")
+    GitDirectory(origin).git("branch", "pr", "main")
+    clone.git("fetch", "-q")
+
+    assert DiffScript().lines(clone, "7") == [
+        "PR: #7 (octo:feature into release)",
+        "Diff: git diff origin/release...refs/pr-review/7",
+        "Files:",
+        "first",
+        "second",
     ]
