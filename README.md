@@ -86,6 +86,8 @@ installed by the environment.
 - The default branch is `origin/HEAD`, or else `main` or `master`. With none of them, the
   repository's hooks are reported as not run.
 - A failed `SessionStart` hook runs again at the next edit or stop.
+- When `SessionStart` hooks first run at a stop, their context is passed on at the next edit
+  in that repository.
 - A background process a hook starts should redirect its output, which otherwise uses disk
   space until the process ends.
 - `CLAUDE_ENV_FILE` isn't provided to `SessionStart` hooks.

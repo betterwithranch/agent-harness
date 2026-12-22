@@ -5,6 +5,7 @@ A cloud project thread loads no repository's `.claude/settings.json` hooks, so t
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import signal
@@ -29,34 +30,51 @@ BUDGET_SECONDS = 1740
 
 
 class RepoSetUp:
-    """Which of one repository's SessionStart hooks have succeeded in this session."""
+    """One repository's SessionStart state in this session: the hooks that have succeeded,
+    and what they said that no edit has passed on yet.
+    """
 
-    def __init__(self, file: SessionFile, repo: Repo) -> None:
+    def __init__(self, file: SessionFile) -> None:
         self._file = file
-        self._records = file.load()
-        self._keys: list[str] = self._records.setdefault(str(repo.path), [])
+        state = file.load()
+        self._done: list[str] = state.get("done", [])
+        self._context: list[str] = state.get("context", [])
 
     def done(self, hook: CommandHook | Rejected) -> bool:
-        return hook.key in self._keys
+        return hook.key in self._done
 
-    def record(self, hook: CommandHook | Rejected) -> None:
-        self._keys.append(hook.key)
-        self._file.save(self._records)
+    def add(self, hook: CommandHook | Rejected, said: Report) -> None:
+        """Keep the hook's context, and mark it done unless it failed."""
+        self._context += said.context
+        if not said.failed:
+            self._done.append(hook.key)
+        self._save()
+
+    def take_context(self) -> list[str]:
+        context, self._context = self._context, []
+        self._save()
+        return context
+
+    def _save(self) -> None:
+        self._file.save({"done": self._done, "context": self._context})
 
 
 class SetUp:
     def __init__(self, directory: Path, session_id: str) -> None:
-        self._file = SessionFile(directory, session_id)
+        self._directory = directory
+        self._session_id = session_id
 
     @contextmanager
     def locked(self, repo: Repo) -> Iterator[RepoSetUp]:
-        """`repo`'s record. Other hooks of this session wait until the block ends."""
+        """`repo`'s state. This session's other hooks for `repo` wait until the block ends."""
         import fcntl  # POSIX only: the script must still load, and do nothing, on Windows.
 
-        self._file.path.parent.mkdir(parents=True, exist_ok=True)
-        with self._file.path.with_suffix(".lock").open("w") as lock:
+        digest = hashlib.sha256(str(repo.path).encode()).hexdigest()[:16]
+        file = SessionFile(self._directory, f"{self._session_id}-{digest}")
+        self._directory.mkdir(parents=True, exist_ok=True)
+        with file.path.with_suffix(".lock").open("w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            yield RepoSetUp(self._file, repo)
+            yield RepoSetUp(file)
 
 
 def session_from(environment: Mapping[str, str]) -> Session | None:
@@ -107,12 +125,10 @@ def set_up_repo(repo: Repo, settings: dict[str, object], event: RepoEvent, set_u
             if record.done(hook):
                 continue
             said = run(hook, start)
+            record.add(hook, said)
             report.add(said)
-            if not said.failed:
-                record.record(hook)
-    # Context on a stop keeps the agent going, so setup output is dropped there.
-    if event.name != "PostToolUse":
-        report.context.clear()
+        # Context on a stop keeps the agent going, so it waits for the next edit.
+        report.context = record.take_context() if event.name == "PostToolUse" else []
     return report
 
 

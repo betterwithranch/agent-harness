@@ -9,6 +9,7 @@ import dispatch as dispatch_module
 import pytest
 from conftest import command, git
 from dispatch import SetUp, dispatch, session_from
+from repos import Repo
 
 LOG_SETUP = command('echo setup >> "$CLAUDE_PROJECT_DIR/.log"')
 LOG_EDIT = command('echo edit >> "$CLAUDE_PROJECT_DIR/.log"')
@@ -362,3 +363,21 @@ def test_setup_cannot_end_the_turn(make_changed_repo, session, set_up):
 
     assert output["decision"] == "block"
     assert "continue" not in output
+
+
+def test_setup_context_from_a_stop_reaches_the_next_edit(make_changed_repo, session, set_up):
+    repo = make_changed_repo("app", {"SessionStart": [{"hooks": [command("echo ready")]}]})
+
+    dispatch(stop(), session, set_up)
+    first = dispatch(edit(repo / "a.py"), session, set_up)
+    second = dispatch(edit(repo / "a.py"), session, set_up)
+
+    assert "ready" in first["hookSpecificOutput"]["additionalContext"]
+    assert second is None
+
+
+def test_one_repository_being_set_up_does_not_block_another(make_repo, set_up):
+    first, second = Repo(make_repo("first")), Repo(make_repo("second"))
+
+    with set_up.locked(first), set_up.locked(second):
+        pass
