@@ -32,7 +32,6 @@ class Report:
     messages: list[str] = field(default_factory=list)
     context: list[str] = field(default_factory=list)
     stop_reasons: list[str] = field(default_factory=list)
-    halt: bool = False
 
     def output(self, event: str) -> dict[str, object] | None:
         output: dict[str, object] = {}
@@ -45,7 +44,7 @@ class Report:
                 "hookEventName": event,
                 "additionalContext": "\n".join(self.context),
             }
-        if self.halt:
+        if self.stop_reasons:
             output |= {"continue": False, "stopReason": "\n".join(self.stop_reasons)}
         return output or None
 
@@ -58,16 +57,31 @@ def matches(matcher: str | None, subject: str) -> bool:
     return re.search(matcher, subject) is not None
 
 
-def handlers(settings: dict[str, object], event: str, subject: str | None) -> list[dict]:
-    """The handlers for one event. A None subject means the event takes no matcher."""
+def handlers(
+    settings: dict[str, object],
+    event: str,
+    subject: str | None,
+    repository: str,
+    report: Report,
+) -> list[dict]:
+    """The handlers for one event. A None subject means the event takes no matcher.
+
+    A group whose matcher Python can't read is skipped and added to `report`.
+    """
     if settings.get("disableAllHooks"):
         return []
-    return [
-        handler
-        for group in settings.get("hooks", {}).get(event, [])
-        if subject is None or matches(group.get("matcher"), subject)
-        for handler in group.get("hooks", [])
-    ]
+    found = []
+    for group in settings.get("hooks", {}).get(event, []):
+        try:
+            wanted = subject is None or matches(group.get("matcher"), subject)
+        except (re.error, TypeError) as error:
+            report.messages.append(
+                f"[{repository}] {event} matcher `{group.get('matcher')}` was skipped: {error}"
+            )
+            continue
+        if wanted:
+            found += group.get("hooks", [])
+    return found
 
 
 def run(
@@ -206,13 +220,14 @@ def _record(
     output = _json_object(stdout)
     succeeded = code == 0 or (output is not None and code != 2)
     if output is not None:
-        specific = output.get("hookSpecificOutput") or {}
+        specific = output.get("hookSpecificOutput")
+        if not isinstance(specific, dict):
+            specific = {}
         if context := specific.get("additionalContext"):
             report.context.append(f"{label}: {context}")
         if message := output.get("systemMessage"):
             report.messages.append(f"{label}: {message}")
         if output.get("continue") is False:
-            report.halt = True
             report.stop_reasons.append(f"{label}: {output.get('stopReason', '')}")
         if output.get("decision") == "block" and event != "SessionStart":
             report.reasons.append(f"{label}: {output.get('reason', '')}")

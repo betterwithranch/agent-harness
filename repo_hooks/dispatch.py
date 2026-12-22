@@ -12,7 +12,7 @@ import re
 import signal
 import sys
 import time
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -32,19 +32,19 @@ class SetUp:
         self._path = directory / f"{session_id}.json"
 
     @contextmanager
-    def pending(self, repo: Repo) -> Iterator[Callable[[], None] | None]:
-        """A call that records `repo` as set up, or None when it already is.
+    def succeeded(self, repo: Repo) -> Iterator[list[str]]:
+        """The keys of `repo`'s handlers that have succeeded. Keys added in the block are saved.
 
         Other hooks of this session wait until the block ends.
         """
         self._path.parent.mkdir(parents=True, exist_ok=True)
         with self._path.with_suffix(".lock").open("w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            done = json.loads(self._path.read_text()) if self._path.exists() else []
-            if str(repo.path) in done:
-                yield None
-            else:
-                yield lambda: self._path.write_text(json.dumps([*done, str(repo.path)]))
+            records = json.loads(self._path.read_text()) if self._path.exists() else {}
+            try:
+                yield records.setdefault(str(repo.path), [])
+            finally:
+                self._path.write_text(json.dumps(records))
 
 
 def session_from(environment: Mapping[str, str]) -> Session | None:
@@ -61,12 +61,13 @@ def session_from(environment: Mapping[str, str]) -> Session | None:
 
 
 def targets(payload: dict[str, object], session: Session) -> list[Repo]:
+    """The repositories the event concerns. A stop runs hooks only in those with changes."""
     if payload["hook_event_name"] == "PostToolUse":
         tool_input = payload.get("tool_input") or {}
         file_path = tool_input.get("file_path") or tool_input.get("notebook_path")
         repo = session.repo_of(Path(file_path).resolve()) if file_path else None
         return [repo] if repo else []
-    return [repo for repo in session.repos() if repo.has_changes()]
+    return session.repos()
 
 
 def subject(payload: dict[str, object]) -> str | None:
@@ -85,17 +86,13 @@ def set_up_repo(
     report: Report,
     deadline: float,
 ) -> None:
-    """Run the repository's SessionStart hooks, again next time unless they all succeed."""
-    with set_up.pending(repo) as record:
-        if record is None:
-            return
-        start = payload | {"hook_event_name": "SessionStart", "source": "startup"}
-        succeeded = [
-            run(handler, start, repo.path, report, deadline)
-            for handler in handlers(settings, "SessionStart", "startup")
-        ]
-        if all(succeeded):
-            record()
+    """Run the repository's SessionStart hooks that haven't succeeded yet."""
+    start = payload | {"hook_event_name": "SessionStart", "source": "startup"}
+    with set_up.succeeded(repo) as done:
+        for handler in handlers(settings, "SessionStart", "startup", repo.name, report):
+            key = json.dumps(handler, sort_keys=True)
+            if key not in done and run(handler, start, repo.path, report, deadline):
+                done.append(key)
 
 
 def dispatch(
@@ -106,6 +103,8 @@ def dispatch(
     report = Report()
     for repo in targets(payload, session):
         try:
+            if event != "PostToolUse" and not repo.has_changes():
+                continue
             ref = repo.default_ref()
             if ref is None:
                 report.messages.append(
@@ -120,7 +119,7 @@ def dispatch(
             # Context on a stop keeps the agent going, so setup output is dropped there.
             if event == "PostToolUse":
                 report.context += setup_report.context
-            for handler in handlers(settings, event, subject(payload)):
+            for handler in handlers(settings, event, subject(payload), repo.name, report):
                 run(handler, payload, repo.path, report, deadline)
         except EXPECTED_ERRORS as error:  # one repository's bad settings must not hide the others
             report.messages.append(f"[{repo.name}] {event} hooks did not run: {error}")

@@ -84,7 +84,7 @@ installed by the environment.
   hooks left over are reported as not run.
 - The default branch is `origin/HEAD`, or else `main` or `master`. With none of them, the
   repository's hooks are reported as not run.
-- Failed `SessionStart` hooks run again at the next edit or stop.
+- A failed `SessionStart` hook runs again at the next edit or stop.
 - `CLAUDE_ENV_FILE` isn't provided to `SessionStart` hooks.
 - A handler's `onFailure` is ignored: a failed hook is reported and doesn't block.
 - Linux and macOS only.

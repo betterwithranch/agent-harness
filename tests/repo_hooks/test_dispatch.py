@@ -259,3 +259,71 @@ class TestMain:
 
         with pytest.raises(ProcessLookupError):
             os.kill(int(pid_file.read_text()), 0)
+
+
+def run_stop(repo_session, set_up):
+    return dispatch({"hook_event_name": "Stop", "session_id": "session-1"}, repo_session, set_up)
+
+
+def test_only_the_session_start_hooks_that_failed_run_again(make_repo, session, set_up):
+    repo = make_repo(
+        "app",
+        {"SessionStart": [{"hooks": [command("echo >> ok"), command("echo >> bad; exit 1")]}]},
+    )
+    (repo / "change").write_text("")
+
+    run_stop(session, set_up)
+    run_stop(session, set_up)
+
+    assert (repo / "ok").read_text() == "\n"
+    assert (repo / "bad").read_text() == "\n\n"
+
+
+def test_an_unreadable_matcher_leaves_the_other_groups_running(make_repo, session, set_up):
+    repo = make_repo(
+        "app",
+        {
+            "PostToolUse": [
+                {"matcher": "(?<t>Edit)", "hooks": [command("true")]},
+                {"matcher": "Edit", "hooks": [command("touch ran")]},
+            ]
+        },
+    )
+
+    output = dispatch(
+        {
+            "hook_event_name": "PostToolUse",
+            "tool_name": "Edit",
+            "tool_input": {"file_path": str(repo / "file")},
+        },
+        session,
+        set_up,
+    )
+
+    assert (repo / "ran").exists()
+    assert "matcher `(?<t>Edit)` was skipped" in output["systemMessage"]
+
+
+def test_a_non_object_hook_specific_output_keeps_the_block(make_repo, session, set_up):
+    printed = '{"decision":"block","reason":"x","hookSpecificOutput":"oops"}'
+    repo = make_repo("app", {"Stop": [{"hooks": [command(f"echo '{printed}'")]}]})
+    (repo / "change").write_text("")
+
+    assert run_stop(session, set_up)["decision"] == "block"
+
+
+@pytest.mark.parametrize("event", ["Stop", "PostToolUse"])
+def test_a_git_failure_is_reported(make_repo, session, set_up, monkeypatch, event):
+    repo = make_repo("app")
+    monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.setenv("GIT_CONFIG_SYSTEM", "/dev/null")
+
+    output = dispatch(
+        {"hook_event_name": event, "tool_input": {"file_path": str(repo / "file")}},
+        session,
+        set_up,
+    )
+
+    assert f"[app] {event} hooks did not run" in output["systemMessage"]
+    assert "dubious ownership" in output["systemMessage"]

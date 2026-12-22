@@ -10,12 +10,24 @@ from pathlib import Path
 DEFAULT_BRANCH_REFS = ("origin/HEAD", "origin/main", "origin/master")
 
 
-def git(directory: Path, *arguments: str) -> str | None:
-    """The command's output, or None when git fails."""
+class GitError(OSError):
+    """Git failed for a reason the caller doesn't expect."""
+
+
+def git(directory: Path, *arguments: str, absent_status: int | None = None) -> str | None:
+    """The command's output, or None when it exits with `absent_status`."""
     result = subprocess.run(
-        ["git", "-C", str(directory), *arguments], capture_output=True, text=True, check=False
+        # Without optional locks, `status` can't make another process's git command fail.
+        ["git", "--no-optional-locks", "-C", str(directory), *arguments],
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    return result.stdout.strip() if result.returncode == 0 else None
+    if result.returncode == 0:
+        return result.stdout.strip()
+    if result.returncode == absent_status:
+        return None
+    raise GitError(result.stderr.strip())
 
 
 @dataclass(frozen=True)
@@ -28,12 +40,15 @@ class Repo:
 
     def default_ref(self) -> str | None:
         for ref in DEFAULT_BRANCH_REFS:
-            if git(self.path, "rev-parse", "--verify", "--quiet", ref) is not None:
+            verify = ("rev-parse", "--verify", "--quiet", ref)
+            if git(self.path, *verify, absent_status=1) is not None:
                 return ref
         return None
 
     def settings(self, ref: str) -> dict[str, object]:
         """`.claude/settings.json` as committed at `ref`, not as in the working tree."""
+        if not git(self.path, "ls-tree", ref, "--", ".claude/settings.json"):
+            return {}
         text = git(self.path, "show", f"{ref}:.claude/settings.json")
         return json.loads(text) if text else {}
 
@@ -44,8 +59,14 @@ class Repo:
         return bool(ref) and git(self.path, "rev-list", "--count", f"{ref}..HEAD") != "0"
 
     def worktrees(self) -> list[Repo]:
-        """This checkout and its linked worktrees."""
-        listing = git(self.path, "worktree", "list", "--porcelain") or ""
+        """This checkout and its linked worktrees.
+
+        Only this checkout when git can't list them, so that what reads it next reports why.
+        """
+        try:
+            listing = git(self.path, "worktree", "list", "--porcelain")
+        except GitError:
+            return [self]
         paths = [
             Path(line.removeprefix("worktree ")).resolve()
             for line in listing.splitlines()
@@ -76,12 +97,12 @@ class Session:
 
     def repo_of(self, file_path: Path) -> Repo | None:
         """The repository whose hooks an edit to `file_path` should run."""
-        directory = next((parent for parent in file_path.parents if parent.is_dir()), None)
-        top = git(directory, "rev-parse", "--show-toplevel") if directory else None
-        if top is None:
+        if ".git" in file_path.parts:
             return None
-        repo = next((repo for repo in self.repos() if repo.path == Path(top).resolve()), None)
+        top = next((parent for parent in file_path.parents if (parent / ".git").exists()), None)
+        repo = next((repo for repo in self.repos() if repo.path == top), None)
         # Claude Code already runs the start repository's edit hooks for its worktrees.
-        if self.root_loads_natively and repo in Repo(self.root).worktrees():
+        starts_in_repo = (self.root / ".git").exists()
+        if self.root_loads_natively and starts_in_repo and repo in Repo(self.root).worktrees():
             return None
         return repo
