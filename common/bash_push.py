@@ -3,6 +3,7 @@
 import re
 
 QUOTED = re.compile(r""" "(?:\\.|[^"\\])*" | '[^']*' """, re.VERBOSE)
+GLOBAL_OPTIONS = r"(?:\s+-[Cc]\s+\S+|\s+-\S+)*"
 
 
 def unquoted(command: str) -> str:
@@ -11,6 +12,5 @@ def unquoted(command: str) -> str:
 
 
 def runs_git(command: str, subcommand: str) -> bool:
-    # Global options such as `-C dir` or `-c key=value` may come before the subcommand.
-    pattern = rf"\bgit(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+{subcommand}(?![\w.-])"
+    pattern = rf"\bgit{GLOBAL_OPTIONS}\s+{subcommand}(?![\w.-])"
     return bool(re.search(pattern, unquoted(command)))

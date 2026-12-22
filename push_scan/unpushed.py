@@ -15,8 +15,7 @@ def is_repository(directory: Path) -> bool:
     return subprocess.run(command, capture_output=True, check=False).returncode == 0
 
 
-def unpushed(directory: Path) -> Iterator[tuple[str, bytes]]:
-    """Each file and message in local commits that no remote has."""
+def unpushed_files_and_messages(directory: Path) -> Iterator[tuple[str, bytes]]:
     revisions = ("--exclude=refs/stash", "--all", "--not", "--remotes")
     listing = git(directory, "rev-list", "--objects", *revisions)
     header = "--batch=%(objectname) %(objecttype) %(objectsize) %(rest)"
