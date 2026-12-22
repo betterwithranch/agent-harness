@@ -20,15 +20,18 @@ def text_at(mapping: Mapping[str, object], key: str) -> str | None:
     return value if isinstance(value, str) else None
 
 
+def tool_input(payload: Mapping[str, object]) -> Mapping[str, object]:
+    value = payload.get("tool_input")
+    return value if isinstance(value, dict) else {}
+
+
 def parse_event(payload: Mapping[str, object]) -> SkillRun | None:
     event_name = str(payload["hook_event_name"])
-    tool_input = payload.get("tool_input")
-    tool_input = tool_input if isinstance(tool_input, dict) else {}
     if event_name == "UserPromptExpansion":
         command_name = text_at(payload, "command_name")
         return SkillRun(event_name, skill_name(command_name)) if command_name else None
     tool_name = text_at(payload, "tool_name")
-    skill = text_at(tool_input, "skill")
+    skill = text_at(tool_input(payload), "skill")
     if tool_name == "Skill" and skill:
         return SkillRun(event_name, skill_name(skill))
     return None

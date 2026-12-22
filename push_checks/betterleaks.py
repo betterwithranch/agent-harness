@@ -5,6 +5,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from command_failure import CommandFailure
 from published_item import PublishedItem
 
 SCANNER = "betterleaks"
@@ -70,4 +71,4 @@ def _scan(scanned: Path, report: Path) -> None:
     except FileNotFoundError as error:
         raise MissingScanner(NOT_ON_PATH) from error
     except subprocess.CalledProcessError as error:
-        raise ScannerError(f"`{SCANNER}` exited with status {error.returncode}") from error
+        raise ScannerError(CommandFailure(SCANNER, error.returncode).message) from error

@@ -41,7 +41,7 @@ class Push:
         # Read from stdin, because a repository can have more refs than a command line holds.
         revisions = _lines(wanted)
         history = ["--ignore-missing", "--stdin"]
-        listing = git("rev-list", "--objects", *history, stdin=revisions).decode(errors="replace")
+        listing = GitText(git("rev-list", "--objects", *history, stdin=revisions)).printable
         # Not `splitlines`, which also splits on characters a file name can hold.
         entries = (line.partition(" ") for line in listing.split("\n")[:-1])
         paths = {sha: {path} if path else set() for sha, _, path in entries}

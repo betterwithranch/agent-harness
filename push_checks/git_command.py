@@ -1,11 +1,13 @@
 import subprocess
 
+from command_failure import CommandFailure
+
 
 class GitError(Exception):
     """Names only the subcommand: the arguments can hold the credentials in a remote's URL."""
 
     def __init__(self, subcommand: str, status: int) -> None:
-        super().__init__(f"`git {subcommand}` exited with status {status}")
+        super().__init__(CommandFailure(f"git {subcommand}", status).message)
 
 
 def git(subcommand: str, *arguments: str, stdin: bytes | None = None) -> bytes:

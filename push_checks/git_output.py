@@ -1,6 +1,8 @@
 import re
 from dataclasses import dataclass
 
+from git_text import GitText
+
 # A header's further lines are indented by one space.
 MERGED_TAG = re.compile(rb"^mergetag (.*(?:\n .*)*)", re.MULTILINE)
 
@@ -15,7 +17,7 @@ class ChangedFile:
         # Plain and combined entries both hold the new object's ID second to last.
         fields = output.split(b"\0")[:-1]
         return [
-            cls(status.split()[-2].decode(), path.decode(errors="replace"))
+            cls(status.split()[-2].decode(), GitText(path).printable)
             for status, path in zip(fields[::2], fields[1::2], strict=True)
         ]
 

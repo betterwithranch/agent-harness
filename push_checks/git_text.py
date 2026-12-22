@@ -14,3 +14,8 @@ class GitText:
     @property
     def text(self) -> str:
         return self.raw.decode(errors="surrogateescape")
+
+    @property
+    def printable(self) -> str:
+        """For a file name, which is shown to the user."""
+        return self.raw.decode(errors="replace")
