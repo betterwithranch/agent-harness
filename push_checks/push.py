@@ -15,7 +15,8 @@ class _Ref:
     @classmethod
     def from_hook_line(cls, line: str) -> "_Ref":
         # The first field is the refspec as typed, which may hold spaces.
-        _, local_sha, remote_name, _ = line.rsplit(maxsplit=3)
+        # Only a space separates them: a ref name can hold other blank characters.
+        _, local_sha, remote_name, _ = line.rstrip("\n").rsplit(" ", 3)
         return cls(local_sha, remote_name)
 
     @property
@@ -40,15 +41,15 @@ class Push:
         wanted = [ref.local_sha for ref in self.refs] + [f"^{sha}" for sha in held]
         # Read from stdin, because a repository can have more refs than a command line holds.
         revisions = _lines(wanted)
-        history = ["--ignore-missing", "--stdin"]
-        listing = GitText(git("rev-list", "--objects", *history, stdin=revisions)).printable
+        history = ["--stdin"]
+        listing = GitText(git("rev-list", "--objects", *history, stdin=revisions)).for_display
         # Not `splitlines`, which also splits on characters a file name can hold.
         entries = (line.partition(" ") for line in listing.split("\n")[:-1])
         paths = {sha: {path} if path else set() for sha, _, path in entries}
         changed = self._changed_files(git("rev-list", *history, stdin=revisions))
         names = [
             PublishedItem(f"the name of {path}", path.encode())
-            for path in sorted({file.path for file in changed})
+            for path in sorted(self._new_names(changed))
         ]
         for file in changed:
             if file.sha in paths:
@@ -72,6 +73,18 @@ class Push:
             git("fetch", *options, self.url, stdin=_lines(missing))
         return list(tips.values())
 
+    def _new_names(self, changed: list[ChangedFile]) -> set[str]:
+        # A name the destination already has stays published, so editing that file adds nothing.
+        names = {file.path for file in changed if file.added}
+        peeled = _lines(f"{ref.local_sha}^{{}}" for ref in self.refs)
+        for line in git("cat-file", "--batch-check", stdin=peeled).decode().splitlines():
+            sha, kind, _ = line.split()
+            if kind == "tree":
+                # A tag can point straight at a tree, whose names no commit lists.
+                listing = git("ls-tree", "-r", "-t", "--name-only", "-z", sha)
+                names.update(GitText(name).for_display for name in listing.split(b"\0")[:-1])
+        return names
+
     def _changed_files(self, commits: bytes) -> list[ChangedFile]:
         # Plumbing, so that no `log.*` setting of the user's changes what is listed.
         options = ["--stdin", "--root", "--no-commit-id", "-r", "-z", "--no-renames"]
@@ -87,7 +100,7 @@ class Push:
                     PublishedItem(path, found.content) for path in sorted(paths[found.sha])
                 ] or [PublishedItem(short, found.content)]
             elif found.kind != "tree":
-                items.append(PublishedItem(f"the message of {short}", found.message))
+                items.append(PublishedItem(f"the message of {short}", found.published_text))
         return items
 
 

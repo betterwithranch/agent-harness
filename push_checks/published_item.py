@@ -1,5 +1,8 @@
 import codecs
 from dataclasses import dataclass
+from functools import cached_property
+
+from archive import Archive
 
 UTF16_MARKS = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
 
@@ -9,12 +12,14 @@ class PublishedItem:
     label: str
     content: bytes
 
-    @property
+    @cached_property
     def readings(self) -> list[bytes]:
-        readings = [self.content]
-        if self.content.startswith(UTF16_MARKS):
-            readings.append(self.content.decode("utf-16", errors="replace").encode())
-        if b"\0" in self.content:
-            # Without a byte order mark, ASCII text in a wide encoding is its bytes among zeros.
-            readings.append(self.content.replace(b"\0", b""))
+        readings = []
+        for content in [self.content, *Archive(self.content).unpacked()]:
+            readings.append(content)
+            if content.startswith(UTF16_MARKS):
+                readings.append(content.decode("utf-16", errors="replace").encode())
+            if b"\0" in content:
+                # Without a byte order mark, ASCII text in a wide encoding is its bytes among zeros.
+                readings.append(content.replace(b"\0", b""))
         return readings

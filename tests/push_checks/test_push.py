@@ -129,6 +129,34 @@ def test_a_destination_branch_name_need_not_be_utf8(repo, remote, published):
     assert b"new content" in contents(published())
 
 
+def test_a_blank_character_in_a_branch_name_leaves_nothing_out(repo, published):
+    commit(repo, "a.txt", "new content")
+
+    assert b"new content" in contents(published(refspec="refs/heads/a\u00a0b"))
+
+
+def test_lists_the_names_in_a_tree_that_a_tag_points_at(repo, published):
+    (repo / "loose").write_text("tagged content")
+    blob = git(repo, "hash-object", "-w", "loose").strip()
+    listing = f"100644 blob {blob}\tsecret-name.txt\n"
+    tree = subprocess.run(
+        ["git", "-C", str(repo), "mktree"],
+        input=listing,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    git(repo, "tag", "tree-tag", tree)
+
+    assert "the name of secret-name.txt" in labels(published(local="tree-tag"))
+
+
+def test_editing_a_published_file_does_not_publish_its_name_again(repo, published):
+    commit(repo, "readme.txt", "edited")
+
+    assert "the name of readme.txt" not in labels(published())
+
+
 def test_a_deletion_publishes_nothing():
     line = f"(delete) {ZEROS} refs/heads/old {'1' * 40}\n"
 

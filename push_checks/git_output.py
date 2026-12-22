@@ -11,15 +11,18 @@ MERGED_TAG = re.compile(rb"^mergetag (.*(?:\n .*)*)", re.MULTILINE)
 class ChangedFile:
     sha: str
     path: str
+    added: bool
 
     @classmethod
     def from_diff_tree(cls, output: bytes) -> list["ChangedFile"]:
         # Plain and combined entries both hold the new object's ID second to last.
         fields = output.split(b"\0")[:-1]
-        return [
-            cls(status.split()[-2].decode(), GitText(path).printable)
-            for status, path in zip(fields[::2], fields[1::2], strict=True)
-        ]
+        files = []
+        for status, path in zip(fields[::2], fields[1::2], strict=True):
+            *_, sha, letters = status.split()
+            added = set(letters) == set(b"A")
+            files.append(cls(sha.decode(), GitText(path).for_display, added))
+        return files
 
 
 @dataclass(frozen=True)
@@ -29,12 +32,12 @@ class GitObject:
     content: bytes
 
     @property
-    def message(self) -> bytes:
-        """A commit's or tag's message, without the addresses every one of them carries."""
+    def published_text(self) -> bytes:
+        # The headers are left out: every commit and tag carries addresses in them.
         headers, _, message = self.content.partition(b"\n\n")
         # A merged tag is carried whole in a header, so its message is published too.
         merged = [
-            GitObject(self.sha, "tag", tag.replace(b"\n ", b"\n")).message
+            GitObject(self.sha, "tag", tag.replace(b"\n ", b"\n")).published_text
             for tag in MERGED_TAG.findall(headers)
         ]
         return b"\n".join([message, *merged])

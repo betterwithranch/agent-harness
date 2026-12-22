@@ -4,12 +4,12 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import review_gate_on_sys_path  # noqa: F401
-from betterleaks import NOT_ON_PATH, MissingScanner, ScannerError
+from betterleaks import MissingScanner, ScannerError
 from config import session_gate
 from data_scan import DataScan, block_message
 from git_command import GitError
 from git_text import GitText
-from missing_prerequisites import MissingPrerequisites
+from missing_prerequisites import MissingPrerequisites, Prerequisite
 from notice import Notice
 from private_data import PrivateData
 from push import Push
@@ -29,7 +29,7 @@ def refusal(url: str, lines: Iterable[str], record_path: Path) -> str | None:
     if not items:
         return None
     record = SessionRecord.read(record_path)
-    found = DataScan(PrivateData.from_environ(os.environ)).findings(items)
+    found = DataScan(PrivateData.from_environ(os.environ)).redacted_findings(items)
     if found:
         return block_message(found)
     missing = session_gate(record.session_id, record.environ).missing_reviews()
@@ -43,7 +43,7 @@ def main() -> None:
         message = refusal(url, lines, Path(record_path))
     except MissingScanner:
         notice = Notice.beside(Path(record_path))
-        message = MissingPrerequisites((NOT_ON_PATH,)).refuse(notice)
+        message = MissingPrerequisites((Prerequisite.SCANNER,)).refuse(notice)
     except (GitError, ScannerError) as error:
         message = Refusal(f"it couldn't be checked, because {error}.").message
     except Exception as error:  # noqa: BLE001

@@ -6,10 +6,10 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from betterleaks import NOT_ON_PATH, SCANNER
+from betterleaks import SCANNER
 from git_command import git
 from hook_payload import HookPayload
-from missing_prerequisites import MINIMUM_GIT, OLD_GIT, MissingPrerequisites
+from missing_prerequisites import MINIMUM_GIT, MissingPrerequisites, Prerequisite
 from notice import NOTICE_VARIABLE, Notice
 from session_record import SessionRecord
 
@@ -22,9 +22,9 @@ def git_version() -> tuple[int, int]:
     return int(major), int(minor)
 
 
-def missing_problems() -> tuple[str, ...]:
-    old = (OLD_GIT,) if git_version() < MINIMUM_GIT else ()
-    return old if shutil.which(SCANNER) else (*old, NOT_ON_PATH)
+def missing_prerequisites() -> tuple[Prerequisite, ...]:
+    old = (Prerequisite.GIT,) if git_version() < MINIMUM_GIT else ()
+    return old if shutil.which(SCANNER) else (*old, Prerequisite.SCANNER)
 
 
 def hook_settings(record_path: Path) -> dict[str, str]:
@@ -81,15 +81,15 @@ def main() -> None:
     # The record says the hook is set up, so an earlier one goes first and a new one comes last.
     record_path.unlink(missing_ok=True)
     notice.take()
-    problems = missing_problems()
+    missing = missing_prerequisites()
     with open(os.environ["CLAUDE_ENV_FILE"], "a") as file:
-        if OLD_GIT in problems:
+        if Prerequisite.GIT in missing:
             file.write(refuse_all_script(notice))
         else:
             file.write(environment_script(hook_settings(record_path)))
     SessionRecord.from_environ(session_id, os.environ).write(record_path)
-    if problems:
-        sys.stdout.write(json.dumps(session_start_output(MissingPrerequisites(problems))))
+    if missing:
+        sys.stdout.write(json.dumps(session_start_output(MissingPrerequisites(missing))))
 
 
 if __name__ == "__main__":

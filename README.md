@@ -32,9 +32,11 @@ Stops a push until `/code-review` and `/pr-review` have each been run in the ses
 
 ### Bypass check
 
-A `PreToolUse` hook denies a `git push` command in Bash that uses `--no-verify`, changes
-`GIT_CONFIG` variables, `hook.` settings or `core.hooksPath`, clears the environment, runs as
-another user (`sudo`), runs git by its path or calls `send-pack`. It denies every `git push` in a session where the checks weren't set up, because git would push
+A `PreToolUse` hook denies a `git push` in Bash that is run with `--no-verify`, as another user
+(`sudo`), with a cleared environment or by git's path, a `send-pack`, and a line that pushes and
+also changes `GIT_CONFIG` variables, `hook.` settings or `core.hooksPath`. Other commands on the
+line, and quoted text such as a commit message, don't count. It denies every `git push`, `gh pr create` and `gh repo create --push` in a session where the
+checks weren't set up, because git would push
 unchecked. If the hook itself fails to run, every Bash command is denied.
 
 With git older than 2.54, the session is set up to refuse every push instead. That setting,
@@ -99,8 +101,8 @@ The push checks are not a security boundary:
   API, by a tool that isn't run from Bash, or by another git library.
 - The scan reads whole new files and messages, so your email in a `LICENSE` you edit, or in a
   `Signed-off-by` line, stops the push.
-- The bypass check reads the command text, so it also denies a harmless command that pairs a
-  push with, say, `git commit --no-verify`. Run the push on its own.
+- If an older git comes before 2.54 on a command's `PATH` after the session starts, that push
+  isn't checked.
 - A private value can't contain a comma.
 - A failed `git ls-remote` or `git fetch` is reported by its exit status only, because git's own
   message can hold the remote's credentials.
@@ -111,14 +113,15 @@ The push checks are not a security boundary:
 - Before scanning, the hook fetches any branch or tag of the destination that the clone lacks.
 - The scan covers what the destination's branches and tags don't already hold. A value whose variable is unset
   isn't checked, and neither are author addresses.
-- UTF-16 and UTF-32 are read, and archives are opened. Other encodings, and Betterleaks rules
-  that depend on a file's name, find nothing.
+- UTF-16 and UTF-32 are read, and zip, tar, gzip, bzip2 and xz archives are opened, including
+  Office files. Other encodings and formats, and Betterleaks rules that depend on a file's name,
+  find nothing.
+- A UUID is never treated as a key.
 - Session transcripts aren't recognised as such. One is refused only for a key or a private value
   in it.
 - Settings changed during a session apply from the next session.
 - A first push of a large repository holds every new object in memory.
-- The plugin writes none of your private values to disk. The scan does write temporary copies of
-  the files being pushed, and deletes them.
+- The plugin writes none of your private values to disk, and no copy of what is pushed.
 
 ### Resetting the count
 

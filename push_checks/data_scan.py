@@ -12,8 +12,7 @@ MAX_LISTED_FINDINGS = 20
 class DataScan:
     private_data: PrivateData
 
-    def findings(self, items: list[PublishedItem]) -> list[str]:
-        """A line for each thing found, repeating none of it."""
+    def redacted_findings(self, items: list[PublishedItem]) -> list[str]:
         found = self._search(items)
         # A label holds a file's name, which can itself be what must not be repeated.
         labels = [PublishedItem(item.label, item.label.encode()) for item, _ in found]

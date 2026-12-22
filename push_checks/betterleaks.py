@@ -1,9 +1,10 @@
 import json
 import os
+import re
 import subprocess
-import tempfile
+from bisect import bisect_right
 from dataclasses import dataclass
-from pathlib import Path
+from itertools import accumulate
 
 from command_failure import CommandFailure
 from published_item import PublishedItem
@@ -12,6 +13,9 @@ SCANNER = "betterleaks"
 NOT_ON_PATH = f"`{SCANNER}` is not on PATH"
 # These name other rules or allow lists, which would replace the ones the check relies on.
 SETTING_PREFIXES = ("BETTERLEAKS_", "GITLEAKS_")
+# Keeps a match from running on from one content into the next.
+SEPARATOR = b"\n\n"
+UUID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 
 
 class ScannerError(Exception):
@@ -24,19 +28,21 @@ class MissingScanner(ScannerError):
 
 @dataclass(frozen=True)
 class _Finding:
-    file: str
+    line: int
     rule: str
+    value: str
 
     @classmethod
-    def from_report(cls, report: str, scanned: Path) -> list["_Finding"]:
+    def from_report(cls, report: bytes) -> list["_Finding"]:
         return [
-            cls(
-                # A file inside an archive is reported as `archive!member`.
-                Path(finding["location"]["path"]).relative_to(scanned).parts[0].split("!")[0],
-                finding["rule_id"],
-            )
-            for finding in json.loads(report)["findings"]
+            cls(finding["location"]["start_line"], finding["rule_id"], finding["match"]["value"])
+            for finding in json.loads(report.decode(errors="replace"))["findings"]
         ]
+
+    @property
+    def is_identifier(self) -> bool:
+        # A UUID names something. It isn't private, whatever it is assigned to.
+        return bool(UUID.fullmatch(self.value))
 
 
 def items_holding_secrets(items: list[PublishedItem]) -> list[tuple[PublishedItem, str]]:
@@ -46,29 +52,28 @@ def items_holding_secrets(items: list[PublishedItem]) -> list[tuple[PublishedIte
             holders.setdefault(reading, []).append(item)
     if not holders:
         return []
-    with tempfile.TemporaryDirectory() as directory:
-        scanned = Path(directory, "scanned")
-        scanned.mkdir()
-        # Numbered, not named: the scanner skips files by name, such as lock files and images.
-        for number, content in enumerate(holders):
-            (scanned / str(number)).write_bytes(content)
-        report = Path(directory, "report.json")
-        _scan(scanned, report)
-        found = _Finding.from_report(report.read_text(), scanned)
-    by_number = list(holders.values())
-    return [(item, finding.rule) for finding in found for item in by_number[int(finding.file)]]
+    contents = list(holders)
+    lines = (content.count(b"\n") + SEPARATOR.count(b"\n") for content in contents)
+    first_lines = list(accumulate(lines, initial=1))
+    return [
+        (item, finding.rule)
+        for finding in _Finding.from_report(_scan(SEPARATOR.join(contents)))
+        if not finding.is_identifier
+        for item in holders[contents[bisect_right(first_lines, finding.line) - 1]]
+    ]
 
 
-def _scan(scanned: Path, report: Path) -> None:
-    command = [SCANNER, "filesystem", str(scanned), "--output", str(report), "--silent"]
+def _scan(text: bytes) -> bytes:
+    command = [SCANNER, "stdin", "--output", "-", "--silent", "--exit-code=0"]
     # Allow markers would let the content being pushed switch the check off.
-    command += ["--redact", "--no-allow-signatures", "--exit-code=0"]
+    command += ["--no-allow-signatures"]
     environ = {
         name: value for name, value in os.environ.items() if not name.startswith(SETTING_PREFIXES)
     }
     try:
-        subprocess.run(command, check=True, capture_output=True, env=environ)
+        result = subprocess.run(command, input=text, check=True, capture_output=True, env=environ)
     except FileNotFoundError as error:
         raise MissingScanner(NOT_ON_PATH) from error
     except subprocess.CalledProcessError as error:
         raise ScannerError(CommandFailure(SCANNER, error.returncode).message) from error
+    return result.stdout
