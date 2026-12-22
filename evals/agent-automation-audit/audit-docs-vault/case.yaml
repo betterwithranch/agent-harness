@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: audit-docs-vault
+expected_outcome: |
+  Items with no trigger in a docs-only repo are marked n/a, CLAUDE.md is flagged for its
+  derivable layout and its stale folder, and the first real gap is presented with options.
+context:
+  scaffold_script: scaffold.sh

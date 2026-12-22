@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: audit-unloaded-hooks
+expected_outcome: |
+  A status for each of the six items with file evidence. Finds that the review gate hook
+  lives under services/api/.claude/ and so doesn't load in sessions started at the root.
+context:
+  scaffold_script: scaffold.sh

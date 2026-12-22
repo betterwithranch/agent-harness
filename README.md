@@ -1,7 +1,7 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds one hook set today: the review gate.
+holds one hook set, the review gate, and one skill, the agent automation audit.
 
 ## Review gate
 
@@ -47,6 +47,20 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
 Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
 which also blocks pushes again until both reviews are run.
+
+## Agent automation audit
+
+The `agent-harness:agent-automation-audit` skill audits whether coding agents can work on a
+repo and verify their own work. It takes each gap with the `walk-through` skill, which has
+to be available in the session.
+
+Its eval cases build invented fixture repos:
+
+```shell
+claude plugin eval . --scaffold --allow-tools Bash
+```
+
+On Linux, the `Bash` grant needs `bubblewrap` and `socat`.
 
 ## Development
 

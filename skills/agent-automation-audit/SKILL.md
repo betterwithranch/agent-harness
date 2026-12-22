@@ -1,0 +1,34 @@
+---
+name: agent-automation-audit
+description: "Audits whether coding agents can work on a repo and verify their own work: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. Use whenever someone asks to audit, review or check a repo's agent setup, agent harness, agent guardrails or agent best practices, or asks what a repo is missing so agents can work reliably, even if they don't say 'audit'."
+---
+
+# Agent automation audit
+
+Check each expectation below against the repo. Report each as `holds`, `gap` or `n/a` (its trigger doesn't exist), with the file or command that shows it. Then take the gaps one at a time with the walk-through skill.
+
+1. **A verify skill and script exist.**
+   Expect: a skill in `.claude/skills/` says when to run a script and how to read its results. The script boots the real app, runs one happy path, checks its own results and exits non-zero on failure. Model calls, if any, sit behind a flag.
+   Check: look for the skill and the script, run the script, and confirm it fails when the happy path breaks.
+
+2. **A review gate hook exists.**
+   Expect: a `PreToolUse` hook on `git push` blocks the push until `/code-review`, `/pr-review` and the relevant convention skills have run, with a cap on rounds.
+   Check: read the hooks in `.claude/settings.json` and run `git push` to see it blocked.
+   n/a if the repo holds only documentation, because code review doesn't apply. n/a for cloud project sessions, which don't run hooks.
+
+3. **Hooks load in the sessions that use them.**
+   Expect: the repo's hooks and settings are the project settings of the directory each session starts in.
+   Check: find where sessions start (local terminal, cloud thread, a folder holding several repos) and compare it with where `.claude/settings.json` lives. Project settings aren't inherited from parent directories, and a session with several repositories reads only one.
+   n/a for cloud project sessions, which don't run hooks.
+
+4. **`CLAUDE.md` holds only what Claude can't derive.**
+   Expect: pitfalls, rationale, and conventions that differ from tool defaults.
+   Check: flag layout, tool output, defaults and invariants. Invariants belong in tests or hooks.
+
+5. **Local secrets reach worktrees.**
+   Expect: files agents need locally (`.env` and similar) are gitignored and listed in `.worktreeinclude`. Only files that match a pattern and are gitignored get copied.
+   Check: compare the gitignored files the repo needs to run with `.worktreeinclude`. n/a if it needs none.
+
+6. **Agents open PRs as drafts.**
+   Expect: agents open every PR as a draft, and expensive or LLM CI jobs skip drafts and run at ready for review and at merge. The reason is fewer CI runs and lower cost.
+   Check: find the instruction or script that opens PRs and whether it opens drafts, and read each expensive job's triggers and draft condition.

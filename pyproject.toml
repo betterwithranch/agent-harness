@@ -9,3 +9,5 @@ pythonpath = ["review_gate"]
 
 [tool.ruff]
 line-length = 100
+# Eval fixtures are inputs to the audit, not code of this plugin.
+extend-exclude = ["evals/*/*/files"]
