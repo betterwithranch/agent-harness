@@ -64,6 +64,8 @@ class Archive:
 
     def _tar(self) -> tarfile.TarFile | None:
         try:
-            return tarfile.open(fileobj=io.BytesIO(self.content), mode="r:")
+            tar = tarfile.open(fileobj=io.BytesIO(self.content), mode="r:")  # noqa: SIM115
+            # Zeros alone read as an empty tar, and a zip can follow them.
+            return tar if tar.next() else None
         except UNREADABLE:
             return None

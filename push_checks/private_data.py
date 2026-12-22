@@ -1,3 +1,4 @@
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -20,13 +21,18 @@ class PrivateData:
     def from_environ(cls, environ: Mapping[str, str]) -> "PrivateData":
         return cls(
             tuple(
-                (value.lower(), kind)
+                (_comparable(value), kind)
                 for variable, kind in VARIABLES.items()
                 for value in split_list(environ.get(variable, ""))
             )
         )
 
     def kinds_in(self, item: PublishedItem) -> list[str]:
-        texts = [reading.decode(errors="replace").lower() for reading in item.readings]
+        texts = [_comparable(reading.decode(errors="replace")) for reading in item.readings]
         kinds = [kind for value, kind in self.values if any(value in text for text in texts)]
         return list(dict.fromkeys(kinds))
+
+
+def _comparable(text: str) -> str:
+    # An accented letter can be stored as one character or as a letter and a separate accent.
+    return unicodedata.normalize("NFC", text).lower()

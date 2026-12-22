@@ -65,3 +65,9 @@ def test_the_headers_of_a_compressed_tar_are_unpacked(mode):
     found = Archive(tarred("a.txt", b"inside", mode)).unpacked()
 
     assert found[0].startswith(b"a.txt\0")
+
+
+def test_a_zip_that_follows_zeros_is_unpacked():
+    content = bytes(512) + zipped("a.txt", b"inside")
+
+    assert Archive(content).unpacked() == [b"a.txt", b"inside"]

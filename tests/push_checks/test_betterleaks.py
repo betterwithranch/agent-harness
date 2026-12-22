@@ -1,6 +1,9 @@
+import textwrap
+
 import pytest
 from betterleaks import items_holding_secrets
-from conftest import TOKEN
+from command_error import CommandError
+from conftest import TOKEN, split_to_pass_this_check
 from published_item import PublishedItem
 
 KIND = "github-pat"
@@ -23,8 +26,20 @@ def test_a_secret_is_reported_for_every_item_that_holds_it():
 
 
 def test_a_secret_is_reported_only_for_the_item_that_holds_it():
-    clean = [PublishedItem(f"{number}.txt", b"line\n" * number) for number in range(1, 5)]
-    key = PublishedItem("key.txt", f"a\r\n\n{TOKEN}\n".encode())
+    line = textwrap.dedent(
+        """\
+        line
+        """
+    ).encode()
+    clean = [PublishedItem(f"{number}.txt", line * number) for number in range(1, 5)]
+    text = textwrap.dedent(
+        f"""\
+        a
+
+        {TOKEN}
+        """
+    )
+    key = PublishedItem("key.txt", text.encode())
 
     found = items_holding_secrets([*clean, key, PublishedItem("last.txt", b"clean")])
 
@@ -34,7 +49,15 @@ def test_a_secret_is_reported_only_for_the_item_that_holds_it():
 @pytest.mark.parametrize("variable", ["BETTERLEAKS_CONFIG", "BETTERLEAKS_CONFIG_TOML"])
 def test_the_scanner_settings_of_the_environment_are_ignored(variable, monkeypatch, tmp_path):
     config = tmp_path / "config.toml"
-    config.write_text("[[rules]]\nid = 'none'\nregex = 'matches-nothing'\n")
+    config.write_text(
+        textwrap.dedent(
+            """\
+            [[rules]]
+            id = 'none'
+            regex = 'matches-nothing'
+            """
+        )
+    )
     monkeypatch.setenv(
         variable, str(config) if variable == "BETTERLEAKS_CONFIG" else config.read_text()
     )
@@ -49,11 +72,23 @@ def test_an_allow_marker_does_not_hide_a_secret():
     assert items_holding_secrets([item]) == [(item, KIND)]
 
 
-@pytest.mark.parametrize("name", ["api_key", "CLIENT_SECRET", "auth_token", "idempotency_key"])
-def test_a_uuid_is_not_a_secret_whatever_it_is_assigned_to(name):
-    content = f'{name} = "3f2b8c1a-9d4e-4f6a-b1c2-7e8f9a0b1c2d"'.encode()
+@pytest.mark.parametrize(
+    "content",
+    [
+        'api_key = "{uuid}"',
+        'CLIENT_SECRET = "{uuid}"',
+        'auth_token = "{uuid}"',
+        'idempotency_key = "{uuid}"',
+        split_to_pass_this_check("pass", "word={uuid}."),
+        split_to_pass_this_check("?pass", "word={uuid}&a=1"),
+        split_to_pass_this_check("Set session_", "token={uuid}."),
+        'curl -u "{uuid}:{uuid}"',
+    ],
+)
+def test_a_uuid_is_not_a_secret_whatever_surrounds_it(content):
+    filled = content.format(uuid="3f2b8c1a-9d4e-4f6a-b1c2-7e8f9a0b1c2d")
 
-    assert items_holding_secrets([PublishedItem("a.txt", content)]) == []
+    assert items_holding_secrets([PublishedItem("a.txt", filled.encode())]) == []
 
 
 @pytest.mark.parametrize("offset", [86_428, 115_086, 143_746, 9_990])
@@ -72,3 +107,20 @@ def test_a_match_across_two_items_is_not_a_secret_in_either():
     ]
 
     assert items_holding_secrets(items) == []
+
+
+def test_a_scanner_that_is_killed_is_an_error(monkeypatch, tmp_path):
+    scanner = tmp_path / "betterleaks"
+    scanner.write_text(
+        textwrap.dedent(
+            """\
+            #!/bin/sh
+            kill -9 $$
+            """
+        )
+    )
+    scanner.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path))
+
+    with pytest.raises(CommandError, match="exited with status -9"):
+        items_holding_secrets([PublishedItem("a.txt", b"fine")])

@@ -2,18 +2,18 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from git_command import git
+from git_names import name_bytes, read_name, shown_name
 from git_output import ChangedFile, GitObject
-from git_text import GitText
-from published_item import PublishedItem
+from published_item import PublishedItem, short_name
 
 
 @dataclass(frozen=True)
-class _Ref:
+class Ref:
     local_sha: str
     remote_name: str
 
     @classmethod
-    def from_hook_line(cls, line: str) -> "_Ref":
+    def from_hook_line(cls, line: str) -> "Ref":
         # The first field is the refspec as typed, which may hold spaces.
         # Only a space separates them: a ref name can hold other blank characters.
         _, local_sha, remote_name, _ = line.rstrip("\n").rsplit(" ", 3)
@@ -27,11 +27,11 @@ class _Ref:
 @dataclass(frozen=True)
 class Push:
     url: str
-    refs: tuple[_Ref, ...]
+    refs: tuple[Ref, ...]
 
     @classmethod
     def from_hook_input(cls, url: str, lines: Iterable[str]) -> "Push":
-        refs = (_Ref.from_hook_line(line) for line in lines if line.strip())
+        refs = (Ref.from_hook_line(line) for line in lines if line.strip())
         return cls(url, tuple(ref for ref in refs if not ref.deletes))
 
     def published_items(self) -> list[PublishedItem]:
@@ -41,29 +41,24 @@ class Push:
         wanted = [ref.local_sha for ref in self.refs] + [f"^{sha}" for sha in held]
         # Read from stdin, because a repository can have more refs than a command line holds.
         revisions = _lines(wanted)
-        history = ["--stdin"]
-        listing = GitText(git("rev-list", "--objects", *history, stdin=revisions)).for_display
+        listing = shown_name(git("rev-list", "--objects", "--stdin", stdin=revisions))
         # Not `splitlines`, which also splits on characters a file name can hold.
         entries = (line.partition(" ") for line in listing.split("\n")[:-1])
         paths = {sha: {path} if path else set() for sha, _, path in entries}
-        changed = self._changed_files(git("rev-list", *history, stdin=revisions))
-        names = [
-            PublishedItem(f"the name of {path}", path.encode())
-            for path in sorted(self._new_names(changed))
-        ]
+        changed = self._changed_files(git("rev-list", "--stdin", stdin=revisions))
+        names = [PublishedItem.name_of(path) for path in sorted(self._new_names(changed))]
         for file in changed:
             if file.sha in paths:
                 paths[file.sha].add(file.path)
         ref_names = [
-            PublishedItem("a branch or tag name", GitText.of(ref.remote_name).raw)
-            for ref in self.refs
+            PublishedItem("a branch or tag name", name_bytes(ref.remote_name)) for ref in self.refs
         ]
         return ref_names + names + self._contents(paths)
 
     def _fetch_destination_tips(self) -> list[str]:
         # Tracking refs can be stale, or describe another repository, so the destination is asked.
         listing = git("ls-remote", "--refs", "--heads", "--tags", "--", self.url)
-        lines = GitText(listing).text.split("\n")[:-1]
+        lines = read_name(listing).split("\n")[:-1]
         tips = {ref: sha for sha, ref in (line.split("\t") for line in lines)}
         held = git("cat-file", "--batch-check", stdin=_lines(tips.values())).splitlines()
         missing = [ref for ref, line in zip(tips, held, strict=True) if line.endswith(b" missing")]
@@ -82,7 +77,7 @@ class Push:
             if kind == "tree":
                 # A tag can point straight at a tree, whose names no commit lists.
                 listing = git("ls-tree", "-r", "-t", "--name-only", "-z", sha)
-                names.update(GitText(name).for_display for name in listing.split(b"\0")[:-1])
+                names.update(map(shown_name, listing.split(b"\0")[:-1]))
         return names
 
     def _changed_files(self, commits: bytes) -> list[ChangedFile]:
@@ -94,15 +89,15 @@ class Push:
     def _contents(self, paths: dict[str, set[str]]) -> list[PublishedItem]:
         items = []
         for found in GitObject.from_batch(git("cat-file", "--batch", stdin=_lines(paths))):
-            short = f"{found.kind} {found.sha[:7]}"
             if found.kind == "blob":
                 items += [
                     PublishedItem(path, found.content) for path in sorted(paths[found.sha])
-                ] or [PublishedItem(short, found.content)]
+                ] or [PublishedItem(short_name(found.kind, found.sha), found.content)]
             elif found.kind != "tree":
-                items.append(PublishedItem(f"the message of {short}", found.published_text))
+                text = found.published_text
+                items.append(PublishedItem.message_of(found.kind, found.sha, text))
         return items
 
 
 def _lines(values: Iterable[str]) -> bytes:
-    return GitText.of("".join(f"{value}\n" for value in values)).raw
+    return name_bytes("".join(f"{value}\n" for value in values))

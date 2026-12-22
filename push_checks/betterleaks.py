@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import accumulate
 
-from command_failure import CommandFailure
+from command_error import CommandError
 from published_item import PublishedItem
 
 SCANNER = "betterleaks"
@@ -18,16 +18,12 @@ SETTING_PREFIXES = ("BETTERLEAKS_", "GITLEAKS_")
 # at a blank line when one is near, so content is passed in short pieces with blank lines between.
 SEPARATOR = b"\n\n"
 PIECE_SIZE = 10_000
-# Longer than any key, so that each one lies whole in some piece.
+# A secret no longer than this lies whole in some piece.
 PIECE_OVERLAP = 5_000
-UUID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+UUID = re.compile(rb"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 
 
-class ScannerError(Exception):
-    pass
-
-
-class MissingScanner(ScannerError):
+class MissingScanner(Exception):
     pass
 
 
@@ -36,7 +32,6 @@ class _Finding:
     first_line: int
     last_line: int
     rule: str
-    value: str
 
     @classmethod
     def from_report(cls, report: bytes) -> list["_Finding"]:
@@ -45,29 +40,23 @@ class _Finding:
                 finding["location"]["start_line"],
                 finding["location"]["end_line"],
                 finding["rule_id"],
-                finding["match"]["value"],
             )
             for finding in json.loads(report.decode(errors="replace"))["findings"]
         ]
-
-    @property
-    def is_identifier(self) -> bool:
-        # A UUID names something. It isn't private, whatever it is assigned to.
-        return bool(UUID.fullmatch(self.value))
 
 
 def items_holding_secrets(items: list[PublishedItem]) -> list[tuple[PublishedItem, str]]:
     holders: dict[bytes, list[PublishedItem]] = {}
     for item in items:
         for reading in item.readings:
-            for piece in _pieces(reading):
+            # A UUID names something and isn't private, so the scanner never sees one.
+            for piece in _pieces(UUID.sub(b"", reading)):
                 holders.setdefault(piece, []).append(item)
     if not holders:
         return []
     found = (
         (item, finding.rule)
         for piece, finding in _findings_in(list(holders))
-        if not finding.is_identifier
         for item in holders[piece]
     )
     return list(dict.fromkeys(found))
@@ -105,5 +94,5 @@ def _scan(text: bytes) -> bytes:
     except FileNotFoundError as error:
         raise MissingScanner(NOT_ON_PATH) from error
     except subprocess.CalledProcessError as error:
-        raise ScannerError(CommandFailure(SCANNER, error.returncode).message) from error
+        raise CommandError(SCANNER, error.returncode) from error
     return result.stdout
