@@ -5,7 +5,7 @@ requires-python = ">=3.10"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["review_gate"]
+pythonpath = ["review_gate", "skills/pr-review/scripts"]
 
 [tool.ruff]
 line-length = 100

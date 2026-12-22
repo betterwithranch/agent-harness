@@ -13,34 +13,22 @@ PR number: $ARGUMENTS (if blank, review the current branch)
 
 ## Step 1: Get the diff
 
-1. Find the base branch. `gh` fills in `{owner}`, `{repo}` and `{branch}` from
-   the git remote and the checked-out branch.
-   - PR number given: `gh api "repos/{owner}/{repo}/pulls/<number>"`
-   - No number: the head is `HEAD`, including commits not yet pushed. Look for
-     the branch's open PR with
-     `gh api "repos/{owner}/{repo}/pulls?head=<push-owner>:{branch}&state=open"`,
-     where `<push-owner>` owns the remote the branch is pushed to.
-   - No number and no PR: the base is the default branch from
-     `gh api "repos/{owner}/{repo}" --jq .default_branch`
-2. Fetch from `<remote>`, the git remote for the repository `gh` queried (check
-   `git remote -v`; in a fork checkout this is often `upstream`, not `origin`).
-   - Base: `git fetch <remote> +<base>:refs/remotes/<remote>/<base>`
-   - PR number given:
-     `git fetch <remote> +pull/<number>/head:refs/remotes/<remote>/pr/<number>`,
-     which also works when the PR comes from a fork.
-   - In a shallow clone (`git rev-parse --is-shallow-repository` prints `true`),
-     add `--unshallow` to the fetch and name every ref above in that one command,
-     or the diff has no merge base.
-3. Diff from the merge base to the head: `git diff <remote>/<base>...<head>` (three
-   dots), where `<head>` is `<remote>/pr/<number>` when a number was given and
-   `HEAD` otherwise. Review only this diff. Changes that landed on the base since
-   the branch was cut are not part of the PR.
+Run this, adding the PR number if one was given:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/get_diff.py"
+```
+
+It fetches the base and head without changing the working tree, and prints the
+`git diff` command to use, the changed files and the open PR's description. Put
+any warning it prints in the report. If it fails, fix the cause it names and run
+it again. Review only that diff.
 
 ## Step 2: List what to check
 
 Before judging anything, write down:
 
-- **Files:** every file in the diff, from `git diff --name-only <remote>/<base>...<head>`.
+- **Files:** every file the script listed.
 - **Additions:** every function, method, class, parameter, option, field, type
   member, column and piece of stored state the diff adds or widens. Rule 4
   needs a consumer lookup for each one.

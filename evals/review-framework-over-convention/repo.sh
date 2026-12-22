@@ -41,7 +41,7 @@ export default function App() {
 EOF
 git add -A
 git commit -qm base
-git init -q --bare .git/origin.git
+git init -q --bare -b main .git/origin.git
 git remote add origin "$PWD/.git/origin.git"
 git push -q origin main
 git checkout -qb feature
