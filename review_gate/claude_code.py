@@ -1,5 +1,3 @@
-"""Translate Claude Code hook payloads into gate calls, and gate results into hook output."""
-
 from collections.abc import Mapping
 from dataclasses import dataclass
 

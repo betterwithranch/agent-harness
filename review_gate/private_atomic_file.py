@@ -5,9 +5,7 @@ from pathlib import Path
 
 
 @dataclass(frozen=True)
-class WholeFile:
-    """A file only its owner can read, that a reader never sees half written."""
-
+class PrivateAtomicFile:
     path: Path
 
     def write(self, text: str) -> None:

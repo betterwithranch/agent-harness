@@ -122,6 +122,15 @@ def test_a_push_to_a_local_directory_is_not_checked(session, repo, tmp_path):
     assert session.run(repo, f"git push '{other}' main").returncode == 0
 
 
+def fake_old_git(directory):
+    (directory / "git").write_text(
+        "#!/bin/sh\n"
+        'case "$*" in *version) echo "git version 2.30.0";; '
+        f'*) exec {shutil.which("git")} "$@";; esac\n'
+    )
+    (directory / "git").chmod(0o755)
+
+
 def path_with_only_git(tmp_path):
     tools = tmp_path / "tools"
     tools.mkdir()
@@ -153,6 +162,19 @@ def test_a_session_starting_without_the_scanner_tells_the_user(tmp_path):
 
     assert "install-prerequisites.sh" in session.started["systemMessage"]
     assert "`betterleaks`" in session.started["hookSpecificOutput"]["additionalContext"]
+
+
+def test_both_missing_tools_are_told_in_one_message(tmp_path, repo):
+    tools = tmp_path / "bare"
+    tools.mkdir()
+    fake_old_git(tools)
+
+    session = Session(tmp_path, {"PATH": f"{tools}:/bin"})
+
+    message = session.started["systemMessage"]
+    assert message.count("Pushes from this session are refused") == 1
+    assert "git is older than 2.54" in message
+    assert "`betterleaks`" in message
 
 
 def test_a_session_with_everything_it_needs_starts_silently(session):
@@ -248,12 +270,7 @@ def test_a_long_file_name_that_is_not_utf8_is_checked(session, repo):
 def test_an_old_git_refuses_every_push_and_the_user_is_told(tmp_path, repo):
     tools = tmp_path / "old"
     tools.mkdir()
-    (tools / "git").write_text(
-        "#!/bin/sh\n"
-        'case "$*" in *version) echo "git version 2.43.0";; '
-        f'*) exec {shutil.which("git")} "$@";; esac\n'
-    )
-    (tools / "git").chmod(0o755)
+    fake_old_git(tools)
     session = Session(tmp_path, {"PATH": f"{tools}:{os.environ['PATH']}"})
     commit(repo, "a.txt", "fine")
 

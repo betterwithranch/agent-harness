@@ -1,5 +1,3 @@
-"""Importing this makes the review gate's modules importable."""
-
 import sys
 from pathlib import Path
 

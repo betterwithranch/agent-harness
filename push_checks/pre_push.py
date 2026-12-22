@@ -2,16 +2,16 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
-import review_gate_path  # noqa: F401
-from betterleaks import MissingScanner, ScannerError
+import review_gate_on_sys_path  # noqa: F401
+from betterleaks import NOT_ON_PATH, MissingScanner, ScannerError
 from config import session_gate
 from data_scan import DataScan, block_message
 from git_command import GitError
+from missing_prerequisites import MissingPrerequisites
 from notice import Notice
 from private_data import PrivateData
 from push import Push
 from session_record import SessionRecord
-from shortfall import NO_SCANNER
 
 
 def stays_on_this_machine(url: str) -> bool:
@@ -36,10 +36,11 @@ def refusal(url: str, lines: Iterable[str], record_path: Path) -> str | None:
 def main() -> None:
     record_path, _, url = sys.argv[1:4]
     try:
-        message = refusal(url, sys.stdin, Path(record_path))
+        lines = (line.decode(errors="surrogateescape") for line in sys.stdin.buffer)
+        message = refusal(url, lines, Path(record_path))
     except MissingScanner:
-        Notice.beside(Path(record_path)).leave(NO_SCANNER.message)
-        message = f"Push blocked: {NO_SCANNER.message} Tell the user."
+        notice = Notice.beside(Path(record_path))
+        message = MissingPrerequisites((NOT_ON_PATH,)).refuse(notice)
     except (GitError, ScannerError) as error:
         message = f"Push blocked: it couldn't be checked, because {error}."
     except Exception as error:  # noqa: BLE001

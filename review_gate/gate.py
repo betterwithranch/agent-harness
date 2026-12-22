@@ -7,7 +7,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from whole_file import WholeFile
+from private_atomic_file import PrivateAtomicFile
 
 
 @dataclass(frozen=True)
@@ -45,8 +45,6 @@ class MissingReviews:
 
 
 class RunCounts:
-    """How many times each skill has run in one session, kept in a file between hooks."""
-
     def __init__(self, directory: Path, session_id: str) -> None:
         self._path = directory / f"{session_id}.json"
         self._runs: dict[str, int] = (
@@ -58,7 +56,7 @@ class RunCounts:
 
     def add(self, skill: str) -> int:
         self._runs[skill] = self.of(skill) + 1
-        WholeFile(self._path).write(json.dumps(self._runs))
+        PrivateAtomicFile(self._path).write(json.dumps(self._runs))
         return self._runs[skill]
 
 

@@ -34,8 +34,8 @@ Stops a push until `/code-review` and `/pr-review` have each been run in the ses
 ### Bypass check
 
 A `PreToolUse` hook denies a `git push` command in Bash that uses `--no-verify`, changes
-`GIT_CONFIG` variables or `hook.` settings, clears the environment or calls `send-pack`. It
-denies every `git push` in a session where the checks weren't set up, because git would push
+`GIT_CONFIG` variables, `hook.` settings or `core.hooksPath`, clears the environment, runs as
+another user (`sudo`), runs git by its path or calls `send-pack`. It denies every `git push` in a session where the checks weren't set up, because git would push
 unchecked. If the hook itself fails to run, every Bash command is denied.
 
 With git older than 2.54, the session is set up to refuse every push instead. That setting,
@@ -118,7 +118,7 @@ which also stops pushes again until both reviews are run.
 
 ## Development
 
-The tests need git 2.54 or later and `betterleaks` on `PATH`.
+The tests need git 2.54 or later, and `betterleaks` and `ssh-keygen` on `PATH`.
 
 ```shell
 uv run --no-project --with pytest pytest

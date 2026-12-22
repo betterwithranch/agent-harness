@@ -1,5 +1,3 @@
-"""Claude Code hook entry point: count the runs of the required skills."""
-
 import json
 import os
 import sys

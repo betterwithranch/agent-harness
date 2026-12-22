@@ -8,6 +8,7 @@ from pathlib import Path
 from published_item import PublishedItem
 
 SCANNER = "betterleaks"
+NOT_ON_PATH = f"`{SCANNER}` is not on PATH"
 # These name other rules or allow lists, which would replace the ones the check relies on.
 SETTING_PREFIXES = ("BETTERLEAKS_", "GITLEAKS_")
 
@@ -67,6 +68,6 @@ def _scan(scanned: Path, report: Path) -> None:
     try:
         subprocess.run(command, check=True, capture_output=True, env=environ)
     except FileNotFoundError as error:
-        raise MissingScanner(f"`{SCANNER}` is not on PATH") from error
+        raise MissingScanner(NOT_ON_PATH) from error
     except subprocess.CalledProcessError as error:
         raise ScannerError(f"`{SCANNER}` exited with status {error.returncode}") from error

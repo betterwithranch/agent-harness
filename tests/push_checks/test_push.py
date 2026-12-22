@@ -1,3 +1,5 @@
+import subprocess
+
 import pytest
 from conftest import bare_repository, commit, git
 from push import Push
@@ -93,6 +95,38 @@ def test_a_file_that_only_a_tag_holds_is_named_by_its_object(repo, published):
     labels = {item.content: item.label for item in published(local="blob-tag")}
 
     assert labels[b"tagged content"] == f"blob {blob[:7]}"
+
+
+def test_lists_the_message_of_a_merged_signed_tag(repo, tmp_path, published):
+    key = tmp_path / "key"
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True)
+    git(repo, "config", "gpg.format", "ssh")
+    git(repo, "config", "user.signingkey", str(key))
+    git(repo, "checkout", "-q", "-b", "side")
+    commit(repo, "side.txt", "side")
+    git(repo, "tag", "-s", "v1", "-m", "inside the tag")
+    git(repo, "checkout", "-q", "main")
+    git(repo, "merge", "-q", "--no-ff", "-m", "custom merge message", "v1")
+    git(repo, "tag", "-d", "v1")
+
+    messages = b"".join(contents(published()))
+
+    assert b"inside the tag" in messages
+    assert b"tagger" not in messages
+
+
+def test_a_file_name_with_a_line_separator_is_listed(repo, published):
+    commit(repo, "a\u2028b.txt", "new content")
+
+    assert "a\u2028b.txt" in paths(published())
+
+
+def test_a_destination_branch_name_need_not_be_utf8(repo, remote, published):
+    sha = git(remote, "rev-parse", "main").strip().encode()
+    (remote / "packed-refs").write_bytes(sha + b" refs/heads/caf\xe9\n")
+    commit(repo, "a.txt", "new content")
+
+    assert b"new content" in contents(published())
 
 
 def test_a_deletion_publishes_nothing():

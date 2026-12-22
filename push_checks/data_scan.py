@@ -32,10 +32,12 @@ class DataScan:
 
 
 def block_message(found: list[str]) -> str:
+    unlisted = len(found) - MAX_LISTED_FINDINGS
     return "\n".join(
         [
             "Push blocked: it would publish private data.",
             *found[:MAX_LISTED_FINDINGS],
+            *([f"- and {unlisted} more"] if unlisted > 0 else []),
             "Rewrite the commits to remove it: a later deletion still publishes it.",
             "Don't work around this check. If it is a false alarm, tell the user.",
         ]

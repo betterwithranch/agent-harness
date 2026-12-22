@@ -1,0 +1,28 @@
+from dataclasses import dataclass
+
+from notice import Notice
+
+# The first version that runs a hook named in configuration. Older ones ignore it silently.
+MINIMUM_GIT = (2, 54)
+OLD_GIT = (
+    f"git is older than {MINIMUM_GIT[0]}.{MINIMUM_GIT[1]} "
+    "(until it is upgraded, repositories' own git hooks don't run either)"
+)
+
+
+@dataclass(frozen=True)
+class MissingPrerequisites:
+    problems: tuple[str, ...]
+
+    @property
+    def message(self) -> str:
+        return (
+            f"Pushes from this session are refused, because {' and '.join(self.problems)}. To fix "
+            "it, run the commands in agent-harness's scripts/install-prerequisites.sh (on "
+            "claude.ai, add them to the environment's setup script), then start a new session."
+        )
+
+    def refuse(self, notice: Notice) -> str:
+        """What a git hook prints, leaving the user's copy for a Claude Code hook to show."""
+        notice.leave(self.message)
+        return f"Push blocked: {self.message} Tell the user."

@@ -6,12 +6,12 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from betterleaks import SCANNER
+from betterleaks import NOT_ON_PATH, SCANNER
 from git_command import git
 from hook_payload import HookPayload
+from missing_prerequisites import MINIMUM_GIT, OLD_GIT, MissingPrerequisites
 from notice import Notice
 from session_record import SessionRecord
-from shortfall import MINIMUM_GIT, NO_SCANNER, OLD_GIT, Shortfall
 
 HOOK_NAME = "agent-harness"
 SCRIPTS = Path(__file__).resolve().parent
@@ -22,15 +22,12 @@ def git_version() -> tuple[int, int]:
     return int(major), int(minor)
 
 
-def shortfalls() -> list[Shortfall]:
-    found = [OLD_GIT] if git_version() < MINIMUM_GIT else []
-    return found if shutil.which(SCANNER) else [*found, NO_SCANNER]
+def missing_problems() -> tuple[str, ...]:
+    old = (OLD_GIT,) if git_version() < MINIMUM_GIT else ()
+    return old if shutil.which(SCANNER) else (*old, NOT_ON_PATH)
 
 
-def git_settings(record_path: Path, missing: list[Shortfall]) -> dict[str, str]:
-    if OLD_GIT in missing:
-        # The one hook setting an old git obeys: every push runs a script that refuses it.
-        return {"core.hooksPath": str(SCRIPTS / "old_git")}
+def hook_settings(record_path: Path) -> dict[str, str]:
     command = shlex.join([sys.executable, str(SCRIPTS / "pre_push.py"), str(record_path)])
     return {
         f"hook.{HOOK_NAME}.command": command,
@@ -39,6 +36,18 @@ def git_settings(record_path: Path, missing: list[Shortfall]) -> dict[str, str]:
         f"hook.{HOOK_NAME}.enabled": "true",
         "hook.pre-push.enabled": "true",
     }
+
+
+def refuse_all_script(notice: Notice) -> str:
+    """Shell that makes every version of git run a `pre-push` script that refuses the push."""
+    # Git before 2.31 ignores `GIT_CONFIG_COUNT`, but every version reads this variable.
+    setting = f"core.hooksPath={SCRIPTS / 'old_git'}".replace("'", "'\\''")
+    quoted = shlex.quote(f"'{setting}'")
+    existing = "${GIT_CONFIG_PARAMETERS:+$GIT_CONFIG_PARAMETERS }"
+    return (
+        f'export GIT_CONFIG_PARAMETERS="{existing}"{quoted}\n'
+        f"export AGENT_HARNESS_NOTICE={shlex.quote(str(notice.path))}\n"
+    )
 
 
 def environment_script(settings: Mapping[str, str]) -> str:
@@ -54,14 +63,13 @@ def environment_script(settings: Mapping[str, str]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def session_start_output(missing: list[Shortfall]) -> dict[str, object]:
-    text = " ".join(shortfall.message for shortfall in missing)
+def session_start_output(missing: MissingPrerequisites) -> dict[str, object]:
     # Not every Claude Code surface shows `systemMessage`, so Claude is asked to pass it on too.
     return {
-        "systemMessage": text,
+        "systemMessage": missing.message,
         "hookSpecificOutput": {
             "hookEventName": "SessionStart",
-            "additionalContext": f"Tell the user this now: {text}",
+            "additionalContext": f"Tell the user this now: {missing.message}",
         },
     }
 
@@ -69,16 +77,19 @@ def session_start_output(missing: list[Shortfall]) -> dict[str, object]:
 def main() -> None:
     session_id = HookPayload.read(sys.stdin).session_id
     record_path = SessionRecord.path_for(os.environ, session_id)
+    notice = Notice.beside(record_path)
     # The record says the hook is set up, so an earlier one goes first and a new one comes last.
     record_path.unlink(missing_ok=True)
-    missing = shortfalls()
-    notice = shlex.quote(str(Notice.beside(record_path).path))
+    notice.take()
+    problems = missing_problems()
     with open(os.environ["CLAUDE_ENV_FILE"], "a") as file:
-        file.write(environment_script(git_settings(record_path, missing)))
-        file.write(f"export AGENT_HARNESS_NOTICE={notice}\n")
+        if OLD_GIT in problems:
+            file.write(refuse_all_script(notice))
+        else:
+            file.write(environment_script(hook_settings(record_path)))
     SessionRecord.from_environ(session_id, os.environ).write(record_path)
-    if missing:
-        sys.stdout.write(json.dumps(session_start_output(missing)))
+    if problems:
+        sys.stdout.write(json.dumps(session_start_output(MissingPrerequisites(problems))))
 
 
 if __name__ == "__main__":

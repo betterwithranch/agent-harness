@@ -1,4 +1,8 @@
+import re
 from dataclasses import dataclass
+
+# A header's further lines are indented by one space.
+MERGED_TAG = re.compile(rb"^mergetag (.*(?:\n .*)*)", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -21,6 +25,17 @@ class GitObject:
     sha: str
     kind: str
     content: bytes
+
+    @property
+    def message(self) -> bytes:
+        """A commit's or tag's message, without the addresses every one of them carries."""
+        headers, _, message = self.content.partition(b"\n\n")
+        # A merged tag is carried whole in a header, so its message is published too.
+        merged = [
+            GitObject(self.sha, "tag", tag.replace(b"\n ", b"\n")).message
+            for tag in MERGED_TAG.findall(headers)
+        ]
+        return b"\n".join([message, *merged])
 
     @classmethod
     def from_batch(cls, output: bytes) -> list["GitObject"]:

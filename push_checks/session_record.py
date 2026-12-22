@@ -3,8 +3,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from private_atomic_file import PrivateAtomicFile
 from private_data import VARIABLES
-from whole_file import WholeFile
 
 
 @dataclass(frozen=True)
@@ -33,5 +33,7 @@ class SessionRecord:
         return Path(environ["CLAUDE_PLUGIN_DATA"]) / "push-checks" / f"{session_id}.json"
 
     def write(self, path: Path) -> None:
-        # It holds the user's private values, which only a `WholeFile` keeps to the owner.
-        WholeFile(path).write(json.dumps({"session_id": self.session_id, "environ": self.environ}))
+        # It holds the user's private values, which only a `PrivateAtomicFile` keeps to the owner.
+        PrivateAtomicFile(path).write(
+            json.dumps({"session_id": self.session_id, "environ": self.environ})
+        )

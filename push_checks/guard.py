@@ -11,10 +11,18 @@ PUSH = re.compile(r"(?<!\bstash )\b(push|send-pack)\b")
 BYPASSES = {
     r"--no-veri": "`--no-verify`",
     r"\bsend-pack\b": "`git send-pack`",
+    r"\b(sudo|doas|runuser|su)\b": "running as another user",
+    r"/git\b(?=[^;&|\n]*\b(push|send-pack)\b)": "running git by its path",
+    r"\bcore\.hooksPath\b": "changing git's `core.hooksPath`",
     r"\bGIT_CONFIG": "changing `GIT_CONFIG` variables",
     r"\bhook\.[\w-]+\.(enabled|event|command)\b": "changing git's `hook.` settings",
     r"\benv\s+(-\S+\s+)*(-i\b|-\s|--ignore-environment)": "clearing the environment",
 }
+
+
+NOT_SET_UP = (
+    "Push blocked: the push checks weren't set up when this session started. Start a new session."
+)
 
 
 def pushes(command: str) -> bool:
@@ -25,10 +33,7 @@ def pushes(command: str) -> bool:
 
 def denial_reason(command: str, set_up: bool) -> str | None:
     if not set_up:
-        return (
-            "Push blocked: the push checks weren't set up when this session started. "
-            "Start a new session, or tell the user."
-        )
+        return f"{NOT_SET_UP} Tell the user."
     used = [
         name for pattern, name in BYPASSES.items() if re.search(pattern, command, re.IGNORECASE)
     ]
@@ -54,7 +59,7 @@ def main() -> None:
         }
         output: dict[str, object] = {"hookSpecificOutput": decision}
         if not set_up:
-            output["systemMessage"] = reason
+            output["systemMessage"] = NOT_SET_UP
         sys.stdout.write(json.dumps(output))
 
 

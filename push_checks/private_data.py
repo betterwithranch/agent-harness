@@ -2,7 +2,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-import review_gate_path  # noqa: F401
+import review_gate_on_sys_path  # noqa: F401
 from plugin_options import split_list
 from published_item import PublishedItem
 

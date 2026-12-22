@@ -2,7 +2,7 @@ import json
 from dataclasses import dataclass
 from typing import IO
 
-import review_gate_path  # noqa: F401
+import review_gate_on_sys_path  # noqa: F401
 from claude_code import session_id
 
 

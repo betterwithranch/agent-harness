@@ -14,6 +14,10 @@ from guard import denial_reason, pushes
         "GIT_CONFIG_COUNT=0 git push",
         "env -i git push",
         "git send-pack origin main",
+        "sudo git push",
+        "sudo -u someone git push origin main",
+        "/opt/old/git push",
+        "git -c core.hooksPath=/dev/null push",
     ],
 )
 def test_denies_a_push_that_would_skip_the_hook(command):
@@ -22,7 +26,11 @@ def test_denies_a_push_that_would_skip_the_hook(command):
 
 @pytest.mark.parametrize(
     "command",
-    ["git push -u origin HEAD", "git add review_gate/hook.py && git push"],
+    [
+        "git push -u origin HEAD",
+        "git add review_gate/hook.py && git push",
+        "cd /srv/git && git push",
+    ],
 )
 def test_allows_a_plain_push(command):
     assert denial_reason(command, set_up=True) is None

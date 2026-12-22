@@ -34,6 +34,10 @@ def bare_repository(path):
     return path
 
 
+def url_the_hook_checks(repository):
+    return f"ext::git %s {repository}"
+
+
 @pytest.fixture(autouse=True)
 def without_session_or_user_git_config(monkeypatch):
     for name in list(os.environ):
@@ -52,11 +56,10 @@ def remote(tmp_path):
 
 @pytest.fixture
 def repo(tmp_path, remote):
-    # Reached the way a real remote is, not as a path, which the hook leaves unchecked.
     work = tmp_path / "work"
     subprocess.run(["git", "init", "-q", "-b", "main", str(work)], check=True)
     git(work, "config", "protocol.ext.allow", "always")
-    git(work, "remote", "add", "origin", f"ext::git %s {remote}")
+    git(work, "remote", "add", "origin", url_the_hook_checks(remote))
     commit(work, "readme.txt", "hello")
     git(work, "push", "-q", "origin", "main")
     return work
