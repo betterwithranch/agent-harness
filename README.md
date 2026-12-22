@@ -73,6 +73,8 @@ The check is not a security boundary:
   that hook uploads the large files anyway.
 - A push that only deletes a branch or tag needs no review.
 - Git older than 2.9 has no `core.hooksPath`, so pushes aren't refused there.
+- Settings changed during a session reach the push check at the next command that mentions a
+  push.
 
 ### Resetting the count
 

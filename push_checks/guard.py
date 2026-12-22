@@ -21,20 +21,34 @@ def may_push(command: str) -> bool:
     return bool(MAY_PUSH.search(command.replace("\\\n", "")))
 
 
+def refusal_for(command: str, session_id: str) -> Refusal | None:
+    # Only a push is touched: no other command may fail because of the checks.
+    if not may_push(command):
+        return None
+    record_path = SessionRecord.path_for(os.environ, session_id)
+    if not record_path.exists():
+        return NOT_SET_UP
+    try:
+        # The git hook gets no plugin settings, so a push carries the current ones to it.
+        SessionRecord.from_environ(session_id, os.environ).write(record_path)
+    except OSError as error:
+        return Refusal(
+            f"the current settings couldn't be saved for the push check ({error.strerror}). Free "
+            "up disk space or make the plugin's data folder writable, then push again."
+        )
+    return None
+
+
 def main() -> None:
     payload = HookPayload.read(sys.stdin)
-    record_path = SessionRecord.path_for(os.environ, payload.session_id)
-    if record_path.exists():
-        # The git hook gets no plugin settings, so each command carries the current ones to it.
-        SessionRecord.from_environ(payload.session_id, os.environ).write(record_path)
-        return
-    if may_push(payload.command):
+    refusal = refusal_for(payload.command, payload.session_id)
+    if refusal:
         decision = {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
-            "permissionDecisionReason": NOT_SET_UP.message_to_pass_on,
+            "permissionDecisionReason": refusal.message_to_pass_on,
         }
-        output = {"systemMessage": NOT_SET_UP.message, "hookSpecificOutput": decision}
+        output = {"systemMessage": refusal.message, "hookSpecificOutput": decision}
         sys.stdout.write(json.dumps(output))
 
 

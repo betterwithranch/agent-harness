@@ -159,6 +159,19 @@ def test_the_git_hook_follows_settings_changed_during_the_session(session, repo)
     assert "Before pushing, run /simplify in" in result.stderr
 
 
+def test_settings_that_cannot_be_saved_stop_a_push_and_nothing_else(session):
+    record = session.data / "push-checks" / f"{SESSION}.json"
+    record.unlink()
+    record.mkdir()
+
+    other = session.hook("push_checks/guard.py", {"tool_input": {"command": "rm old.log"}})
+    push = session.hook("push_checks/guard.py", {"tool_input": {"command": "git push"}})
+
+    assert other is None
+    assert push["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert "couldn't be saved" in push["systemMessage"]
+
+
 def test_the_guard_denies_a_push_in_a_session_that_was_not_set_up(session):
     payload = {"session_id": "other", "tool_input": {"command": "git push"}}
 
