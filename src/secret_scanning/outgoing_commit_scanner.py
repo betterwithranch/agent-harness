@@ -4,7 +4,7 @@ import sys
 READ_LINKED_WORKTREE_OBJECTS_OPTION = "--allow-external-objects"
 
 
-def _list_commits_missing_from_remote(remote_name: str, pushed_shas: list[str]) -> str:
+def _find_commits_missing_from_remote(remote_name: str, pushed_shas: list[str]) -> str:
     return subprocess.run(
         ["git", "rev-list", *pushed_shas, "--not", f"--remotes={remote_name}"],
         capture_output=True,
@@ -16,7 +16,7 @@ def _list_commits_missing_from_remote(remote_name: str, pushed_shas: list[str]) 
 def scan_outgoing_commits(remote_name: str, pushed_shas: list[str]) -> int:
     if not pushed_shas:
         return 0
-    outgoing_shas = _list_commits_missing_from_remote(remote_name, pushed_shas)
+    outgoing_shas = _find_commits_missing_from_remote(remote_name, pushed_shas)
     try:
         return subprocess.run(
             [
