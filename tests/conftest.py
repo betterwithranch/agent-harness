@@ -2,5 +2,5 @@ import pytest
 
 
 @pytest.fixture
-def workspace(tmp_path):
-    return tmp_path / "workspace"
+def start_directory(tmp_path):
+    return tmp_path / "start_directory"

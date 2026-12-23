@@ -18,12 +18,12 @@ def test_from_environ_reads_where_and_how_the_session_started():
 
 
 @pytest.mark.parametrize(
-    ("repository", "is_project_thread", "runs"),
+    ("repository", "is_project_thread", "loaded"),
     [("/work/app", False, True), ("/work/app", True, False), ("/work/app/web", False, False)],
 )
-def test_claude_code_runs_only_the_start_repositorys_hooks_outside_a_project_thread(
-    repository, is_project_thread, runs
+def test_claude_code_loads_only_the_start_repositorys_hooks_outside_a_project_thread(
+    repository, is_project_thread, loaded
 ):
     session = ClaudeCodeSession(Path("/work/app"), True, is_project_thread)
 
-    assert session.runs_hooks_of(Path(repository)) is runs
+    assert session.loads_hooks_of(Path(repository)) is loaded

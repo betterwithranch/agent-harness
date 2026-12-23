@@ -17,5 +17,5 @@ class ClaudeCodeSession:
             is_project_thread=bool(environ.get("CLAUDE_CODE_PROJECTS_SESSION")),
         )
 
-    def runs_hooks_of(self, repository: Path) -> bool:
+    def loads_hooks_of(self, repository: Path) -> bool:
         return repository == self.start_directory and not self.is_project_thread
