@@ -17,7 +17,6 @@ def _compose_git_config_append(key: str, quoted_value: str) -> str:
 
 
 def _compose_pre_push_hook(hook_name: str, command_arguments: list[str]) -> str:
-    # Numbered after the entries already there, which the environment may rely on.
     return _compose_git_config_append(
         f"hook.{hook_name}.event", "pre-push"
     ) + _compose_git_config_append(
