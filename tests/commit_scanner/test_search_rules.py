@@ -5,6 +5,7 @@ def test_formats_a_content_rule_and_a_file_name_rule_for_each_value():
     rules = format_search_rules({"a-name": "a value", "another-name": "another.value"})
 
     assert rules.split("\n") == [
+        'title = "search rules"',
         "[[rules]]",
         'id = "a-name"',
         r"regex = '''(?i)\Qa value\E'''",
@@ -19,3 +20,7 @@ def test_formats_a_content_rule_and_a_file_name_rule_for_each_value():
         r"path = '''(?i)\Qanother.value\E'''",
         "",
     ]
+
+
+def test_formats_only_the_title_without_values():
+    assert format_search_rules({}) == 'title = "search rules"\n'

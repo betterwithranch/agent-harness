@@ -1,3 +1,4 @@
+import os
 import subprocess
 from unittest.mock import Mock
 
@@ -68,7 +69,7 @@ def test_prints_the_install_command_when_betterleaks_is_missing(run_betterleaks,
 def test_scans_for_secrets_with_the_default_rules(run_betterleaks):
     CommitScanner.for_secrets().scan(COMMITS)
 
-    assert run_betterleaks.call_args.kwargs["env"] is None
+    assert run_betterleaks.call_args.kwargs["env"] == os.environ
 
 
 def test_scans_for_values_with_the_rules_formatted_for_them(run_betterleaks):
@@ -76,7 +77,3 @@ def test_scans_for_values_with_the_rules_formatted_for_them(run_betterleaks):
 
     environment = run_betterleaks.call_args.kwargs["env"]
     assert environment["BETTERLEAKS_CONFIG_TOML"] == format_search_rules(VALUES)
-
-
-def test_passes_without_values(run_betterleaks):
-    assert CommitScanner.for_values({}).scan(COMMITS) == 0
