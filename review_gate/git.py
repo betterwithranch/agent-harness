@@ -31,5 +31,5 @@ class Git:
         found = f"git {_version_text(self.version)}" if self.version else "no readable git version"
         return (
             f"Upgrade required: agent-harness needs git {needed} or later. Found {found}. "
-            "Then start a new session."
+            "Upgrade git, then start a new session."
         )

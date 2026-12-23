@@ -52,6 +52,8 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
 - The git version is read from the session-start hook's `PATH`. A shell that finds a different
   git isn't checked.
 - With `claude -p`, a blocked prompt still exits with code 0.
+- Upgrading git in the middle of a session unblocks prompts, but the hook is only added when a
+  session starts, so pushes aren't blocked until a new one.
 - A plugin installed in the middle of a session blocks no push until `/clear` or a new session,
   because `/reload-plugins` doesn't run the session-start hook.
 - Nothing is checked after the session-start hook fails, or by a command that clears the

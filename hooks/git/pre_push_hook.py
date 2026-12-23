@@ -10,11 +10,11 @@ PLUGIN_ROOT = Path(__file__).resolve().parents[2]
 BLOCK_UNREVIEWED_PUSH_MODULE = "hooks.git.block_unreviewed_push"
 HOOK_SETTING_PREFIX = "hook.block-unreviewed-push"
 HOOK_EVENT = "pre-push"
-OVERRIDES_OF_A_REPOSITORY_DISABLING_THE_HOOK = {
+FORCED_HOOK_SETTINGS = {
     f"hook.{HOOK_EVENT}.enabled": "true",
     f"{HOOK_SETTING_PREFIX}.enabled": "true",
 }
-IGNORE_THE_SHELL_PYTHONPATH_FLAG = "-E"
+IGNORE_PYTHON_VARIABLES_FLAG = "-E"
 
 
 class PrePushHook:
@@ -24,7 +24,7 @@ class PrePushHook:
 
     def git_settings(self) -> dict[str, str]:
         return {
-            **OVERRIDES_OF_A_REPOSITORY_DISABLING_THE_HOOK,
+            **FORCED_HOOK_SETTINGS,
             f"{HOOK_SETTING_PREFIX}.command": self._command(),
             f"{HOOK_SETTING_PREFIX}.event": HOOK_EVENT,
         }
@@ -33,16 +33,16 @@ class PrePushHook:
         return shlex.join(
             [
                 "env",
-                *self._assignments_fixing_every_option(),
+                *self._environment_assignments(),
                 sys.executable,
-                IGNORE_THE_SHELL_PYTHONPATH_FLAG,
+                IGNORE_PYTHON_VARIABLES_FLAG,
                 str(PLUGIN_ROOT),
                 BLOCK_UNREVIEWED_PUSH_MODULE,
                 self._session_id,
             ]
         )
 
-    def _assignments_fixing_every_option(self) -> list[str]:
+    def _environment_assignments(self) -> list[str]:
         variables = {
             DATA_DIRECTORY_VARIABLE: self._environ[DATA_DIRECTORY_VARIABLE],
             **option_variables(load_plugin_options(self._environ)),

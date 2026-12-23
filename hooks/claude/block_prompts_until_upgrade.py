@@ -1,15 +1,13 @@
 import json
-import os
 import sys
 
-from hooks.claude.hook_input import session_id
-from hooks.claude.session_start_upgrade_notice import SessionStartUpgradeNotice
+from review_gate.git import Git
 
 
 def main() -> None:
-    message = SessionStartUpgradeNotice(os.environ, session_id(json.load(sys.stdin))).read()
-    if message:
-        sys.stdout.write(json.dumps({"decision": "block", "reason": message}))
+    git = Git()
+    if not git.supports_config_hooks:
+        sys.stdout.write(json.dumps({"decision": "block", "reason": git.upgrade_required_message}))
 
 
 if __name__ == "__main__":

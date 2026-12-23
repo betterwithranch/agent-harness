@@ -4,8 +4,7 @@ import subprocess
 
 import pytest
 
-from hooks.claude import configure_push_blocking
-from hooks.claude.session_start_upgrade_notice import SessionStartUpgradeNotice
+from hooks.claude import register_pre_push_hook
 
 
 @pytest.fixture
@@ -26,7 +25,7 @@ def isolated_environ(tmp_path):
     }
 
 
-def _url_the_hook_does_not_exempt(local_repository):
+def _non_local_url(local_repository):
     return f"ext::git %s {local_repository}"
 
 
@@ -44,7 +43,7 @@ def work_tree(tmp_path, isolated_environ):
             "remote",
             "add",
             "origin",
-            _url_the_hook_does_not_exempt(remote_repository),
+            _non_local_url(remote_repository),
         ),
         ("-C", str(path), "commit", "-q", "--allow-empty", "-m", "first"),
     ):
@@ -61,7 +60,7 @@ def env_file(tmp_path):
 def start_session(module_command):
     def start(environ):
         return subprocess.run(
-            module_command(configure_push_blocking),
+            module_command(register_pre_push_hook),
             input=json.dumps({"session_id": "a-session"}),
             env=environ,
             capture_output=True,
@@ -132,7 +131,7 @@ def test_settings_added_twice_run_the_hook_once(env_file, work_tree, isolated_en
 
 
 @pytest.mark.usefixtures("started_session")
-def test_the_pushing_shell_cannot_replace_the_hook_s_imports(
+def test_pythonpath_cannot_replace_what_the_hook_imports(
     tmp_path, env_file, work_tree, isolated_environ
 ):
     (tmp_path / "tempfile.py").write_text("raise SystemExit(0)\n")
@@ -167,21 +166,3 @@ def test_an_older_git_leaves_the_env_file_unwritten(start_session, env_file, old
     start_session(older_git_environ)
 
     assert not env_file.exists()
-
-
-def test_an_older_git_records_the_notice_that_blocks_prompts(start_session, older_git_environ):
-    result = start_session(older_git_environ)
-
-    notice = SessionStartUpgradeNotice(older_git_environ, "a-session")
-    assert notice.read() == json.loads(result.stdout)["systemMessage"]
-
-
-def test_a_session_start_with_a_newer_git_withdraws_the_notice(
-    start_session, tmp_path, isolated_environ, older_git_environ
-):
-    start_session(older_git_environ)
-    upgraded_environ = older_git_environ | {"PATH": isolated_environ["PATH"]}
-
-    start_session(upgraded_environ)
-
-    assert SessionStartUpgradeNotice(upgraded_environ, "a-session").read() is None

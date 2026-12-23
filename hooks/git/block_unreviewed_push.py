@@ -14,8 +14,7 @@ def is_local_repository(url: str) -> bool:
 
 def main() -> None:
     session_id, _remote_name, url = sys.argv[1:]
-    may_be_a_test_suite_repository = is_local_repository(url)
-    if may_be_a_test_suite_repository:
+    if is_local_repository(url):
         return
     options = load_plugin_options(os.environ)
     run_counts = RunCounts.for_session(os.environ, session_id)

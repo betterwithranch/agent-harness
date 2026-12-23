@@ -8,7 +8,7 @@
             "command": "python3",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}",
-              "hooks.claude.configure_push_blocking"
+              "hooks.claude.register_pre_push_hook"
             ]
           }
         ]

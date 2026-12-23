@@ -1,19 +1,18 @@
 import json
+import os
 import subprocess
 
 import pytest
 
 from hooks.claude import block_prompts_until_upgrade
-from hooks.claude.session_start_upgrade_notice import SessionStartUpgradeNotice
 
 
 @pytest.fixture
-def run_hook(module_command):
-    def run(environ):
+def run_hook(module_command, create_fake_git):
+    def run(version_output):
         return subprocess.run(
             module_command(block_prompts_until_upgrade),
-            input=json.dumps({"session_id": "a-session"}),
-            env=environ,
+            env={"PATH": f"{create_fake_git(version_output)}{os.pathsep}{os.environ['PATH']}"},
             capture_output=True,
             text=True,
             check=False,
@@ -22,17 +21,17 @@ def run_hook(module_command):
     return run
 
 
-def test_blocks_a_prompt_with_the_recorded_message(run_hook, plugin_environ):
-    SessionStartUpgradeNotice(plugin_environ, "a-session").record("A message.")
-
-    result = run_hook(plugin_environ)
+def test_an_older_git_blocks_a_prompt(run_hook):
+    result = run_hook("git version 2.43.0")
 
     assert result.returncode == 0
-    assert json.loads(result.stdout) == {"decision": "block", "reason": "A message."}
+    output = json.loads(result.stdout)
+    assert output["decision"] == "block"
+    assert output["reason"].startswith("Upgrade required: ")
 
 
-def test_allows_a_prompt_without_a_notice(run_hook, plugin_environ):
-    result = run_hook(plugin_environ)
+def test_a_supported_git_allows_a_prompt(run_hook):
+    result = run_hook("git version 2.54.0")
 
     assert result.returncode == 0
     assert result.stdout == ""
