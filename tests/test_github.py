@@ -8,30 +8,28 @@ from github import is_private_repository, read_profile_name
 
 @pytest.fixture
 def answer_gh(monkeypatch):
-    commands = []
+    requests = []
 
     def answer(output, exit_code=0):
         def run(command, **options):
-            commands.append(command)
+            requests.append((command, options["env"]))
             return subprocess.CompletedProcess(command, exit_code, stdout=output)
 
         monkeypatch.setattr(shutil, "which", lambda name: name)
         monkeypatch.setattr(subprocess, "run", run)
-        return commands
+        return requests
 
     return answer
 
 
-@pytest.mark.parametrize(
-    "remote_url",
-    ["https://github.com/someone/a-repository", "git@github.com:someone/a-repository.git"],
-)
-def test_asks_about_the_repository_the_url_names(answer_gh, remote_url):
-    commands = answer_gh("true\n")
+def test_asks_gh_about_the_repository_at_the_remote_url(answer_gh):
+    requests = answer_gh("true\n")
 
-    is_private_repository(remote_url)
+    is_private_repository("a-remote-url")
 
-    assert commands == [["gh", "api", "repos/someone/a-repository", "--jq", ".private"]]
+    ((command, environment),) = requests
+    assert command == ["gh", "api", "repos/{owner}/{repo}", "--jq", ".private"]
+    assert environment["GH_REPO"] == "a-remote-url"
 
 
 @pytest.mark.parametrize(("output", "is_private"), [("true\n", True), ("false\n", False)])
@@ -45,12 +43,6 @@ def test_does_not_take_a_repository_github_cannot_answer_for_as_private(answer_g
     answer_gh("true", exit_code=1)
 
     assert not is_private_repository("https://github.com/someone/a-repository")
-
-
-def test_does_not_take_a_remote_outside_github_as_private(answer_gh):
-    answer_gh("true")
-
-    assert not is_private_repository("../a-local-repository")
 
 
 def test_reads_the_profile_name(answer_gh):
