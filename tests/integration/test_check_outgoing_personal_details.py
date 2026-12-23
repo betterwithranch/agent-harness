@@ -3,7 +3,6 @@ import sys
 from unittest.mock import Mock
 
 import pytest
-from compose_ref_lines import compose_ref_lines
 
 import check_outgoing_personal_details
 from outgoing_push import OutgoingPush
@@ -14,7 +13,7 @@ PERSONAL_DETAILS = {"a-name": "a value"}
 
 
 @pytest.fixture(autouse=True)
-def hook_input(monkeypatch):
+def hook_input(monkeypatch, compose_ref_lines):
     monkeypatch.setattr(sys, "argv", ["hook", "origin", "a-url"])
     monkeypatch.setattr(sys, "stdin", io.StringIO(compose_ref_lines(PUSHED_SHA)))
 

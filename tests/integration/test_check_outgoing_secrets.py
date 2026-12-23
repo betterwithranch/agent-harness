@@ -3,8 +3,6 @@ import subprocess
 import sys
 from unittest.mock import Mock
 
-from compose_ref_lines import compose_ref_lines
-
 import check_outgoing_secrets
 from outgoing_push import OutgoingPush
 
@@ -13,7 +11,7 @@ DELETED_REF_SHA = "0" * 40
 NEW_COMMITS = ["c" * 40]
 
 
-def test_passes_a_push_that_only_deletes_refs():
+def test_passes_a_push_that_only_deletes_refs(compose_ref_lines):
     check = subprocess.run(
         [sys.executable, check_outgoing_secrets.__file__, "origin", "a-url"],
         input=compose_ref_lines(DELETED_REF_SHA),
@@ -24,7 +22,7 @@ def test_passes_a_push_that_only_deletes_refs():
     assert check.returncode == 0
 
 
-def test_returns_the_result_of_scanning_the_new_commits(monkeypatch):
+def test_returns_the_result_of_scanning_the_new_commits(monkeypatch, compose_ref_lines):
     monkeypatch.setattr(OutgoingPush, "find_new_commits", Mock(return_value=NEW_COMMITS))
     find_secrets = Mock(return_value=1)
     monkeypatch.setattr(check_outgoing_secrets, "find_secrets", find_secrets)
