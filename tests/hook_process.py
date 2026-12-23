@@ -1,15 +1,12 @@
 import json
 import subprocess
 import sys
-from pathlib import Path
 from types import ModuleType
-
-PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 
 
 class HookProcess:
     def __init__(self, module: ModuleType, environ: dict[str, str]) -> None:
-        self._command = [sys.executable, str(PLUGIN_ROOT), module.__name__]
+        self._command = [sys.executable, module.__file__]
         self._environ = environ
 
     def run(self, payload: dict[str, object]) -> "subprocess.CompletedProcess[str]":

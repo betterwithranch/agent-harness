@@ -4,7 +4,7 @@ import pytest
 from create_repository import create_repository
 from hook_process import HookProcess
 
-from hooks.claude import forward_to_repositories
+import forward_to_repositories
 
 
 @pytest.fixture

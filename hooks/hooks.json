@@ -37,8 +37,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}",
-              "hooks.claude.forward_to_repositories"
+              "${CLAUDE_PLUGIN_ROOT}/src/forward_to_repositories.py"
             ],
             "timeout": 1800
           }
