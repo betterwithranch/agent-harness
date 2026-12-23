@@ -9,25 +9,21 @@ from review_policy import REQUIRED_SKILLS
 from skill_run_tracking import RunCountTracker
 
 
-@pytest.fixture
-def isolated_environ():
-    inherited = {
-        name: value
-        for name, value in os.environ.items()
-        if not name.startswith(("GIT_", "CLAUDE_"))
-    }
-    return inherited | {
-        "GIT_CONFIG_GLOBAL": os.devnull,
-        "GIT_CONFIG_NOSYSTEM": "1",
-        "GIT_AUTHOR_NAME": "Someone",
-        "GIT_AUTHOR_EMAIL": "someone@example.invalid",
-        "GIT_COMMITTER_NAME": "Someone",
-        "GIT_COMMITTER_EMAIL": "someone@example.invalid",
-    }
+@pytest.fixture(autouse=True)
+def isolated_environ(monkeypatch):
+    for name in list(os.environ):
+        if name.startswith(("GIT_", "CLAUDE_")):
+            monkeypatch.delenv(name)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_AUTHOR_NAME", "Someone")
+    monkeypatch.setenv("GIT_AUTHOR_EMAIL", "someone@example.invalid")
+    monkeypatch.setenv("GIT_COMMITTER_NAME", "Someone")
+    monkeypatch.setenv("GIT_COMMITTER_EMAIL", "someone@example.invalid")
 
 
 @pytest.fixture
-def repository_with_remote(tmp_path, isolated_environ):
+def repository_with_remote(tmp_path):
     remote_path = tmp_path / "remote.git"
     repository_path = tmp_path / "work"
     for git_arguments in (
@@ -36,7 +32,7 @@ def repository_with_remote(tmp_path, isolated_environ):
         ("-C", str(repository_path), "remote", "add", "origin", str(remote_path)),
         ("-C", str(repository_path), "commit", "-q", "--allow-empty", "-m", "first"),
     ):
-        subprocess.run(["git", *git_arguments], env=isolated_environ, check=True)
+        subprocess.run(["git", *git_arguments], check=True)
     return repository_path
 
 
@@ -46,18 +42,21 @@ def env_file_path(tmp_path):
 
 
 @pytest.fixture
-def registered_push_hook(isolated_environ, plugin_environ, env_file_path):
-    environ = isolated_environ | plugin_environ | {"CLAUDE_ENV_FILE": str(env_file_path)}
-    HookProcess(register_push_hook, environ).run({}).check_returncode()
+def registered_push_hook(monkeypatch, plugin_environ, env_file_path):
+    for name, value in plugin_environ.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("CLAUDE_ENV_FILE", str(env_file_path))
+    HookProcess(register_push_hook, os.environ.copy()).run({}).check_returncode()
 
 
 @pytest.fixture
-def run_in_session_shell(isolated_environ, env_file_path, repository_with_remote):
+def run_in_session_shell(monkeypatch, env_file_path, repository_with_remote):
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "a-session")
+    monkeypatch.chdir(repository_with_remote)
+
     def run(command):
         return subprocess.run(
             ["bash", "-c", f". '{env_file_path}'\n{command}"],
-            cwd=repository_with_remote,
-            env=isolated_environ | {"CLAUDE_CODE_SESSION_ID": "a-session"},
             capture_output=True,
             text=True,
             check=False,

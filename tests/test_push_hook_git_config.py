@@ -2,14 +2,11 @@ import os
 import shlex
 import subprocess
 import sys
-from pathlib import Path
 
 from push_hook_git_config import compose_push_hook_registration
 
-SOURCE_DIRECTORY = Path(__file__).parents[1] / "src"
 
-
-def test_registration_adds_the_push_hook_after_existing_git_config_entries():
+def test_registration_adds_the_push_hook_after_existing_git_config_entries(pytestconfig):
     registration_commands = compose_push_hook_registration("/a data directory")
 
     listed_environment = subprocess.run(
@@ -30,7 +27,7 @@ def test_registration_adds_the_push_hook_after_existing_git_config_entries():
             "env",
             "CLAUDE_PLUGIN_DATA=/a data directory",
             sys.executable,
-            str(SOURCE_DIRECTORY / "check_required_skills.py"),
+            str(pytestconfig.rootpath / "src" / "check_required_skills.py"),
         ]
     )
     assert {
