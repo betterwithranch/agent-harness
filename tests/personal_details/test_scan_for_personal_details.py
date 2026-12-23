@@ -1,4 +1,5 @@
 import importlib
+from unittest.mock import ANY, Mock
 
 import pytest
 
@@ -13,11 +14,9 @@ SCAN_EXIT_CODE = 2
 
 @pytest.fixture
 def scans(monkeypatch):
-    ran = []
-    monkeypatch.setattr(
-        MODULE, "scan_outgoing_commits", lambda *scan: ran.append(scan) or SCAN_EXIT_CODE
-    )
-    return ran
+    scan_commits = Mock(return_value=SCAN_EXIT_CODE)
+    monkeypatch.setattr(MODULE, "scan_outgoing_commits", scan_commits)
+    return scan_commits
 
 
 @pytest.fixture(autouse=True)
@@ -38,17 +37,18 @@ def test_scans_nothing_for_a_private_repository(scans, monkeypatch):
     monkeypatch.setattr(MODULE, "is_private_repository", lambda url: True)
 
     assert scan() == 0
-    assert scans == []
+    scans.assert_not_called()
 
 
 def test_returns_the_exit_code_of_the_scan(scans):
     assert scan() == SCAN_EXIT_CODE
+    scans.assert_called_once_with("origin", PUSHED_SHAS, ANY)
 
 
 def test_scans_with_a_content_rule_and_a_file_name_rule_for_each_value(scans):
     scan()
 
-    ((_, _, rules),) = scans
+    rules = scans.call_args.args[2]
     assert rules.split("\n") == [
         "[[rules]]",
         'id = "account-email"',
@@ -69,7 +69,7 @@ def test_scans_with_a_content_rule_and_a_file_name_rule_for_each_value(scans):
 def test_leaves_out_a_value_that_is_unknown(scans):
     scan(account_email="")
 
-    ((_, _, rules),) = scans
+    rules = scans.call_args.args[2]
     assert "account-email" not in rules
 
 
@@ -77,4 +77,4 @@ def test_scans_nothing_when_no_value_is_known(scans, monkeypatch):
     monkeypatch.setattr(MODULE, "read_profile_name", lambda: "")
 
     assert scan(account_email="") == 0
-    assert scans == []
+    scans.assert_not_called()

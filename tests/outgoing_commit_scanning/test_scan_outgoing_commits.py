@@ -1,4 +1,5 @@
 import subprocess
+from unittest.mock import Mock
 
 import pytest
 
@@ -56,27 +57,22 @@ def test_scans_the_selected_commits_for_secrets(commands):
 
 
 @pytest.fixture
-def scan_environments(monkeypatch):
-    environments = []
-
-    def run(command, **options):
-        environments.append(options.get("env"))
-        return subprocess.CompletedProcess(command, 0, stdout=OUTGOING_SHAS)
-
+def successful_run(monkeypatch):
+    run = Mock(return_value=subprocess.CompletedProcess("a-command", 0, stdout=OUTGOING_SHAS))
     monkeypatch.setattr(subprocess, "run", run)
-    return environments
+    return run
 
 
-def test_scans_with_the_rules_it_is_given(scan_environments):
+def test_scans_with_the_rules_it_is_given(successful_run):
     scan_outgoing_commits("origin", [PUSHED_SHA], "some rules")
 
-    assert scan_environments[1]["BETTERLEAKS_CONFIG_TOML"] == "some rules"
+    assert successful_run.call_args.kwargs["env"]["BETTERLEAKS_CONFIG_TOML"] == "some rules"
 
 
-def test_leaves_the_environment_alone_without_rules(scan_environments):
+def test_leaves_the_environment_alone_without_rules(successful_run):
     scan_outgoing_commits("origin", [PUSHED_SHA])
 
-    assert scan_environments[1] is None
+    assert successful_run.call_args.kwargs["env"] is None
 
 
 def test_returns_the_exit_code_of_the_scan(commands):

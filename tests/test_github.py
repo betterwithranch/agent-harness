@@ -1,5 +1,7 @@
+import os
 import shutil
 import subprocess
+from unittest.mock import Mock
 
 import pytest
 
@@ -8,28 +10,27 @@ from github import is_private_repository, read_profile_name
 
 @pytest.fixture
 def answer_gh(monkeypatch):
-    requests = []
-
     def answer(output, exit_code=0):
-        def run(command, **options):
-            requests.append((command, options["env"]))
-            return subprocess.CompletedProcess(command, exit_code, stdout=output)
-
+        run = Mock(return_value=subprocess.CompletedProcess("gh", exit_code, stdout=output))
         monkeypatch.setattr(shutil, "which", lambda name: name)
         monkeypatch.setattr(subprocess, "run", run)
-        return requests
+        return run
 
     return answer
 
 
 def test_asks_gh_about_the_repository_at_the_remote_url(answer_gh):
-    requests = answer_gh("true\n")
+    run = answer_gh("true\n")
 
     is_private_repository("a-remote-url")
 
-    ((command, environment),) = requests
-    assert command == ["gh", "api", "repos/{owner}/{repo}", "--jq", ".private"]
-    assert environment["GH_REPO"] == "a-remote-url"
+    run.assert_called_once_with(
+        ["gh", "api", "repos/{owner}/{repo}", "--jq", ".private"],
+        env={**os.environ, "GH_REPO": "a-remote-url"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 @pytest.mark.parametrize(("output", "is_private"), [("true\n", True), ("false\n", False)])
