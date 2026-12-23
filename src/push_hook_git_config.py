@@ -5,7 +5,7 @@ from pathlib import Path
 from skill_run_tracking.run_count_store import PLUGIN_DATA_DIRECTORY_VARIABLE
 
 CHECK_REQUIRED_SKILLS_SCRIPT = Path(__file__).with_name("check_required_skills.py")
-CHECK_FOR_PRIVATE_DATA_SCRIPT = Path(__file__).with_name("check_for_private_data.py")
+CHECK_FOR_PERSONAL_DETAILS_SCRIPT = Path(__file__).with_name("check_for_personal_details.py")
 
 
 def _compose_git_config_append(key: str, quoted_value: str) -> str:
@@ -30,5 +30,5 @@ def compose_push_hook_registration(plugin_data_directory: str) -> str:
         "check-required-skills",
         ["env", data_directory_assignment, sys.executable, str(CHECK_REQUIRED_SKILLS_SCRIPT)],
     ) + _compose_pre_push_hook(
-        "check-for-private-data", [sys.executable, str(CHECK_FOR_PRIVATE_DATA_SCRIPT)]
+        "check-for-personal-details", [sys.executable, str(CHECK_FOR_PERSONAL_DETAILS_SCRIPT)]
     )

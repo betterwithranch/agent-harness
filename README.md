@@ -1,7 +1,7 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds three hook sets: the review gate, the private data check and hook forwarding.
+holds three hook sets: the review gate, the personal details check and hook forwarding.
 
 ## Review gate
 
@@ -51,26 +51,20 @@ Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
 which also blocks pushes again until every required skill is run again.
 
-## Private data check
+## Personal details check
 
-A second git `pre-push` hook, registered with the review gate's, blocks a push whose outgoing
-commits add an API or private key, or your account email. It reads the added lines, new file
-names and commit and tag messages of the commits the remote doesn't have yet. A block names the
-kind and the place, never the value.
+A second git `pre-push` hook, registered with the review gate's, blocks a push to a public
+repository when the outgoing commits would publish your account email or full name. It searches
+their messages, file names and added lines.
 
-The keys it knows are GitHub, Anthropic, OpenAI, AWS, Stripe live and Slack keys, and PEM
-and PGP private keys. The email is read from `CLAUDE_CODE_USER_EMAIL`.
+The email is read from `CLAUDE_CODE_USER_EMAIL` and the name from your GitHub profile. Only a
+repository that `gh` reports as private is skipped. When that can't be determined, such as with
+no `gh`, another host or a local path, the push is checked.
 
 ### Limits
 
-- With `CLAUDE_CODE_USER_EMAIL` unset, the email isn't checked.
-- Author and committer addresses, and branch and tag names, aren't checked. The email in a
-  message is, including in a `Signed-off-by` line.
-- A key or the email that a commit doesn't add, such as one already in a file it changes,
-  isn't checked.
-- A push to a URL, or to a remote not yet fetched from, checks the whole history.
-- What an octopus merge changes beyond its parents isn't checked.
-- A ref that points straight at a file or folder, instead of a commit or tag, isn't checked.
+- A value that can't be read isn't checked.
+- Commit authors and committers, tag messages, and branch and tag names aren't checked.
 - The review gate's limits on when its hook runs apply to this one too.
 
 ## Hook forwarding
