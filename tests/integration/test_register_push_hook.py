@@ -1,7 +1,7 @@
 from run_hook_script import run_hook_script
 
 import register_push_hook
-from push_hooks import format_push_hook_registration_commands
+from push_hooks import format_registrations
 
 
 def test_keeps_what_the_env_file_already_has_when_registering_the_push_hook(
@@ -14,5 +14,5 @@ def test_keeps_what_the_env_file_already_has_when_registering_the_push_hook(
 
     run_hook_script(register_push_hook, {}).check_returncode()
 
-    registration_commands = format_push_hook_registration_commands(str(plugin_data_directory))
+    registration_commands = format_registrations(str(plugin_data_directory))
     assert env_file_path.read_text() == existing_content + registration_commands
