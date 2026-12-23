@@ -8,22 +8,13 @@ READ_LINKED_WORKTREE_OBJECTS_OPTION = "--allow-external-objects"
 
 
 class CommitScanner:
-    def __init__(self, environment_settings: dict[str, str]) -> None:
-        self._environment_settings = environment_settings
-
-    @classmethod
-    def for_secrets(cls) -> "CommitScanner":
-        return cls(environment_settings={})
-
-    @classmethod
-    def for_personal_details(cls, personal_details: dict[str, str]) -> "CommitScanner":
-        return cls(
-            environment_settings={"BETTERLEAKS_CONFIG_TOML": format_search_rules(personal_details)}
-        )
+    def __init__(self, forbidden_values: dict[str, str]) -> None:
+        self._forbidden_values = forbidden_values
 
     def scan(self, commits: list[str]) -> int:
         if not commits:
             return 0
+        rules = format_search_rules(self._forbidden_values)
         try:
             return subprocess.run(
                 [
@@ -36,7 +27,7 @@ class CommitScanner:
                     "--redact",
                 ],
                 input="".join(f"{commit}\n" for commit in commits),
-                env={**os.environ, **self._environment_settings},
+                env={**os.environ, "BETTERLEAKS_CONFIG_TOML": rules},
                 text=True,
                 check=False,
             ).returncode

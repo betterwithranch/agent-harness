@@ -8,9 +8,8 @@ from personal_details import read_personal_details
 
 def main() -> int:
     push = OutgoingPush.from_hook_input(sys.argv, sys.stdin)
-    if is_private_repository(push.remote_url):
-        return 0
-    return CommitScanner.for_personal_details(read_personal_details()).scan(push.find_new_commits())
+    forbidden_values = {} if is_private_repository(push.remote_url) else read_personal_details()
+    return CommitScanner(forbidden_values).scan(push.find_new_commits())
 
 
 if __name__ == "__main__":

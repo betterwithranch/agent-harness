@@ -1,4 +1,3 @@
-import os
 import subprocess
 from unittest.mock import Mock
 
@@ -8,7 +7,7 @@ from commit_scanner import CommitScanner
 from commit_scanner.search_rules import format_search_rules
 
 COMMITS = ["a" * 40, "b" * 40]
-PERSONAL_DETAILS = {"a-name": "a value"}
+FORBIDDEN_VALUES = {"a-name": "a value"}
 SCAN_EXIT_CODE = 2
 
 
@@ -21,7 +20,7 @@ def run_betterleaks(monkeypatch):
 
 @pytest.fixture
 def scanner():
-    return CommitScanner.for_secrets()
+    return CommitScanner(FORBIDDEN_VALUES)
 
 
 def test_runs_betterleaks_over_a_commit_list(run_betterleaks, scanner):
@@ -44,6 +43,13 @@ def test_lists_the_given_commits_for_betterleaks(run_betterleaks, scanner):
     assert run_betterleaks.call_args.kwargs["input"] == f"{'a' * 40}\n{'b' * 40}\n"
 
 
+def test_scans_with_the_rules_formatted_for_the_forbidden_values(run_betterleaks, scanner):
+    scanner.scan(COMMITS)
+
+    environment = run_betterleaks.call_args.kwargs["env"]
+    assert environment["BETTERLEAKS_CONFIG_TOML"] == format_search_rules(FORBIDDEN_VALUES)
+
+
 def test_returns_the_exit_code_of_the_scan(run_betterleaks, scanner):
     assert scanner.scan(COMMITS) == SCAN_EXIT_CODE
 
@@ -64,16 +70,3 @@ def test_prints_the_install_command_when_betterleaks_is_missing(run_betterleaks,
     scanner.scan(COMMITS)
 
     assert "pip install betterleaks-cli" in capsys.readouterr().err
-
-
-def test_scans_for_secrets_with_the_default_rules(run_betterleaks):
-    CommitScanner.for_secrets().scan(COMMITS)
-
-    assert run_betterleaks.call_args.kwargs["env"] == os.environ
-
-
-def test_scans_for_personal_details_with_the_rules_formatted_for_them(run_betterleaks):
-    CommitScanner.for_personal_details(PERSONAL_DETAILS).scan(COMMITS)
-
-    environment = run_betterleaks.call_args.kwargs["env"]
-    assert environment["BETTERLEAKS_CONFIG_TOML"] == format_search_rules(PERSONAL_DETAILS)
