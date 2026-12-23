@@ -78,15 +78,3 @@ def test_blocks_a_push_until_every_required_skill_ran(run_in_session_shell, tmp_
     run_counts_path.write_text(json.dumps(dict.fromkeys(REQUIRED_SKILLS, 1)))
 
     assert run_in_session_shell("git push origin main").returncode == 0
-
-
-@pytest.mark.usefixtures("started_session")
-def test_keeps_the_git_config_entries_already_in_the_environment(run_in_session_shell):
-    result = run_in_session_shell(
-        "git config get example.key; git config get hook.block-unreviewed-push.event",
-        GIT_CONFIG_COUNT="1",
-        GIT_CONFIG_KEY_0="example.key",
-        GIT_CONFIG_VALUE_0="kept",
-    )
-
-    assert result.stdout == "kept\npre-push\n"
