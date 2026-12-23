@@ -2,6 +2,7 @@ import os
 import subprocess
 from dataclasses import dataclass
 
+from target_repository.hook_result import HookResult
 from target_repository.repository import Repository
 
 
@@ -9,8 +10,8 @@ from target_repository.repository import Repository
 class Hook:
     command: str
 
-    def run(self, repository: Repository, payload: str) -> "subprocess.CompletedProcess[str]":
-        return subprocess.run(
+    def run(self, repository: Repository, payload: str) -> HookResult:
+        process = subprocess.run(
             self.command,
             shell=True,
             cwd=repository.path,
@@ -20,3 +21,4 @@ class Hook:
             text=True,
             check=False,
         )
+        return HookResult(process.returncode, process.stdout, process.stderr)

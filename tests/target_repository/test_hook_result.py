@@ -1,0 +1,17 @@
+import pytest
+
+from target_repository import HookResult
+
+
+@pytest.mark.parametrize(
+    ("exit_code", "stdout", "stderr", "block_reason"),
+    [
+        (2, "", "broken\n", "broken"),
+        (0, '{"decision": "block", "reason": "fix it"}', "", "fix it"),
+        (0, '{"systemMessage": "a warning"}', "", None),
+        (0, "", "", None),
+        (1, "", "crashed", None),
+    ],
+)
+def test_block_reason_is_why_the_agent_must_keep_working(exit_code, stdout, stderr, block_reason):
+    assert HookResult(exit_code, stdout, stderr).block_reason == block_reason

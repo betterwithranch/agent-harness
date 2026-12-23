@@ -1,27 +1,25 @@
 import json
 from dataclasses import dataclass
-from enum import Enum
 
 from target_repository.hook import Hook
 from target_repository.repository import Repository
 
 
-class HookEvent(str, Enum):
-    SESSION_START = "SessionStart"
-    STOP = "Stop"
-
-
 @dataclass(frozen=True)
 class Hooks:
-    groups_by_event: dict[str, list[dict]]
+    session_start: list[Hook]
+    stop: list[Hook]
 
     @classmethod
     def from_repository(cls, repository: Repository) -> "Hooks":
         settings_file = repository.path / ".claude" / "settings.json"
+        settings = json.loads(settings_file.read_text()) if settings_file.exists() else {}
+        events = settings.get("hooks", {})
         return cls(
-            json.loads(settings_file.read_text()).get("hooks", {}) if settings_file.exists() else {}
+            session_start=_hooks_in(events.get("SessionStart", [])),
+            stop=_hooks_in(events.get("Stop", [])),
         )
 
-    def on(self, event: HookEvent) -> list[Hook]:
-        groups = self.groups_by_event.get(event.value, [])
-        return [Hook(hook["command"]) for group in groups for hook in group["hooks"]]
+
+def _hooks_in(groups: list[dict]) -> list[Hook]:
+    return [Hook(hook["command"]) for group in groups for hook in group["hooks"]]

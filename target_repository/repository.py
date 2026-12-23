@@ -7,10 +7,10 @@ class Repository:
     path: Path
 
     @classmethod
-    def all_in(cls, start_directory: Path) -> "list[Repository]":
-        if _is_repository(start_directory):
-            return [cls(start_directory)]
-        return [cls(path) for path in sorted(start_directory.iterdir()) if _is_repository(path)]
+    def all_in(cls, project_directory: Path) -> "list[Repository]":
+        if _is_repository(project_directory):
+            return [cls(project_directory)]
+        return [cls(path) for path in sorted(project_directory.iterdir()) if _is_repository(path)]
 
 
 def _is_repository(directory: Path) -> bool:
