@@ -12,11 +12,13 @@ ACCOUNT_EMAIL = "someone@example.invalid"
 @pytest.fixture
 def run_check_on_outgoing_file(tmp_path, monkeypatch):
     def run(content):
-        batch_output_path = tmp_path / "batch_output"
-        batch_output_path.write_text(f"1111111111 blob {len(content)} notes.txt\n{content}\n")
+        patches_path = tmp_path / "patches"
+        patches_path.write_text(
+            f"diff --git a/notes.txt b/notes.txt\n+++ b/notes.txt\n@@ -0,0 +1 @@\n+{content}\n"
+        )
         fake_git_path = tmp_path / "git"
         fake_git_path.write_text(
-            f'#!/bin/sh\nif [ "$1" = cat-file ]; then cat "{batch_output_path}"; fi\n'
+            f'#!/bin/sh\ncase "$*" in *--patch*) cat "{patches_path}" ;; esac\n'
         )
         fake_git_path.chmod(0o755)
         monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)

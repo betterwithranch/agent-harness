@@ -23,8 +23,8 @@ def find_private_data(
 ) -> tuple[str, ...]:
     findings = []
     for name, content in named_contents:
-        is_name_private = _find_kinds(name.encode(), account_email)
-        location = "a file with a private name" if is_name_private else name
+        kinds_in_name = _find_kinds(name.encode(), account_email)
+        location = "a file with a private name" if kinds_in_name else name
         kinds = _find_kinds(content, account_email)
         findings += [f"{kind} in {location}" for kind in kinds]
     return tuple(dict.fromkeys(findings))

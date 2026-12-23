@@ -54,9 +54,9 @@ which also blocks pushes again until every required skill is run again.
 ## Private data check
 
 A second git `pre-push` hook, registered with the review gate's, blocks a push whose outgoing
-commits hold an API or private key, or your account email. It reads the files, file names and
-commit and tag messages that the remote doesn't have yet. A block names the kind and the place,
-never the value.
+commits add an API or private key, or your account email. It reads the added lines, new file
+names and commit and tag messages of the commits the remote doesn't have yet. A block names the
+kind and the place, never the value.
 
 The keys it knows are GitHub, Anthropic, OpenAI, AWS, Stripe live and Slack keys, and PEM
 private keys. The email is read from `CLAUDE_CODE_USER_EMAIL`.
@@ -66,8 +66,8 @@ private keys. The email is read from `CLAUDE_CODE_USER_EMAIL`.
 - With `CLAUDE_CODE_USER_EMAIL` unset, the email isn't checked.
 - Author and committer addresses, and branch and tag names, aren't checked. The email in a
   message is, including in a `Signed-off-by` line.
-- A file and a folder's list of names are read whole, so changing one that already holds a
-  key or the email blocks the upload.
+- A key or the email that a commit doesn't add, such as one already in a file it changes,
+  isn't checked.
 - A push to a URL instead of a named remote checks the whole history.
 - The review gate's limits on when its hook runs apply to this one too.
 

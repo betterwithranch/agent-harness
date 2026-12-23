@@ -1,5 +1,10 @@
+import io
 import subprocess
 from collections.abc import Iterator
+
+# Only what a commit adds is read, so a remote's existing content can't block every later change.
+# A merge is read for what it changed beyond merging its parents.
+_DIFF_OPTIONS = ("--format=", "--diff-merges=remerge")
 
 
 def parse_pushed_object_ids(pre_push_input: str) -> tuple[str, ...]:
@@ -8,35 +13,74 @@ def parse_pushed_object_ids(pre_push_input: str) -> tuple[str, ...]:
     return tuple(object_id for object_id in object_ids if object_id.strip("0"))
 
 
-def compose_outgoing_listing_command(remote_name: str, object_ids: tuple[str, ...]) -> list[str]:
-    return ["git", "rev-list", "--objects", *object_ids, "--not", f"--remotes={remote_name}"]
+def compose_outgoing_commands(
+    remote_name: str, object_ids: tuple[str, ...]
+) -> tuple[list[str], list[str], list[str]]:
+    outgoing = [*object_ids, "--not", f"--remotes={remote_name}"]
+    list_commits_and_tags = [
+        *("git", "rev-list", "--objects", "--no-object-names", "--filter=tree:0"),
+        *outgoing,
+    ]
+    show_patches = [
+        *("git", "-c", "core.quotePath=false", "log", "--patch", "--unified=0", "--text"),
+        *("--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"),
+        *_DIFF_OPTIONS,
+        *outgoing,
+    ]
+    show_new_file_names = [
+        *("git", "log", "--name-only", "-z", "--diff-filter=ACR"),
+        *_DIFF_OPTIONS,
+        *outgoing,
+    ]
+    return list_commits_and_tags, show_patches, show_new_file_names
 
 
-def parse_outgoing_content(batch_output: bytes) -> Iterator[tuple[str, bytes]]:
-    offset = 0
-    while offset < len(batch_output):
-        content_start = batch_output.index(b"\n", offset) + 1
-        header = batch_output[offset : content_start - 1].decode(errors="replace")
-        object_id, object_type, size, path = header.split(" ", 3)
-        content = batch_output[content_start : content_start + int(size)]
-        offset = content_start + int(size) + 1
-        if object_type == "blob":
-            yield path, content
-        # A renamed or copied file adds no blob, so its new name shows only in a tree.
-        elif object_type == "tree":
-            yield f"the file names in {path or 'the top folder'}", content
-        else:
-            # The message only: a commit's headers always carry its author's email.
+def parse_messages(batch_output: bytes) -> Iterator[tuple[str, bytes]]:
+    stream = io.BytesIO(batch_output)
+    while header := stream.readline():
+        object_id, object_type, size = header.decode().split()[:3]
+        content = stream.read(int(size))
+        stream.read(1)
+        # The message only: a commit's headers always carry its author's email.
+        if object_type in ("commit", "tag"):
             yield f"the message of {object_type} {object_id[:7]}", content.partition(b"\n\n")[2]
+
+
+def parse_added_lines(patches: bytes) -> Iterator[tuple[str, bytes]]:
+    path, added_lines, is_in_hunk = "", [], False
+    for line in [*patches.split(b"\n"), b"diff --git "]:
+        if line.startswith(b"diff --git "):
+            if added_lines:
+                yield path, b"\n".join(added_lines)
+            added_lines, is_in_hunk = [], False
+        elif line.startswith(b"@@"):
+            is_in_hunk = True
+        elif is_in_hunk and line.startswith(b"+"):
+            added_lines.append(line[1:])
+        elif not is_in_hunk and line.startswith(b"+++ "):
+            path = line[4:].rstrip(b"\t").removeprefix(b"b/").decode(errors="replace")
+
+
+def parse_file_names(name_output: bytes) -> Iterator[tuple[str, bytes]]:
+    for name in name_output.split(b"\0"):
+        if name := name.strip(b"\n"):
+            yield name.decode(errors="replace"), name
+
+
+def _run(command: list[str], stdin: bytes = b"") -> bytes:
+    return subprocess.run(command, input=stdin, stdout=subprocess.PIPE, check=True).stdout
 
 
 def read_outgoing_content(
     remote_name: str, object_ids: tuple[str, ...]
 ) -> Iterator[tuple[str, bytes]]:
-    listing_command = compose_outgoing_listing_command(remote_name, object_ids)
-    listing = subprocess.run(listing_command, stdout=subprocess.PIPE, check=True).stdout
-    header_format = "--batch=%(objectname) %(objecttype) %(objectsize) %(rest)"
-    batch_output = subprocess.run(
-        ["git", "cat-file", header_format], input=listing, stdout=subprocess.PIPE, check=True
-    ).stdout
-    return parse_outgoing_content(batch_output)
+    # With no ids, `git log` would read the checked-out branch.
+    if not object_ids:
+        return
+    list_commits_and_tags, show_patches, show_new_file_names = compose_outgoing_commands(
+        remote_name, object_ids
+    )
+    batch_output = _run(["git", "cat-file", "--batch"], _run(list_commits_and_tags))
+    yield from parse_messages(batch_output)
+    yield from parse_added_lines(_run(show_patches))
+    yield from parse_file_names(_run(show_new_file_names))
