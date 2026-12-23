@@ -15,21 +15,24 @@ def main() -> None:
         text=True,
         check=True,
     ).stdout
-    scan = subprocess.run(
-        [
-            "betterleaks",
-            "git",
-            ".",
-            "--commit-list-file=-",
-            "--include=merges,commit-messages",
-            # A linked worktree's objects are outside its directory.
-            "--allow-external-objects",
-            "--redact",
-        ],
-        input=outgoing_shas,
-        text=True,
-        check=False,
-    )
+    try:
+        scan = subprocess.run(
+            [
+                "betterleaks",
+                "git",
+                ".",
+                "--commit-list-file=-",
+                "--include=merges,commit-messages",
+                # A linked worktree's objects are outside its directory.
+                "--allow-external-objects",
+                "--redact",
+            ],
+            input=outgoing_shas,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError:
+        sys.exit("Install betterleaks to push: pip install betterleaks-cli")
     sys.exit(scan.returncode)
 
 
