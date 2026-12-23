@@ -1,26 +1,21 @@
 import json
 import os
 
-import pytest
-
 import check_git_version
 from minimum_git_version import format_git_upgrade_notice
 
 
-@pytest.fixture
-def run_check_with_git_version(tmp_path, monkeypatch, run_hook_script):
-    def run(git_version):
-        fake_git_path = tmp_path / "git"
-        fake_git_path.write_text(f"#!/bin/sh\necho 'git version {git_version}'\n")
-        fake_git_path.chmod(0o755)
-        monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
-        return run_hook_script(check_git_version, {})
-
-    return run
+def put_git_on_path(git_version, directory, monkeypatch):
+    fake_git_path = directory / "git"
+    fake_git_path.write_text(f"#!/bin/sh\necho 'git version {git_version}'\n")
+    fake_git_path.chmod(0o755)
+    monkeypatch.setenv("PATH", str(directory), prepend=os.pathsep)
 
 
-def test_blocks_a_prompt_on_an_older_git(run_check_with_git_version):
-    output = json.loads(run_check_with_git_version("2.43.0").stdout)
+def test_blocks_a_prompt_on_an_older_git(tmp_path, monkeypatch, run_hook_script):
+    put_git_on_path("2.43.0", tmp_path, monkeypatch)
+
+    output = json.loads(run_hook_script(check_git_version, {}).stdout)
 
     assert output == {
         "decision": "block",
@@ -28,7 +23,9 @@ def test_blocks_a_prompt_on_an_older_git(run_check_with_git_version):
     }
 
 
-def test_allows_a_prompt_on_a_new_enough_git(run_check_with_git_version):
-    result = run_check_with_git_version("2.56.1")
+def test_allows_a_prompt_on_a_new_enough_git(tmp_path, monkeypatch, run_hook_script):
+    put_git_on_path("2.56.1", tmp_path, monkeypatch)
+
+    result = run_hook_script(check_git_version, {})
 
     assert (result.returncode, result.stdout) == (0, "")
