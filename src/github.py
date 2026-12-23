@@ -8,14 +8,17 @@ def _read_from_github(endpoint: str, field: str, environment: dict[str, str] | N
         return ""
     command = ["gh", "api", endpoint, "--jq", field]
     result = subprocess.run(command, env=environment, capture_output=True, text=True, check=False)
-    # A failed request prints its error to stdout.
-    return result.stdout.strip() if result.returncode == 0 else ""
+    request_failed = result.returncode != 0
+    value_or_error_message = result.stdout.strip()
+    return "" if request_failed else value_or_error_message
+
+
+def _compose_environment_selecting_repository(remote_url: str) -> dict[str, str]:
+    return {**os.environ, "GH_REPO": remote_url}
 
 
 def is_private_repository(remote_url: str) -> bool:
-    # gh fills `{owner}` and `{repo}` from GH_REPO. A URL works there, though only OWNER/REPO
-    # is documented.
-    environment = {**os.environ, "GH_REPO": remote_url}
+    environment = _compose_environment_selecting_repository(remote_url)
     return _read_from_github("repos/{owner}/{repo}", ".private", environment) == "true"
 
 
