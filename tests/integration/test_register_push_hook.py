@@ -1,11 +1,9 @@
-from run_hook_script import run_hook_script
-
 import register_push_hook
 from push_hooks import format_registrations
 
 
 def test_keeps_what_the_env_file_already_has_when_registering_the_push_hook(
-    tmp_path, plugin_data_directory, monkeypatch
+    tmp_path, plugin_data_directory, monkeypatch, run_hook_script
 ):
     env_file_path = tmp_path / "env.sh"
     existing_content = "export SET_BY_ANOTHER_HOOK=1\n"

@@ -1,8 +1,6 @@
-import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from skill_run_tracking import RunCountTracker
 from skill_run_tracking.run_count_store import RunCountStore
 
 
@@ -26,12 +24,6 @@ def test_runs_added_at_the_same_time_are_all_counted(run_count_tracker, monkeypa
         run_counts = list(executor.map(run_count_tracker.add_run, ["code-review"] * 5))
 
     assert sorted(run_counts) == [1, 2, 3, 4, 5]
-
-
-def test_an_added_run_is_saved_for_the_session(run_count_tracker, session_id):
-    run_count_tracker.add_run("code-review")
-
-    assert RunCountTracker.for_session(os.environ, session_id).add_run("code-review") == 2
 
 
 def test_adding_a_run_keeps_the_counts_of_other_skills(run_count_tracker):

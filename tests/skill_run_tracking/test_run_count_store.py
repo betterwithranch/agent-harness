@@ -1,4 +1,5 @@
 import os
+from unittest.mock import Mock
 
 import pytest
 
@@ -8,10 +9,6 @@ from skill_run_tracking.run_count_store import RunCountStore
 @pytest.fixture
 def run_count_store(plugin_data_directory, session_id):
     return RunCountStore.for_session(os.environ, session_id)
-
-
-def _raise_os_error(*_):
-    raise OSError
 
 
 def test_reads_what_was_written_for_the_same_session(run_count_store):
@@ -28,7 +25,7 @@ def test_sessions_keep_separate_counts(run_count_store):
 
 def test_an_interrupted_write_keeps_the_previous_counts(run_count_store, monkeypatch):
     run_count_store.write({"code-review": 1})
-    monkeypatch.setattr(os, "replace", _raise_os_error)
+    monkeypatch.setattr(os, "replace", Mock(side_effect=OSError))
 
     with pytest.raises(OSError):
         run_count_store.write({"code-review": 2})
@@ -38,7 +35,7 @@ def test_an_interrupted_write_keeps_the_previous_counts(run_count_store, monkeyp
 
 def test_an_interrupted_write_leaves_no_temporary_file(run_count_store, monkeypatch):
     run_count_store.write({"code-review": 1})
-    monkeypatch.setattr(os, "replace", _raise_os_error)
+    monkeypatch.setattr(os, "replace", Mock(side_effect=OSError))
 
     with pytest.raises(OSError):
         run_count_store.write({"code-review": 2})
