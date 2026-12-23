@@ -2,7 +2,7 @@ import subprocess
 
 import pytest
 
-from secret_scanning import scan_outgoing_commits
+from outgoing_commit_scanning import scan_outgoing_commits
 
 PUSHED_SHA = "a" * 40
 OUTGOING_SHAS = "c" * 40 + "\n"

@@ -1,5 +1,5 @@
 from github import is_private_repository, read_profile_name
-from secret_scanning import scan_outgoing_commits
+from outgoing_commit_scanning import scan_outgoing_commits
 
 
 def _compose_rule(rule_id: str, matched_part: str, value: str) -> str:
