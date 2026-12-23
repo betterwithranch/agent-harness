@@ -1,13 +1,5 @@
-import pytest
-
 from review_gate import compose_pending_skills_notice, find_pending_skills
 from review_policy import REQUIRED_SKILLS
-from skill_run_tracking import RunCountTracker
-
-
-@pytest.fixture
-def run_count_tracker(plugin_environ):
-    return RunCountTracker.for_session(plugin_environ, "a-session")
 
 
 def test_every_required_skill_is_pending_before_any_run(run_count_tracker):

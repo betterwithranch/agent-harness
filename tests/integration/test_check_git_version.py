@@ -2,7 +2,7 @@ import json
 import os
 
 import pytest
-from hook_process import HookProcess
+from run_hook_script import run_hook_script
 
 import check_git_version
 
@@ -14,7 +14,7 @@ def run_check_with_git_version(tmp_path, monkeypatch):
         fake_git_path.write_text(f"#!/bin/sh\necho 'git version {git_version}'\n")
         fake_git_path.chmod(0o755)
         monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
-        return HookProcess(check_git_version, os.environ.copy()).run({})
+        return run_hook_script(check_git_version, {})
 
     return run
 
