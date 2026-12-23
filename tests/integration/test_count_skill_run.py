@@ -4,7 +4,7 @@ import pytest
 from hook_process import HookProcess
 
 import count_skill_run
-from review_gate import RunCounts, RunCountsFile, compose_run_cap_notice
+from review_gate import RunCountsFile, RunCountTracker, compose_run_cap_notice
 
 
 @pytest.mark.parametrize(
@@ -15,7 +15,9 @@ from review_gate import RunCounts, RunCountsFile, compose_run_cap_notice
     ],
 )
 def test_reports_the_cap_to_the_event_that_ran_the_skill(plugin_environ, event_fields):
-    RunCountsFile.for_session(plugin_environ, "a-session").write(RunCounts({"code-review": 2}))
+    RunCountsFile.for_session(plugin_environ, "a-session").write(
+        RunCountTracker({"code-review": 2})
+    )
 
     result = HookProcess(count_skill_run, plugin_environ).run(
         {"session_id": "a-session"} | event_fields
@@ -31,7 +33,7 @@ def test_reports_the_cap_to_the_event_that_ran_the_skill(plugin_environ, event_f
 
 @pytest.mark.parametrize(
     ("skill", "counts"),
-    [("code-review", RunCounts({"code-review": 1})), ("simplify", RunCounts())],
+    [("code-review", RunCountTracker({"code-review": 1})), ("simplify", RunCountTracker())],
 )
 def test_says_nothing_below_the_cap_and_counts_only_required_skills(plugin_environ, skill, counts):
     payload = {

@@ -2,7 +2,7 @@ from dataclasses import dataclass, field
 
 
 @dataclass
-class RunCounts:
+class RunCountTracker:
     by_skill: dict[str, int] = field(default_factory=dict)
 
     def count_of(self, skill: str) -> int:
