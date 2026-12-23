@@ -1,33 +1,17 @@
-import shlex
+import re
 
-SKIP_FLAG = "--no-verify"
-COMMAND_SEPARATORS = ";&|()\n"
-
-
-def _split_words(command: str) -> list[str]:
-    lexer = shlex.shlex(
-        command.replace("\\\n", ""), posix=True, punctuation_chars=COMMAND_SEPARATORS + "<>"
-    )
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    return list(lexer)
-
-
-def _is_push_without_hooks(words: list[str]) -> bool:
-    remaining = iter(words)
-    return all(word in remaining for word in ("git", "push", SKIP_FLAG))
+QUOTED_TEXT_OR_COMMENT = re.compile(
+    r"""\\.|'[^']*'|"(?:\\.|[^"\\])*"|(?<![^\s;&|()`])#[^\n]*""", re.DOTALL
+)
+# The `&` of a redirection such as `2>&1` doesn't end a command.
+COMMAND_SEPARATOR = re.compile(r"[;|()`\n]|(?<![<>])&(?!>)")
+PUSH_WITHOUT_HOOKS = re.compile(
+    r"(?<![^\s/])git"
+    r"(?:\s+(?:(?:-C|-c|--git-dir|--work-tree)\s+\S+|-\S+))*"
+    r"\s+push(?:\s+\S+)*?\s+--no-verify(?!\S)"
+)
 
 
 def skips_push_hooks(command: str) -> bool:
-    if SKIP_FLAG not in command:
-        return False
-    simple_command: list[str] = []
-    for word in [*_split_words(command), ";"]:
-        if set(word) <= set(COMMAND_SEPARATORS):
-            if _is_push_without_hooks(simple_command):
-                return True
-            simple_command = []
-        else:
-            simple_command.append(word)
-    return False
+    unquoted = QUOTED_TEXT_OR_COMMENT.sub("_", command)
+    return any(PUSH_WITHOUT_HOOKS.search(part) for part in COMMAND_SEPARATOR.split(unquoted))
