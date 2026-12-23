@@ -37,7 +37,8 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/stop_hooks/run_repo_hooks.py"
+              "${CLAUDE_PLUGIN_ROOT}",
+              "hooks.claude.run_repo_stop_hooks"
             ],
             "timeout": 1800
           }
