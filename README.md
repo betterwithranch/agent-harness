@@ -65,8 +65,6 @@ are ignored, and nothing else a hook prints is passed back.
 
 ## Development
 
-The tests need git 2.54 or later.
-
 ```shell
 uv run --no-project --with pytest pytest
 ```
