@@ -4,7 +4,7 @@ import sys
 
 from review_gate import (
     REQUIRED_SKILLS,
-    RunCountsFile,
+    RunCountStore,
     compose_run_cap_notice,
     is_run_cap_reached,
     parse_skill_name,
@@ -14,8 +14,8 @@ from review_gate import (
 def main() -> None:
     payload = json.load(sys.stdin)
     # Read first, so that an unreadable counts file fails on every event.
-    run_counts_file = RunCountsFile.for_session(os.environ, payload["session_id"])
-    run_count_tracker = run_counts_file.read()
+    run_count_store = RunCountStore.for_session(os.environ, payload["session_id"])
+    run_count_tracker = run_count_store.read()
     skill_reference = (
         payload["command_name"] if "command_name" in payload else payload["tool_input"]["skill"]
     )
@@ -23,7 +23,7 @@ def main() -> None:
     if skill_name not in REQUIRED_SKILLS:
         return
     run_count = run_count_tracker.add_run(skill_name)
-    run_counts_file.write(run_count_tracker)
+    run_count_store.write(run_count_tracker)
     if is_run_cap_reached(run_count):
         hook_output = {
             "hookEventName": payload["hook_event_name"],

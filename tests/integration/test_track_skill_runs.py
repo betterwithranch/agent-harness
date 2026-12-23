@@ -4,7 +4,7 @@ import pytest
 from hook_process import HookProcess
 
 import track_skill_runs
-from review_gate import RunCountsFile, RunCountTracker, compose_run_cap_notice
+from review_gate import RunCountStore, RunCountTracker, compose_run_cap_notice
 
 
 @pytest.mark.parametrize(
@@ -15,7 +15,7 @@ from review_gate import RunCountsFile, RunCountTracker, compose_run_cap_notice
     ],
 )
 def test_reports_the_cap_to_the_event_that_ran_the_skill(plugin_environ, event_fields):
-    RunCountsFile.for_session(plugin_environ, "a-session").write(
+    RunCountStore.for_session(plugin_environ, "a-session").write(
         RunCountTracker({"code-review": 2})
     )
 
@@ -42,7 +42,7 @@ def test_says_nothing_below_the_cap(plugin_environ, slash_command_payload):
     result = HookProcess(track_skill_runs, plugin_environ).run(payload)
 
     assert (result.returncode, result.stdout) == (0, "")
-    assert RunCountsFile.for_session(plugin_environ, "a-session").read() == RunCountTracker(
+    assert RunCountStore.for_session(plugin_environ, "a-session").read() == RunCountTracker(
         {"code-review": 1}
     )
 
@@ -53,4 +53,4 @@ def test_does_not_count_a_skill_that_is_not_required(plugin_environ, slash_comma
     result = HookProcess(track_skill_runs, plugin_environ).run(payload)
 
     assert (result.returncode, result.stdout) == (0, "")
-    assert RunCountsFile.for_session(plugin_environ, "a-session").read() == RunCountTracker()
+    assert RunCountStore.for_session(plugin_environ, "a-session").read() == RunCountTracker()

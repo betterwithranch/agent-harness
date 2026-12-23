@@ -11,11 +11,11 @@ PLUGIN_DATA_DIRECTORY_VARIABLE = "CLAUDE_PLUGIN_DATA"
 
 
 @dataclass(frozen=True)
-class RunCountsFile:
+class RunCountStore:
     path: Path
 
     @classmethod
-    def for_session(cls, environ: Mapping[str, str], session_id: str) -> "RunCountsFile":
+    def for_session(cls, environ: Mapping[str, str], session_id: str) -> "RunCountStore":
         return cls(
             Path(environ[PLUGIN_DATA_DIRECTORY_VARIABLE]) / "review-gate" / f"{session_id}.json"
         )
