@@ -1,7 +1,7 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds one hook set today: the review gate.
+holds two hook sets: the review gate and repository stop hooks.
 
 ## Review gate
 
@@ -47,6 +47,29 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
 Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
 which also blocks pushes again until both reviews are run.
+
+## Repository stop hooks
+
+A cloud project thread doesn't run the hooks in a repository's `.claude/settings.json`
+([docs](https://code.claude.com/docs/en/claude-projects)). When Claude stops in a cloud
+session, this runs the `Stop` hooks of each repository that has uncommitted changes or
+commits not on its default branch. A hook that exits 2 or returns `"decision": "block"`
+sends the agent back to work.
+
+- The repository's `SessionStart` hooks that match `startup` run first, until they have all
+  succeeded once in the session.
+- Hooks are read from the default branch. The scripts they call are the checked-out ones,
+  and they run with no trust prompt.
+- Repositories are those directly inside the session's start directory, or the start
+  directory itself in a project thread. Project threads are detected with
+  `CLAUDE_CODE_PROJECTS_SESSION`, which is not documented.
+
+Not run: other events, hook types other than `command`, hooks with `args` or `async`, hooks
+declared by a repository's plugins, and linked worktrees. A `SessionStart` hook's output is
+not given to Claude, and `continue: false` is ignored. Hooks get no `CLAUDE_ENV_FILE` and not
+the settings' `env`. All of one stop's hooks share a 30-minute timeout, and past it nothing is
+reported or blocked. In a project thread that starts inside a repository, other repositories
+are not checked.
 
 ## Development
 

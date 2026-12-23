@@ -30,6 +30,20 @@
         ]
       }
     ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/stop_hooks/run_repo_hooks.py"
+            ],
+            "timeout": 1800
+          }
+        ]
+      }
+    ],
     "UserPromptExpansion": [
       {
         "hooks": [
