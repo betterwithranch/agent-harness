@@ -1,7 +1,7 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds two hook sets: the review gate and hook forwarding.
+holds three hook sets: the review gate, the private data check and hook forwarding.
 
 ## Review gate
 
@@ -50,6 +50,25 @@ The required skills, `code-review`, `pr-review` and `simplify`, and the cap of 3
 Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
 which also blocks pushes again until every required skill is run again.
+
+## Private data check
+
+A second git `pre-push` hook, registered with the review gate's, blocks a push whose outgoing
+commits hold an API or private key, or your account email. It reads the files, file names and
+commit and tag messages that the remote doesn't have yet. A block names the kind and the place,
+never the value.
+
+The keys it knows are GitHub, Anthropic, OpenAI, AWS, Stripe live and Slack keys, and
+unencrypted PEM private keys. The email is read from `CLAUDE_CODE_USER_EMAIL`.
+
+### Limits
+
+- With `CLAUDE_CODE_USER_EMAIL` unset, the email isn't checked.
+- Author and committer addresses, and branch and tag names, aren't checked.
+- A file is read whole, so changing a file that already holds a key or the email blocks
+  the push.
+- A push to a URL instead of a named remote checks the whole history.
+- The review gate's limits on when its hook runs apply to this one too.
 
 ## Hook forwarding
 
