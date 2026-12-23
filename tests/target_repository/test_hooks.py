@@ -1,10 +1,10 @@
-from fake_repository import write_fake_repository
+from create_repository import create_repository
 
 from target_repository import Hook, Hooks, Repository
 
 
 def test_from_repository_reads_the_session_start_and_stop_hooks(tmp_path):
-    app = write_fake_repository(tmp_path / "app", SessionStart="setup", Stop="check")
+    app = create_repository(tmp_path / "app", SessionStart="setup", Stop="check")
 
     assert Hooks.from_repository(Repository(app)) == Hooks([Hook("setup")], [Hook("check")])
 

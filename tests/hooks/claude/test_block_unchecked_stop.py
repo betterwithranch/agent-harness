@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from fake_repository import write_fake_repository
+from create_repository import create_repository
 from hook_process import HookProcess
 
 from hooks.claude import block_unchecked_stop
@@ -15,9 +15,9 @@ def cloud_session_environ(project_directory):
 def test_blocks_with_the_reason_from_each_failing_repository(
     project_directory, cloud_session_environ
 ):
-    app = write_fake_repository(project_directory / "app", Stop="echo lint >&2; exit 2")
-    write_fake_repository(project_directory / "clean", Stop="true")
-    web = write_fake_repository(project_directory / "web", Stop="echo types >&2; exit 2")
+    app = create_repository(project_directory / "app", Stop="echo lint >&2; exit 2")
+    create_repository(project_directory / "clean", Stop="true")
+    web = create_repository(project_directory / "web", Stop="echo types >&2; exit 2")
 
     result = HookProcess(block_unchecked_stop, cloud_session_environ).run({})
 
@@ -30,7 +30,7 @@ def test_blocks_with_the_reason_from_each_failing_repository(
 
 
 def test_runs_session_start_before_stop(project_directory, cloud_session_environ):
-    app = write_fake_repository(
+    app = create_repository(
         project_directory / "app", SessionStart="echo start >> log", Stop="echo stop >> log"
     )
 
@@ -41,7 +41,7 @@ def test_runs_session_start_before_stop(project_directory, cloud_session_environ
 
 
 def test_leaves_a_repository_without_stop_hooks_alone(project_directory, cloud_session_environ):
-    app = write_fake_repository(project_directory / "app", SessionStart="echo start >> log")
+    app = create_repository(project_directory / "app", SessionStart="echo start >> log")
 
     HookProcess(block_unchecked_stop, cloud_session_environ).run({})
 
@@ -49,7 +49,7 @@ def test_leaves_a_repository_without_stop_hooks_alone(project_directory, cloud_s
 
 
 def test_runs_nothing_outside_a_cloud_session(project_directory, cloud_session_environ):
-    write_fake_repository(project_directory / "app", Stop="echo lint >&2; exit 2")
+    create_repository(project_directory / "app", Stop="echo lint >&2; exit 2")
 
     result = HookProcess(
         block_unchecked_stop, cloud_session_environ | {"CLAUDE_CODE_REMOTE": ""}
