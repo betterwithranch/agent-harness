@@ -1,11 +1,11 @@
 import os
 
-from push_hook_git_config import compose_push_hook_registration
+from push_hooks import format_push_hook_registration_commands
 from skill_run_tracking.run_count_store import PLUGIN_DATA_DIRECTORY_VARIABLE
 
 
 def main() -> None:
-    registration_commands = compose_push_hook_registration(
+    registration_commands = format_push_hook_registration_commands(
         os.environ[PLUGIN_DATA_DIRECTORY_VARIABLE]
     )
     with open(os.environ["CLAUDE_ENV_FILE"], "a", encoding="utf-8") as env_file:
