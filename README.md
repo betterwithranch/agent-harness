@@ -5,8 +5,17 @@ holds one hook set today: the review gate.
 
 ## Review gate
 
-Denies `git push` in Bash until `/code-review` and `/pr-review` have each been run in the
-session.
+A git `pre-push` hook blocks a push until `/code-review` and `/pr-review` have each been run
+in the session. It needs git 2.54 or later.
+
+At session start the plugin adds the hook to the git configuration of the session's shell
+commands, through `GIT_CONFIG_*` variables, so no repository or git config file is changed.
+It also sets `hook.pre-push.enabled`, so a repository's configuration can't turn `pre-push`
+hooks off.
+
+With an older git, or one that is missing or unreadable, the session shows
+`Upgrade required: agent-harness needs git 2.54 or later`, and every prompt is blocked with that
+message. Upgrade git, then start a new session.
 
 ### Install
 
@@ -19,6 +28,7 @@ claude plugin install agent-harness@betterwithranch
 
 - Claude Code 2.1.295 or later.
 - `python3` 3.10 or later on `PATH`.
+- git 2.54 or later.
 - The `code-review` and `pr-review` skills available in the session.
 
 ### Configuration
@@ -36,11 +46,24 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
   were fixed.
 - `max_runs` is advisory. From that run on, Claude is told not to run the skill again,
   but further runs aren't blocked.
-- When the gate's own hook fails, for example because `python3` is missing or the run
-  counts file is corrupt, pushes are denied. So are other git commands that contain
-  `push`, such as `git log --grep push`.
-- Only `git push` through the Bash tool is gated. A push made another way, such as
-  through `bash -c`, a full path to git, an alias or a script, is not caught.
+- `git push --no-verify` and a push to a local directory or a `file://` URL aren't checked.
+- `git -c` can turn the `pre-push` hook off.
+- `git send-pack` still pushes.
+- The git version is read from the session-start hook's `PATH`. A shell that finds a different
+  git isn't checked.
+- With `claude -p`, a blocked prompt still exits with code 0.
+- A plugin installed in the middle of a session blocks no push until `/clear` or a new session,
+  because `/reload-plugins` doesn't run the session-start hook.
+- Nothing is checked after the session-start hook fails, or by a command that clears the
+  `GIT_CONFIG_*` variables.
+- When the `pre-push` hook fails, for example because the run counts file is corrupt, the
+  push is blocked.
+- PowerShell commands get none of the variables that session hooks save, including other
+  plugins', so pushes from PowerShell are neither checked nor blocked. Claude Code passes the
+  variables on only when every line saved is a plain assignment, and this plugin's lines
+  aren't.
+- A change to the options needs a new session: the `pre-push` hook keeps the ones it started
+  with.
 
 ### Resetting the count
 
@@ -49,6 +72,8 @@ Run counts are stored per session in
 which also blocks pushes again until both reviews are run.
 
 ## Development
+
+The tests need git 2.54 or later.
 
 ```shell
 uv run --no-project --with pytest pytest

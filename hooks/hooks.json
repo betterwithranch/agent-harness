@@ -1,5 +1,19 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}",
+              "hooks.claude.configure_push_blocking"
+            ]
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Skill",
@@ -15,18 +29,15 @@
         ]
       }
     ],
-    "PreToolUse": [
+    "UserPromptSubmit": [
       {
-        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git*push*)",
-            "onFailure": "block",
             "command": "python3",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}",
-              "hooks.claude.block_push_command"
+              "hooks.claude.block_prompts_until_upgrade"
             ]
           }
         ]
