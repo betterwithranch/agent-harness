@@ -8,7 +8,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/review_gate/hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/src/track_skill_runs.py"
             ]
           }
         ]
@@ -51,7 +51,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/review_gate/hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/src/track_skill_runs.py"
             ]
           }
         ]
