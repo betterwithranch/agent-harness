@@ -15,3 +15,7 @@ from target_repository.hook_result import HookResult
 )
 def test_block_reason_is_why_the_agent_must_keep_working(exit_code, stdout, stderr, block_reason):
     assert HookResult(exit_code, stdout, stderr).block_reason == block_reason
+
+
+def test_system_message_is_what_the_hook_tells_the_user():
+    assert HookResult(0, '{"systemMessage": "a warning"}', "").system_message == "a warning"

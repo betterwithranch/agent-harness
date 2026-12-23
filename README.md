@@ -53,11 +53,12 @@ which also blocks pushes again until both reviews are run.
 A cloud project thread doesn't run the hooks in a repository's `.claude/settings.json`
 ([docs](https://code.claude.com/docs/en/claude-projects)). In a cloud session, this forwards
 the `Stop` event to each repository's `Stop` command hooks. A hook that exits 2 or returns
-`"decision": "block"` sends the agent back to work, and so does a crash while forwarding.
+`"decision": "block"` sends the agent back to work, and so does a crash while forwarding. A
+hook's `systemMessage` is passed back.
 
 The hooks and their settings come from the checked-out branch and run with no trust prompt.
 They run at every stop, whether or not anything changed. Matchers and every other hook field
-are ignored, and nothing else a hook prints is passed on.
+are ignored, and nothing else a hook prints is passed back.
 
 ## Development
 
