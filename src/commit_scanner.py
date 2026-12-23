@@ -5,14 +5,14 @@ import sys
 READ_LINKED_WORKTREE_OBJECTS_OPTION = "--allow-external-objects"
 
 
-def _compose_rule(rule_id: str, rule_field: str, value: str) -> str:
+def _format_rule(rule_id: str, rule_field: str, value: str) -> str:
     return f"[[rules]]\nid = \"{rule_id}\"\n{rule_field} = '''(?i)\\Q{value}\\E'''\n"
 
 
-def _compose_rules(values: dict[str, str]) -> str:
+def _format_rules(values: dict[str, str]) -> str:
     return "".join(
-        _compose_rule(value_name, "regex", value)
-        + _compose_rule(f"{value_name}-in-file-name", "path", value)
+        _format_rule(value_name, "regex", value)
+        + _format_rule(f"{value_name}-in-file-name", "path", value)
         for value_name, value in values.items()
     )
 
@@ -48,4 +48,4 @@ def find_secrets(commits: list[str]) -> int:
 def find_values(commits: list[str], values: dict[str, str]) -> int:
     if not values:
         return 0
-    return _scan(commits, {**os.environ, "BETTERLEAKS_CONFIG_TOML": _compose_rules(values)})
+    return _scan(commits, {**os.environ, "BETTERLEAKS_CONFIG_TOML": _format_rules(values)})

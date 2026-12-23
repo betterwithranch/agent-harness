@@ -13,9 +13,9 @@ PERSONAL_DETAILS = {"a-name": "a value"}
 
 
 @pytest.fixture(autouse=True)
-def hook_input(monkeypatch, compose_ref_lines):
+def hook_input(monkeypatch, format_ref_lines):
     monkeypatch.setattr(sys, "argv", ["hook", "origin", "a-url"])
-    monkeypatch.setattr(sys, "stdin", io.StringIO(compose_ref_lines(PUSHED_SHA)))
+    monkeypatch.setattr(sys, "stdin", io.StringIO(format_ref_lines(PUSHED_SHA)))
 
 
 @pytest.fixture(autouse=True)
