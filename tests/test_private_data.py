@@ -5,7 +5,12 @@ from private_data import compose_private_data_notice, find_private_data
 ACCOUNT_EMAIL = "someone@example.invalid"
 # Assembled here so that this file doesn't trip the check itself.
 GITHUB_TOKEN = "ghp_" + "a" * 36
+OLD_STYLE_OPENAI_KEY = "sk-" + "a" * 48
 PEM_PRIVATE_KEY = "-----BEGIN " + "PRIVATE KEY-----\n" + "A" * 64
+ENCRYPTED_PEM_PRIVATE_KEY = (
+    "-----BEGIN " + "RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A\n\n"
+) + "A" * 64
+PGP_PRIVATE_KEY = "-----BEGIN " + "PGP PRIVATE KEY BLOCK-----\n\n" + "A" * 64
 
 
 @pytest.mark.parametrize(
@@ -13,7 +18,10 @@ PEM_PRIVATE_KEY = "-----BEGIN " + "PRIVATE KEY-----\n" + "A" * 64
     [
         (ACCOUNT_EMAIL.upper(), "account email"),
         ("token:\\n" + GITHUB_TOKEN, "API or private key"),
+        (OLD_STYLE_OPENAI_KEY, "API or private key"),
         (PEM_PRIVATE_KEY, "API or private key"),
+        (ENCRYPTED_PEM_PRIVATE_KEY, "API or private key"),
+        (PGP_PRIVATE_KEY, "API or private key"),
     ],
 )
 def test_names_the_kind_and_place_of_private_data(content, kind):

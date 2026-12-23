@@ -3,10 +3,10 @@ import subprocess
 from collections.abc import Iterator
 
 # Only what a commit adds is read, so a remote's existing content can't block every later change.
-# A merge is read for what it has that none of its parents do.
-_DIFF_OPTIONS = ("--format=", "--root", "--diff-merges=dense-combined")
+# A merge is read for what it changed beyond merging its parents.
+_LOG_OPTIONS = ("--format=", "--root", "--diff-merges=remerge")
 # A `git replace` ref changes what git reads here, but not what it pushes.
-_GIT = ("git", "--no-replace-objects")
+_GIT_COMMAND = ("git", "--no-replace-objects")
 
 
 def parse_pushed_object_ids(pre_push_input: str) -> tuple[str, ...]:
@@ -20,18 +20,18 @@ def compose_outgoing_commands(
 ) -> tuple[list[str], list[str], list[str]]:
     outgoing = [*object_ids, "--not", f"--remotes={remote_name}"]
     list_commits_and_tags = [
-        *(*_GIT, "rev-list", "--objects", "--no-object-names", "--filter=tree:0"),
+        *(*_GIT_COMMAND, "rev-list", "--objects", "--no-object-names", "--filter=tree:0"),
         *outgoing,
     ]
     show_patches = [
-        *(*_GIT, "-c", "core.quotePath=false", "log", "--patch", "--unified=0", "--text"),
+        *(*_GIT_COMMAND, "-c", "core.quotePath=false", "log", "--patch", "--unified=0", "--text"),
         *("--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"),
-        *_DIFF_OPTIONS,
+        *_LOG_OPTIONS,
         *outgoing,
     ]
     show_new_file_names = [
-        *(*_GIT, "log", "--name-only", "-z", "--diff-filter=ACR"),
-        *_DIFF_OPTIONS,
+        *(*_GIT_COMMAND, "log", "--name-only", "-z", "--diff-filter=ACR"),
+        *_LOG_OPTIONS,
         *outgoing,
     ]
     return list_commits_and_tags, show_patches, show_new_file_names
@@ -49,18 +49,17 @@ def parse_messages(batch_output: bytes) -> Iterator[tuple[str, bytes]]:
 
 
 def parse_added_lines(patches: bytes) -> Iterator[tuple[str, bytes]]:
-    # A merge's diff has one column per parent: `@@@` hunks and `++` lines for two.
-    path, added_lines, added_prefix = "", [], None
+    path, added_lines, is_in_hunk = "", [], False
     for line in [*patches.split(b"\n"), b"diff --git "]:
-        if line.startswith(b"diff --"):
+        if line.startswith(b"diff --git "):
             if added_lines:
                 yield path, b"\n".join(added_lines)
-            added_lines, added_prefix = [], None
+            added_lines, is_in_hunk = [], False
         elif line.startswith(b"@@"):
-            added_prefix = b"+" * (len(line) - len(line.lstrip(b"@")) - 1)
-        elif added_prefix and line.startswith(added_prefix):
-            added_lines.append(line[len(added_prefix) :])
-        elif not added_prefix and line.startswith(b"+++ "):
+            is_in_hunk = True
+        elif is_in_hunk and line.startswith(b"+"):
+            added_lines.append(line[1:])
+        elif not is_in_hunk and line.startswith(b"+++ "):
             path = line[4:].rstrip(b"\t").removeprefix(b"b/").decode(errors="replace")
 
 
@@ -70,7 +69,7 @@ def parse_file_names(name_output: bytes) -> Iterator[tuple[str, bytes]]:
             yield name.decode(errors="replace"), name
 
 
-def _run(command: list[str], stdin: bytes = b"") -> bytes:
+def _read_output(command: list[str], stdin: bytes = b"") -> bytes:
     return subprocess.run(command, input=stdin, stdout=subprocess.PIPE, check=True).stdout
 
 
@@ -83,7 +82,9 @@ def read_outgoing_content(
     list_commits_and_tags, show_patches, show_new_file_names = compose_outgoing_commands(
         remote_name, object_ids
     )
-    batch_output = _run([*_GIT, "cat-file", "--batch"], _run(list_commits_and_tags))
+    batch_output = _read_output(
+        [*_GIT_COMMAND, "cat-file", "--batch"], _read_output(list_commits_and_tags)
+    )
     yield from parse_messages(batch_output)
-    yield from parse_added_lines(_run(show_patches))
-    yield from parse_file_names(_run(show_new_file_names))
+    yield from parse_added_lines(_read_output(show_patches))
+    yield from parse_file_names(_read_output(show_new_file_names))

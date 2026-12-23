@@ -59,7 +59,7 @@ names and commit and tag messages of the commits the remote doesn't have yet. A 
 kind and the place, never the value.
 
 The keys it knows are GitHub, Anthropic, OpenAI, AWS, Stripe live and Slack keys, and PEM
-private keys whose key data follows the header line. The email is read from `CLAUDE_CODE_USER_EMAIL`.
+and PGP private keys. The email is read from `CLAUDE_CODE_USER_EMAIL`.
 
 ### Limits
 
@@ -69,6 +69,7 @@ private keys whose key data follows the header line. The email is read from `CLA
 - A key or the email that a commit doesn't add, such as one already in a file it changes,
   isn't checked.
 - A push to a URL, or to a remote not yet fetched from, checks the whole history.
+- What an octopus merge changes beyond its parents isn't checked.
 - A ref that points straight at a file or folder, instead of a commit or tag, isn't checked.
 - The review gate's limits on when its hook runs apply to this one too.
 

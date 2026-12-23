@@ -6,16 +6,19 @@ from outgoing_content import (
     parse_pushed_object_ids,
 )
 
-DELETED_REF_ID = "0" * 40
+PUSHED_ID = "a" * 40
+REMOTE_BRANCH_ID = "b" * 40
+DELETED_BRANCH_ID = "c" * 40
+NO_OBJECT_ID = "0" * 40
 
 
 def test_parses_the_ids_being_pushed_and_skips_deleted_refs():
     pre_push_input = (
-        f"HEAD@{{1 day ago}} {'a' * 40} refs/heads/main {'b' * 40}\n"
-        f"(delete) {DELETED_REF_ID} refs/heads/old {'c' * 40}\n"
+        f"HEAD@{{1 day ago}} {PUSHED_ID} refs/heads/main {REMOTE_BRANCH_ID}\n"
+        f"(delete) {NO_OBJECT_ID} refs/heads/old {DELETED_BRANCH_ID}\n"
     )
 
-    assert parse_pushed_object_ids(pre_push_input) == ("a" * 40,)
+    assert parse_pushed_object_ids(pre_push_input) == (PUSHED_ID,)
 
 
 def test_reads_only_what_the_remote_does_not_have():
@@ -50,19 +53,6 @@ def test_reads_the_added_lines_of_each_file():
     )
 
     assert list(parse_added_lines(patches)) == [("docs/a b.txt", b"added\n++ also added")]
-
-
-def test_reads_the_lines_a_merge_adds_beyond_every_parent():
-    patches = (
-        b"diff --cc notes.txt\n"
-        b"--- a/notes.txt\n"
-        b"+++ b/notes.txt\n"
-        b"@@@ -1,1 -1,1 +1,2 @@@\n"
-        b" +from one parent\n"
-        b"++added by the merge\n"
-    )
-
-    assert list(parse_added_lines(patches)) == [("notes.txt", b"added by the merge")]
 
 
 def test_reads_the_name_of_each_new_file():
