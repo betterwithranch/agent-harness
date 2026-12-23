@@ -4,7 +4,8 @@ import json
 import os
 import sys
 
-from repo_hooks import HookEvent, HookSettings, SessionRepositories
+from hook_discovery import HookEvent, HookSettings, SessionRepositories
+from hook_runner import CommandHook
 
 
 def main() -> None:
@@ -12,14 +13,14 @@ def main() -> None:
     reasons = []
     for repository in SessionRepositories.from_environ(os.environ).paths:
         settings = HookSettings.from_repository(repository)
-        stop_hooks = settings.command_hooks(HookEvent.STOP)
-        if not stop_hooks:
+        stop_commands = settings.commands(HookEvent.STOP)
+        if not stop_commands:
             continue
-        for set_up_hook in settings.command_hooks(HookEvent.SESSION_START):
-            set_up_hook.run(repository, payload)
-        for hook in stop_hooks:
-            if reason := hook.run(repository, payload):
-                reasons.append(f"[{repository}] `{hook.command}`:\n{reason}")
+        for command in settings.commands(HookEvent.SESSION_START):
+            CommandHook(command).run(repository, payload)
+        for command in stop_commands:
+            if reason := CommandHook(command).run(repository, payload):
+                reasons.append(f"[{repository}] `{command}`:\n{reason}")
     if reasons:
         sys.stdout.write(json.dumps({"decision": "block", "reason": "\n\n".join(reasons)}))
 

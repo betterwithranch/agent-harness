@@ -3,8 +3,6 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from repo_hooks.command_hook import CommandHook
-
 
 class HookEvent(str, Enum):
     SESSION_START = "SessionStart"
@@ -22,9 +20,9 @@ class HookSettings:
         file = repository / ".claude" / "settings.json"
         return cls(json.loads(file.read_text()).get("hooks", {}) if file.exists() else {})
 
-    def command_hooks(self, event: HookEvent) -> list[CommandHook]:
+    def commands(self, event: HookEvent) -> list[str]:
         return [
-            CommandHook(hook["command"])
+            hook["command"]
             for group in self.hooks.get(event.value, [])
             for hook in group["hooks"]
             if hook["type"] == "command"

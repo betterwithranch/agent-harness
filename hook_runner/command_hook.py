@@ -11,13 +11,13 @@ BLOCKING_EXIT_CODE = 2
 class CommandHook:
     command: str
 
-    def run(self, repository: Path, payload: str) -> str | None:
+    def run(self, directory: Path, payload: str) -> str | None:
         """Why the agent must keep working, if the hook says it must."""
         result = subprocess.run(
             self.command,
             shell=True,
-            cwd=repository,
-            env=os.environ | {"CLAUDE_PROJECT_DIR": str(repository)},
+            cwd=directory,
+            env=os.environ | {"CLAUDE_PROJECT_DIR": str(directory)},
             input=payload,
             capture_output=True,
             text=True,

@@ -1,6 +1,6 @@
 import pytest
 
-from repo_hooks.command_hook import CommandHook
+from hook_runner import CommandHook
 
 
 @pytest.mark.parametrize(

@@ -1,7 +1,7 @@
 import pytest
 from checkout import write_checkout
 
-from repo_hooks import SessionRepositories
+from hook_discovery import SessionRepositories
 
 
 @pytest.fixture
