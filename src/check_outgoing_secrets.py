@@ -1,12 +1,12 @@
 import sys
 
-from outgoing_commit_scanning import scan_outgoing_commits
-from parse_pushed_shas import parse_pushed_shas
+from commit_scanner import find_secrets
+from outgoing_push import OutgoingPush
 
 
 def main() -> int:
-    remote_name = sys.argv[1]
-    return scan_outgoing_commits(remote_name, parse_pushed_shas(sys.stdin))
+    push = OutgoingPush.from_hook_input(sys.argv, sys.stdin)
+    return find_secrets(push.find_new_commits())
 
 
 if __name__ == "__main__":

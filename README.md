@@ -62,7 +62,8 @@ A second git `pre-push` hook runs [Betterleaks](https://github.com/betterleaks/b
 with its default rules over the commits being pushed, in any repository, and blocks the push if
 it finds a secret. It is added to the git configuration the same way as the review gate.
 
-Without `betterleaks` installed ([Requirements](#requirements)) every push is blocked.
+Without `betterleaks` installed ([Requirements](#requirements)) every push with new commits is
+blocked.
 
 - The commits checked are those on no remote-tracking branch of the remote being pushed to. A
   push to a URL checks the whole history of what is pushed.
@@ -75,7 +76,7 @@ Without `betterleaks` installed ([Requirements](#requirements)) every push is bl
 ## Personal details check
 
 A third git `pre-push` hook blocks a push that would publish your account email or full name.
-It runs Betterleaks over the same commits as the secret check, with one rule for each value.
+It runs Betterleaks over the same commits as the secret check, with rules for each value.
 
 The email is read from `CLAUDE_CODE_USER_EMAIL` and the name from your GitHub profile. Only a
 repository that `gh` reports as private is skipped. When that can't be determined, such as with

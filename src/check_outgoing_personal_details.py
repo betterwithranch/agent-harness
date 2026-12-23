@@ -1,16 +1,16 @@
-import os
 import sys
 
-from parse_pushed_shas import parse_pushed_shas
-from scan_for_personal_details import scan_for_personal_details
+from commit_scanner import find_values
+from github import is_private_repository
+from outgoing_push import OutgoingPush
+from personal_details import read_personal_details
 
 
 def main() -> int:
-    remote_name, remote_url = sys.argv[1:]
-    account_email = os.environ.get("CLAUDE_CODE_USER_EMAIL", "")
-    return scan_for_personal_details(
-        remote_name, remote_url, parse_pushed_shas(sys.stdin), account_email
-    )
+    push = OutgoingPush.from_hook_input(sys.argv, sys.stdin)
+    if is_private_repository(push.remote_url):
+        return 0
+    return find_values(push.find_new_commits(), read_personal_details())
 
 
 if __name__ == "__main__":
