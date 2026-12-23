@@ -1,7 +1,8 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds three hook sets: the review gate, the personal details check and hook forwarding.
+holds four hook sets: the review gate, the secret check, the personal details check and hook
+forwarding.
 
 ## Review gate
 
@@ -23,6 +24,10 @@ claude plugin install agent-harness@betterwithranch
 - git 2.54 or later. With an older git, every prompt is blocked until git is upgraded and a
   new session starts. Every prompt is also blocked if the version check itself fails.
 - The `code-review`, `pr-review` and `simplify` skills available in the session.
+- [Betterleaks](https://github.com/betterleaks/betterleaks) on `PATH`, for the secret and
+  personal details checks.
+  In a cloud environment's setup script, `pip install betterleaks-cli`. On a Mac,
+  `brew install betterleaks`.
 
 ### Configuration
 
@@ -51,21 +56,35 @@ Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
 which also blocks pushes again until every required skill is run again.
 
+## Secret check
+
+A second git `pre-push` hook runs [Betterleaks](https://github.com/betterleaks/betterleaks)
+with its default rules over the commits being pushed, in any repository, and blocks the push if
+it finds a secret. It is added to the git configuration the same way as the review gate.
+
+Without `betterleaks` installed ([Requirements](#requirements)) every push is blocked.
+
+- The commits checked are those on no remote-tracking branch of the remote being pushed to. A
+  push to a URL checks the whole history of what is pushed.
+- A merge commit is checked against its first parent, so merging in another branch checks what
+  that branch brings.
+- Annotated tag messages aren't checked.
+- A line with a `betterleaks:allow` comment is skipped.
+- The limits on `--no-verify`, `GIT_CONFIG_*` and disabling the plugin above apply here too.
+
 ## Personal details check
 
-A second git `pre-push` hook, registered with the review gate's, blocks a push to a public
-repository when the outgoing commits would publish your account email or full name. It searches
-their messages, file names and added lines.
+A third git `pre-push` hook blocks a push that would publish your account email or full name.
+It runs Betterleaks over the same commits as the secret check, with one rule for each value.
 
 The email is read from `CLAUDE_CODE_USER_EMAIL` and the name from your GitHub profile. Only a
 repository that `gh` reports as private is skipped. When that can't be determined, such as with
 no `gh`, another host or a local path, the push is checked.
 
-### Limits
-
 - A value that can't be read isn't checked.
-- Commit authors and committers, tag messages, and branch and tag names aren't checked.
-- The review gate's limits on when its hook runs apply to this one too.
+- Commit authors and committers, binary files, annotated tag messages and the new name of a
+  file renamed with no other change aren't checked.
+- The secret check's other limits apply here too.
 
 ## Hook forwarding
 
