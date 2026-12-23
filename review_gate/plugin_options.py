@@ -1,6 +1,6 @@
 import json
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 from review_gate.skill_name import strip_plugin_prefix
@@ -30,15 +30,6 @@ def load_plugin_options(environ: Mapping[str, str]) -> PluginOptions:
         max_runs=int(float(values["max_runs"])),
         required_skills=_parse_skills(values["required_skills"]),
     )
-
-
-def option_variables(options: PluginOptions) -> dict[str, str]:
-    return {
-        _option_variable(name): LIST_SEPARATOR.join(value)
-        if isinstance(value, tuple)
-        else str(value)
-        for name, value in asdict(options).items()
-    }
 
 
 def _parse_skills(value: str | list[str]) -> tuple[str, ...]:

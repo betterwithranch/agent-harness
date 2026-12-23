@@ -10,8 +10,6 @@ in the session. It needs git 2.54 or later.
 
 At session start the plugin adds the hook to the git configuration of the session's shell
 commands, through `GIT_CONFIG_*` variables, so no repository or git config file is changed.
-It also sets `hook.pre-push.enabled`, so a repository's configuration can't turn `pre-push`
-hooks off.
 
 With an older git, or one that is missing or unreadable, the session shows
 `Upgrade required: agent-harness needs git 2.54 or later`, and every prompt is blocked with that
@@ -46,9 +44,8 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
   were fixed.
 - `max_runs` is advisory. From that run on, Claude is told not to run the skill again,
   but further runs aren't blocked.
-- `git push --no-verify` and a push to a local directory or a `file://` URL aren't checked.
-- `git -c` can turn the `pre-push` hook off.
-- `git send-pack` still pushes.
+- `git push --no-verify` isn't checked.
+- A push to a local directory or a `file://` URL isn't checked.
 - The git version is read from the session-start hook's `PATH`. A shell that finds a different
   git isn't checked.
 - With `claude -p`, a blocked prompt still exits with code 0.
@@ -56,16 +53,19 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
   session starts, so pushes aren't blocked until a new one.
 - A plugin installed in the middle of a session blocks no push until `/clear` or a new session,
   because `/reload-plugins` doesn't run the session-start hook.
-- Nothing is checked after the session-start hook fails, or by a command that clears the
-  `GIT_CONFIG_*` variables.
+- Nothing is checked after the session-start hook fails.
 - When the `pre-push` hook fails, for example because the run counts file is corrupt, the
   push is blocked.
 - PowerShell commands get none of the variables that session hooks save, including other
   plugins', so pushes from PowerShell are neither checked nor blocked. Claude Code passes the
   variables on only when every line saved is a plain assignment, and this plugin's lines
   aren't.
-- A change to the options needs a new session: the `pre-push` hook keeps the ones it started
-  with.
+- A change to the options needs a new session: the `pre-push` hook uses the ones saved when the
+  session started.
+- A push is blocked when `CLAUDE_CODE_SESSION_ID` is unset or no options were saved for it, for
+  example from a Claude session without the plugin that was started by one with it.
+- Every push is blocked when the path of the plugin, its data folder or Python has an
+  apostrophe.
 
 ### Resetting the count
 

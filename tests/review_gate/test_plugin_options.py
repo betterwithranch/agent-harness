@@ -1,6 +1,6 @@
 import pytest
 
-from review_gate.plugin_options import PluginOptions, load_plugin_options, option_variables
+from review_gate.plugin_options import PluginOptions, load_plugin_options
 
 
 class TestLoadPluginOptions:
@@ -29,9 +29,3 @@ class TestLoadPluginOptions:
         environ = {"CLAUDE_PLUGIN_OPTION_MAX_RUNS": "2.5"}
 
         assert load_plugin_options(environ).max_runs == 2
-
-
-def test_option_variables_load_back_as_the_same_options():
-    options = PluginOptions(max_runs=5, required_skills=("simplify", "pr-review"))
-
-    assert load_plugin_options(option_variables(options)) == options

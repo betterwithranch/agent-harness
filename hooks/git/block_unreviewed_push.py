@@ -1,9 +1,12 @@
 import os
 import sys
+from typing import NoReturn
 
 from review_gate.missing_skills import find_missing_skills, missing_skills_message
-from review_gate.plugin_options import load_plugin_options
 from review_gate.run_counts import RunCounts
+from review_gate.session_options import SessionOptions
+
+SESSION_ID_VARIABLE = "CLAUDE_CODE_SESSION_ID"
 
 
 def is_local_repository(url: str) -> bool:
@@ -12,15 +15,24 @@ def is_local_repository(url: str) -> bool:
     return url.startswith("file://") or any(map(os.path.isdir, repository_paths))
 
 
+def _block(reason: str) -> NoReturn:
+    sys.exit(f"Push blocked: {reason}")
+
+
 def main() -> None:
-    session_id, _remote_name, url = sys.argv[1:]
+    _remote_name, url = sys.argv[1:]
     if is_local_repository(url):
         return
-    options = load_plugin_options(os.environ)
+    session_id = os.environ.get(SESSION_ID_VARIABLE)
+    if not session_id:
+        _block(f"{SESSION_ID_VARIABLE} isn't set, so this session's skill runs can't be found.")
+    options = SessionOptions(os.environ, session_id).saved()
+    if options is None:
+        _block("no options were saved for this session. Start a new session.")
     run_counts = RunCounts.for_session(os.environ, session_id)
     missing_skills = find_missing_skills(options.required_skills, run_counts)
     if missing_skills:
-        sys.exit(f"Push blocked: {missing_skills_message(missing_skills, options.max_runs)}")
+        _block(missing_skills_message(missing_skills, options.max_runs))
 
 
 if __name__ == "__main__":

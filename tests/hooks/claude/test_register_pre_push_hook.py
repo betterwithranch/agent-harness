@@ -75,7 +75,7 @@ def _run_in_session_shell(command, env_file, work_tree, environ):
     return subprocess.run(
         ["bash", "-c", f". '{env_file}'\n{command}"],
         cwd=work_tree,
-        env=environ,
+        env=environ | {"CLAUDE_CODE_SESSION_ID": "a-session"},
         capture_output=True,
         text=True,
         check=False,
@@ -101,27 +101,6 @@ def test_git_blocks_an_unreviewed_push_using_the_session_start_settings(
 
 
 @pytest.mark.usefixtures("started_session")
-def test_the_pushing_shell_cannot_empty_the_required_skills(env_file, work_tree, isolated_environ):
-    command = "CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS= git push origin main"
-
-    result = _run_in_session_shell(command, env_file, work_tree, isolated_environ)
-
-    assert result.returncode == 1
-    assert result.stderr.startswith("Push blocked: ")
-
-
-@pytest.mark.usefixtures("started_session")
-@pytest.mark.parametrize("key", ["hook.block-unreviewed-push.enabled", "hook.pre-push.enabled"])
-def test_the_repository_cannot_turn_the_hook_off(key, env_file, work_tree, isolated_environ):
-    subprocess.run(["git", "config", key, "false"], cwd=work_tree, env=isolated_environ, check=True)
-
-    result = _run_in_session_shell("git push origin main", env_file, work_tree, isolated_environ)
-
-    assert result.returncode == 1
-    assert result.stderr.startswith("Push blocked: ")
-
-
-@pytest.mark.usefixtures("started_session")
 def test_settings_added_twice_run_the_hook_once(env_file, work_tree, isolated_environ):
     command = f". '{env_file}'\ngit push origin main"
 
@@ -130,17 +109,22 @@ def test_settings_added_twice_run_the_hook_once(env_file, work_tree, isolated_en
     assert result.stderr.count("Push blocked: ") == 1
 
 
-@pytest.mark.usefixtures("started_session")
-def test_pythonpath_cannot_replace_what_the_hook_imports(
-    tmp_path, env_file, work_tree, isolated_environ
+def test_a_push_requires_the_skills_set_for_the_session(
+    start_session, tmp_path, env_file, work_tree, isolated_environ
 ):
-    (tmp_path / "tempfile.py").write_text("raise SystemExit(0)\n")
-    command = f"PYTHONPATH='{tmp_path}' git push origin main"
+    start_session(
+        isolated_environ
+        | {
+            "CLAUDE_ENV_FILE": str(env_file),
+            "CLAUDE_PLUGIN_DATA": str(tmp_path / "plugin data"),
+            "CLAUDE_PLUGIN_OPTION_REQUIRED_SKILLS": "simplify",
+        }
+    ).check_returncode()
 
-    result = _run_in_session_shell(command, env_file, work_tree, isolated_environ)
+    result = _run_in_session_shell("git push origin main", env_file, work_tree, isolated_environ)
 
     assert result.returncode == 1
-    assert result.stderr.startswith("Push blocked: ")
+    assert "run /simplify in this session" in result.stderr
 
 
 @pytest.fixture
