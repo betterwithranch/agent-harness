@@ -41,7 +41,7 @@ The required skills, `code-review`, `pr-review` and `simplify`, and the cap of 3
   but further runs aren't blocked.
 - A `PreToolUse` hook blocks a Bash `git push` with `--no-verify`, which would skip the hook.
   It reads the command's text, so it misses a push inside `bash -c '…'`, a script or a quoted
-  `"$(…)"`, a quoted or abbreviated flag, and a git alias. It also blocks a command or
+  `"$(…)"`, a quoted flag, and a git alias. It also blocks a command or
   here-document that spells out such a push without quotes.
 - A push to a local directory, or one made by a test suite, is checked like any other.
 - A command that drops or overwrites the `GIT_CONFIG_*` variables pushes unchecked.

@@ -2,9 +2,9 @@ import json
 import sys
 
 from push_hook_bypass import skips_push_hooks
+from target_repository.hook_result import BLOCKING_EXIT_CODE
 
 SKIPPED_HOOKS_NOTICE = "`git push --no-verify` skips the push checks. Push without `--no-verify`."
-BLOCKING_EXIT_CODE = 2
 
 
 def main() -> int:
