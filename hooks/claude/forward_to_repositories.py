@@ -32,7 +32,7 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
+    except Exception as error:
         logger.exception("Running the repositories' hooks crashed")
-        # Claude Code lets the agent stop when a Stop hook fails with any other code.
-        sys.exit(2)
+        reason = f"Running the repositories' hooks crashed: {error!r}"
+        sys.stdout.write(json.dumps({"decision": "block", "reason": reason}))

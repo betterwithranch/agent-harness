@@ -14,7 +14,7 @@ class HookResult:
     def block_reason(self) -> str | None:
         if self.exit_code == BLOCKING_EXIT_CODE:
             return self.stderr.strip()
-        return self._output["reason"] if self._output.get("decision") == "block" else None
+        return self._output.get("reason", "") if self._output.get("decision") == "block" else None
 
     @property
     def system_message(self) -> str | None:
@@ -22,4 +22,8 @@ class HookResult:
 
     @property
     def _output(self) -> dict:
-        return json.loads(self.stdout) if self.stdout.startswith("{") else {}
+        try:
+            output = json.loads(self.stdout)
+        except json.JSONDecodeError:
+            return {}
+        return output if isinstance(output, dict) else {}

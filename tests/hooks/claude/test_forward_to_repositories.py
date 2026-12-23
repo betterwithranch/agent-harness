@@ -57,8 +57,9 @@ def test_blocks_the_stop_when_it_crashes(project_directory, cloud_session_enviro
         {"hook_event_name": "Stop"}
     )
 
-    assert result.returncode == 2
-    assert "JSONDecodeError" in result.stderr
+    output = json.loads(result.stdout)
+    assert output["decision"] == "block"
+    assert "JSONDecodeError" in output["reason"]
 
 
 def test_runs_nothing_outside_a_cloud_session(project_directory, cloud_session_environ):
