@@ -2,19 +2,18 @@ import json
 
 import pytest
 from create_repository import create_repository
-from hook_process import HookProcess
+from run_hook_script import run_hook_script
 
 import forward_to_repositories
 
 
-@pytest.fixture
-def cloud_session_environ(project_directory):
-    return {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_PROJECT_DIR": str(project_directory)}
+@pytest.fixture(autouse=True)
+def cloud_session(project_directory, monkeypatch):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project_directory))
 
 
-def test_gives_each_hook_the_input_and_returns_their_answers_as_one(
-    project_directory, cloud_session_environ
-):
+def test_gives_each_hook_the_input_and_returns_their_answers_as_one(project_directory):
     lint = "cat > received; echo lint >&2; exit 2"
     types = (
         "cat > received; "
@@ -24,7 +23,7 @@ def test_gives_each_hook_the_input_and_returns_their_answers_as_one(
     web = create_repository(project_directory / "web", Stop=types)
     event = {"hook_event_name": "Stop", "session_id": "s"}
 
-    result = HookProcess(forward_to_repositories, cloud_session_environ).run(event)
+    result = run_hook_script(forward_to_repositories, event)
 
     assert [json.loads((repository / "received").read_text()) for repository in (app, web)] == [
         event,
@@ -37,24 +36,22 @@ def test_gives_each_hook_the_input_and_returns_their_answers_as_one(
     }
 
 
-def test_blocks_the_stop_when_it_crashes(project_directory, cloud_session_environ):
+def test_blocks_the_stop_when_it_crashes(project_directory):
     app = create_repository(project_directory / "app", Stop="true")
     (app / ".claude" / "settings.json").write_text("{")
 
-    result = HookProcess(forward_to_repositories, cloud_session_environ).run(
-        {"hook_event_name": "Stop"}
-    )
+    result = run_hook_script(forward_to_repositories, {"hook_event_name": "Stop"})
 
     output = json.loads(result.stdout)
     assert output["decision"] == "block"
     assert "JSONDecodeError" in output["reason"]
 
 
-def test_runs_nothing_outside_a_cloud_session(project_directory, cloud_session_environ):
+def test_runs_nothing_outside_a_cloud_session(project_directory, monkeypatch):
     create_repository(project_directory / "app", Stop="echo lint >&2; exit 2")
 
-    result = HookProcess(
-        forward_to_repositories, cloud_session_environ | {"CLAUDE_CODE_REMOTE": ""}
-    ).run({"hook_event_name": "Stop"})
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "")
 
-    assert result.stdout == ""
+    result = run_hook_script(forward_to_repositories, {"hook_event_name": "Stop"})
+
+    assert (result.returncode, result.stdout) == (0, "")

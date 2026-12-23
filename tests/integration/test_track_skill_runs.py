@@ -1,11 +1,10 @@
 import json
 
 import pytest
-from hook_process import HookProcess
+from run_hook_script import run_hook_script
 
 import track_skill_runs
 from review_policy import compose_run_cap_notice
-from skill_run_tracking import RunCountTracker
 
 
 @pytest.mark.parametrize(
@@ -15,14 +14,13 @@ from skill_run_tracking import RunCountTracker
         {"hook_event_name": "PostToolUse", "tool_input": {"skill": "code-review:code-review"}},
     ],
 )
-def test_reports_the_cap_to_the_event_that_ran_the_skill(plugin_environ, event_fields):
-    run_count_tracker = RunCountTracker.for_session(plugin_environ, "a-session")
+def test_reports_the_cap_to_the_event_that_ran_the_skill(
+    run_count_tracker, session_id, event_fields
+):
     run_count_tracker.add_run("code-review")
     run_count_tracker.add_run("code-review")
 
-    result = HookProcess(track_skill_runs, plugin_environ).run(
-        {"session_id": "a-session"} | event_fields
-    )
+    result = run_hook_script(track_skill_runs, {"session_id": session_id} | event_fields)
 
     assert json.loads(result.stdout) == {
         "hookSpecificOutput": {
@@ -33,23 +31,23 @@ def test_reports_the_cap_to_the_event_that_ran_the_skill(plugin_environ, event_f
 
 
 @pytest.fixture
-def slash_command_payload():
-    return {"session_id": "a-session", "hook_event_name": "UserPromptExpansion"}
+def slash_command_payload(session_id):
+    return {"session_id": session_id, "hook_event_name": "UserPromptExpansion"}
 
 
-def test_says_nothing_below_the_cap(plugin_environ, slash_command_payload):
+def test_says_nothing_below_the_cap(run_count_tracker, slash_command_payload):
     payload = slash_command_payload | {"command_name": "code-review"}
 
-    result = HookProcess(track_skill_runs, plugin_environ).run(payload)
+    result = run_hook_script(track_skill_runs, payload)
 
     assert (result.returncode, result.stdout) == (0, "")
-    assert RunCountTracker.for_session(plugin_environ, "a-session").add_run("code-review") == 2
+    assert run_count_tracker.add_run("code-review") == 2
 
 
-def test_does_not_count_a_skill_that_is_not_required(plugin_environ, slash_command_payload):
+def test_does_not_count_a_skill_that_is_not_required(run_count_tracker, slash_command_payload):
     payload = slash_command_payload | {"command_name": "walk-through"}
 
-    result = HookProcess(track_skill_runs, plugin_environ).run(payload)
+    result = run_hook_script(track_skill_runs, payload)
 
     assert (result.returncode, result.stdout) == (0, "")
-    assert RunCountTracker.for_session(plugin_environ, "a-session").add_run("walk-through") == 1
+    assert run_count_tracker.add_run("walk-through") == 1
