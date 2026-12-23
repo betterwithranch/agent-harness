@@ -1,7 +1,7 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds three hook sets: the review gate, the secret check and hook forwarding.
+holds three hook sets: the review gate, the outgoing commit check and hook forwarding.
 
 ## Review gate
 
@@ -23,7 +23,8 @@ claude plugin install agent-harness@betterwithranch
 - git 2.54 or later. With an older git, every prompt is blocked until git is upgraded and a
   new session starts. Every prompt is also blocked if the version check itself fails.
 - The `code-review`, `pr-review` and `simplify` skills available in the session.
-- [Betterleaks](https://github.com/betterleaks/betterleaks) on `PATH`, for the secret check.
+- [Betterleaks](https://github.com/betterleaks/betterleaks) on `PATH`, for the outgoing commit
+  check.
   In a cloud environment's setup script, `pip install betterleaks-cli`. On a Mac,
   `brew install betterleaks`.
 
@@ -54,19 +55,31 @@ Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
 which also blocks pushes again until every required skill is run again.
 
-## Secret check
+## Outgoing commit check
 
 A second git `pre-push` hook runs [Betterleaks](https://github.com/betterleaks/betterleaks)
-with its default rules over the commits being pushed, in any repository, and blocks the push if
-it finds a secret. It is added to the git configuration the same way as the review gate.
+over the commits being pushed and blocks the push if it finds:
 
-Without `betterleaks` installed ([Requirements](#requirements)) every push is blocked.
+- a secret matched by Betterleaks' default rules, in any repository
+- your account email or full name, unless `gh` reports the repository as private
+
+It is added to the git configuration the same way as the review gate.
+
+The email is read from `CLAUDE_CODE_USER_EMAIL` and the name from your GitHub profile. A value
+that can't be read isn't checked. When a repository's visibility can't be determined, such as
+with no `gh`, another host or a local path, both are checked.
+
+Without `betterleaks` installed ([Requirements](#requirements)) every push with new commits is
+blocked.
 
 - The commits checked are those on no remote-tracking branch of the remote being pushed to. A
   push to a URL checks the whole history of what is pushed.
 - A merge commit is checked against its first parent, so merging in another branch checks what
   that branch brings.
-- Annotated tag messages aren't checked.
+- Commit authors and committers, annotated tag messages, binary files and the new name of a
+  file renamed with no other change aren't checked.
+- Files that Betterleaks' default rules skip, such as lockfiles, `go.sum`, `node_modules` and
+  images, aren't checked for secrets or personal details.
 - A line with a `betterleaks:allow` comment is skipped.
 - The limits on `--no-verify`, `GIT_CONFIG_*` and disabling the plugin above apply here too.
 
