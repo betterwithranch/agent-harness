@@ -3,10 +3,12 @@ import shutil
 import subprocess
 
 
-def _read_from_github(endpoint: str, field: str, environment: dict[str, str] | None = None) -> str:
+def _read_from_github(
+    endpoint: str, jq_filter: str, environment: dict[str, str] | None = None
+) -> str:
     if not shutil.which("gh"):
         return ""
-    command = ["gh", "api", endpoint, "--jq", field]
+    command = ["gh", "api", endpoint, "--jq", jq_filter]
     result = subprocess.run(command, env=environment, capture_output=True, text=True, check=False)
     request_failed = result.returncode != 0
     value_or_error_message = result.stdout.strip()

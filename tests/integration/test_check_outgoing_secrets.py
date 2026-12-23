@@ -3,8 +3,6 @@ import subprocess
 import sys
 from unittest.mock import Mock
 
-import pytest
-
 import check_outgoing_secrets
 
 PUSHED_SHA = "a" * 40
@@ -26,14 +24,11 @@ def test_passes_a_push_that_only_deletes_refs():
     assert check.returncode == 0
 
 
-def test_exits_with_the_result_of_scanning_the_refs_that_are_not_deletions(monkeypatch):
+def test_returns_the_result_of_scanning_the_refs_that_are_not_deletions(monkeypatch):
     scan = Mock(return_value=1)
     monkeypatch.setattr(check_outgoing_secrets, "scan_outgoing_commits", scan)
     monkeypatch.setattr(sys, "argv", ["hook", "origin", "a-url"])
     monkeypatch.setattr(sys, "stdin", io.StringIO(compose_ref_lines(PUSHED_SHA, DELETED_REF_SHA)))
 
-    with pytest.raises(SystemExit) as exit_info:
-        check_outgoing_secrets.main()
-
-    assert exit_info.value.code == 1
+    assert check_outgoing_secrets.main() == 1
     scan.assert_called_once_with("origin", [PUSHED_SHA])
