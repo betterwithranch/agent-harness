@@ -13,7 +13,8 @@ class RunCountTracker:
         return cls(RunCountStore.for_session(environ, session_id))
 
     def add_run(self, skill_name: str) -> int:
-        counts_by_skill = self.run_count_store.read()
-        run_count = counts_by_skill.get(skill_name, 0) + 1
-        self.run_count_store.write(counts_by_skill | {skill_name: run_count})
+        with self.run_count_store.exclusive_access():
+            counts_by_skill = self.run_count_store.read()
+            run_count = counts_by_skill.get(skill_name, 0) + 1
+            self.run_count_store.write(counts_by_skill | {skill_name: run_count})
         return run_count
