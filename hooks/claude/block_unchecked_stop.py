@@ -8,6 +8,8 @@ from pathlib import Path
 
 from target_repository import run_checks
 
+logger = logging.getLogger(__name__)
+
 
 def main() -> None:
     if os.environ.get("CLAUDE_CODE_REMOTE") != "true":
@@ -32,6 +34,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        logging.exception("Running the repositories' hooks crashed")
+        logger.exception("Running the repositories' hooks crashed")
         # Claude Code lets the agent stop when a Stop hook fails with any other code.
         sys.exit(2)
