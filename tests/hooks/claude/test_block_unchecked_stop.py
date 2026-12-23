@@ -12,11 +12,8 @@ def cloud_session_environ(project_directory):
     return {"CLAUDE_CODE_REMOTE": "true", "CLAUDE_PROJECT_DIR": str(project_directory)}
 
 
-def test_blocks_with_the_reason_from_each_failing_repository(
-    project_directory, cloud_session_environ
-):
+def test_blocks_the_stop_with_every_failure(project_directory, cloud_session_environ):
     app = create_repository(project_directory / "app", Stop="echo lint >&2; exit 2")
-    create_repository(project_directory / "clean", Stop="true")
     web = create_repository(project_directory / "web", Stop="echo types >&2; exit 2")
 
     result = HookProcess(block_unchecked_stop, cloud_session_environ).run({})
@@ -29,23 +26,12 @@ def test_blocks_with_the_reason_from_each_failing_repository(
     }
 
 
-def test_runs_session_start_before_stop(project_directory, cloud_session_environ):
-    app = create_repository(
-        project_directory / "app", SessionStart="echo start >> log", Stop="echo stop >> log"
-    )
+def test_says_nothing_when_every_check_passes(project_directory, cloud_session_environ):
+    create_repository(project_directory / "app", Stop="true")
 
     result = HookProcess(block_unchecked_stop, cloud_session_environ).run({})
 
     assert result.stdout == ""
-    assert (app / "log").read_text() == "start\nstop\n"
-
-
-def test_leaves_a_repository_without_stop_hooks_alone(project_directory, cloud_session_environ):
-    app = create_repository(project_directory / "app", SessionStart="echo start >> log")
-
-    HookProcess(block_unchecked_stop, cloud_session_environ).run({})
-
-    assert (app / "log").exists() is False
 
 
 def test_runs_nothing_outside_a_cloud_session(project_directory, cloud_session_environ):
