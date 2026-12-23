@@ -23,6 +23,9 @@ claude plugin install agent-harness@betterwithranch
 - git 2.54 or later. With an older git, every prompt is blocked until git is upgraded and a
   new session starts. Every prompt is also blocked if the version check itself fails.
 - The `code-review`, `pr-review` and `simplify` skills available in the session.
+- [Betterleaks](https://github.com/betterleaks/betterleaks) on `PATH`, for the secret check.
+  In a cloud environment's setup script, `pip install betterleaks-cli`. On a Mac,
+  `brew install betterleaks`.
 
 ### Configuration
 
@@ -57,8 +60,7 @@ A second git `pre-push` hook runs [Betterleaks](https://github.com/betterleaks/b
 with its default rules over the commits being pushed, in any repository, and blocks the push if
 it finds a secret. It is added to the git configuration the same way as the review gate.
 
-It requires `betterleaks` on `PATH` (`pip install betterleaks-cli`). Without it every push is
-blocked.
+Without `betterleaks` installed ([Requirements](#requirements)) every push is blocked.
 
 - The commits checked are those on no remote-tracking branch of the remote being pushed to. A
   push to a URL checks the whole history of what is pushed.
