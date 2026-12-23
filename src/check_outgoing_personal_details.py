@@ -2,7 +2,7 @@ import os
 import sys
 
 from parse_pushed_shas import parse_pushed_shas
-from personal_details import scan_for_personal_details
+from scan_for_personal_details import scan_for_personal_details
 
 
 def main() -> int:

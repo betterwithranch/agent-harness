@@ -1,11 +1,9 @@
-import inspect
 from unittest.mock import ANY, Mock
 
 import pytest
 
-from personal_details import scan_for_personal_details
+import scan_for_personal_details
 
-MODULE = inspect.getmodule(scan_for_personal_details)
 REMOTE_URL = "a-remote-url"
 PUSHED_SHAS = ["a" * 40]
 ACCOUNT_EMAIL = "someone@example.invalid"
@@ -15,26 +13,32 @@ SCAN_EXIT_CODE = 2
 @pytest.fixture
 def scan_commits(monkeypatch):
     mock = Mock(return_value=SCAN_EXIT_CODE)
-    monkeypatch.setattr(MODULE, "scan_outgoing_commits", mock)
+    monkeypatch.setattr(scan_for_personal_details, "scan_outgoing_commits", mock)
     return mock
 
 
 @pytest.fixture(autouse=True)
 def public_repository(monkeypatch):
-    monkeypatch.setattr(MODULE, "is_private_repository", Mock(return_value=False))
+    monkeypatch.setattr(
+        scan_for_personal_details, "is_private_repository", Mock(return_value=False)
+    )
 
 
 @pytest.fixture(autouse=True)
 def profile_name(monkeypatch):
-    monkeypatch.setattr(MODULE, "read_profile_name", Mock(return_value="Someone Example"))
+    monkeypatch.setattr(
+        scan_for_personal_details, "read_profile_name", Mock(return_value="Someone Example")
+    )
 
 
 def scan_push(account_email=ACCOUNT_EMAIL):
-    return scan_for_personal_details("origin", REMOTE_URL, PUSHED_SHAS, account_email)
+    return scan_for_personal_details.scan_for_personal_details(
+        "origin", REMOTE_URL, PUSHED_SHAS, account_email
+    )
 
 
 def test_scans_nothing_for_a_private_repository(scan_commits, monkeypatch):
-    monkeypatch.setattr(MODULE, "is_private_repository", Mock(return_value=True))
+    monkeypatch.setattr(scan_for_personal_details, "is_private_repository", Mock(return_value=True))
 
     assert scan_push() == 0
     scan_commits.assert_not_called()
@@ -74,7 +78,7 @@ def test_leaves_out_a_value_that_is_unknown(scan_commits):
 
 
 def test_scans_nothing_when_no_value_is_known(scan_commits, monkeypatch):
-    monkeypatch.setattr(MODULE, "read_profile_name", Mock(return_value=""))
+    monkeypatch.setattr(scan_for_personal_details, "read_profile_name", Mock(return_value=""))
 
     assert scan_push(account_email="") == 0
     scan_commits.assert_not_called()
