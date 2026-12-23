@@ -52,6 +52,19 @@ def test_reads_the_added_lines_of_each_file():
     assert list(parse_added_lines(patches)) == [("docs/a b.txt", b"added\n++ also added")]
 
 
+def test_reads_the_lines_a_merge_adds_beyond_every_parent():
+    patches = (
+        b"diff --cc notes.txt\n"
+        b"--- a/notes.txt\n"
+        b"+++ b/notes.txt\n"
+        b"@@@ -1,1 -1,1 +1,2 @@@\n"
+        b" +from one parent\n"
+        b"++added by the merge\n"
+    )
+
+    assert list(parse_added_lines(patches)) == [("notes.txt", b"added by the merge")]
+
+
 def test_reads_the_name_of_each_new_file():
     assert list(parse_file_names(b"\na.txt\x00b c.txt\x00")) == [
         ("a.txt", b"a.txt"),

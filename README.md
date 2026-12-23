@@ -59,7 +59,7 @@ names and commit and tag messages of the commits the remote doesn't have yet. A 
 kind and the place, never the value.
 
 The keys it knows are GitHub, Anthropic, OpenAI, AWS, Stripe live and Slack keys, and PEM
-private keys. The email is read from `CLAUDE_CODE_USER_EMAIL`.
+private keys whose key data follows the header line. The email is read from `CLAUDE_CODE_USER_EMAIL`.
 
 ### Limits
 
@@ -68,7 +68,8 @@ private keys. The email is read from `CLAUDE_CODE_USER_EMAIL`.
   message is, including in a `Signed-off-by` line.
 - A key or the email that a commit doesn't add, such as one already in a file it changes,
   isn't checked.
-- A push to a URL instead of a named remote checks the whole history.
+- A push to a URL, or to a remote not yet fetched from, checks the whole history.
+- A ref that points straight at a file or folder, instead of a commit or tag, isn't checked.
 - The review gate's limits on when its hook runs apply to this one too.
 
 ## Hook forwarding
