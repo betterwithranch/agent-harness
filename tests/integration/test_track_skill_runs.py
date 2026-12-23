@@ -47,9 +47,9 @@ def test_says_nothing_below_the_cap(plugin_environ, slash_command_payload):
 
 
 def test_does_not_count_a_skill_that_is_not_required(plugin_environ, slash_command_payload):
-    payload = slash_command_payload | {"command_name": "simplify"}
+    payload = slash_command_payload | {"command_name": "walk-through"}
 
     result = HookProcess(track_skill_runs, plugin_environ).run(payload)
 
     assert (result.returncode, result.stdout) == (0, "")
-    assert RunCountTracker.for_session(plugin_environ, "a-session").add_run("simplify") == 1
+    assert RunCountTracker.for_session(plugin_environ, "a-session").add_run("walk-through") == 1

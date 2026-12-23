@@ -22,11 +22,11 @@ claude plugin install agent-harness@betterwithranch
 - `python3` 3.10 or later on `PATH`.
 - git 2.54 or later. With an older git, every prompt is blocked until git is upgraded and a
   new session starts. Every prompt is also blocked if the version check itself fails.
-- The `code-review` and `pr-review` skills available in the session.
+- The `code-review`, `pr-review` and `simplify` skills available in the session.
 
 ### Configuration
 
-The required skills, `code-review` and `pr-review`, and the cap of 3 runs are constants in
+The required skills, `code-review`, `pr-review` and `simplify`, and the cap of 3 runs are constants in
 `src/review_policy/`.
 
 ### Behavior and limits
@@ -49,7 +49,7 @@ The required skills, `code-review` and `pr-review`, and the cap of 3 runs are co
 
 Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
-which also blocks pushes again until both reviews are run.
+which also blocks pushes again until every required skill is run again.
 
 ## Hook forwarding
 

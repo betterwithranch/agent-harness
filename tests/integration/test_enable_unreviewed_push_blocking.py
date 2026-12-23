@@ -53,11 +53,11 @@ def started_session(isolated_environ, plugin_environ, env_file_path):
 
 @pytest.fixture
 def run_in_session_shell(isolated_environ, env_file_path, work_tree):
-    def run(command, **variables):
+    def run(command):
         return subprocess.run(
             ["bash", "-c", f". '{env_file_path}'\n{command}"],
             cwd=work_tree,
-            env=isolated_environ | {"CLAUDE_CODE_SESSION_ID": "a-session"} | variables,
+            env=isolated_environ | {"CLAUDE_CODE_SESSION_ID": "a-session"},
             capture_output=True,
             text=True,
             check=False,
