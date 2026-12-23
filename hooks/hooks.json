@@ -30,6 +30,20 @@
         ]
       }
     ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/src/forward_to_repositories.py"
+            ],
+            "timeout": 1800
+          }
+        ]
+      }
+    ],
     "UserPromptExpansion": [
       {
         "hooks": [

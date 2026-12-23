@@ -1,7 +1,7 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds one hook set today: the review gate.
+holds two hook sets: the review gate and hook forwarding.
 
 ## Review gate
 
@@ -47,6 +47,18 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
 Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
 which also blocks pushes again until both reviews are run.
+
+## Hook forwarding
+
+A cloud project thread doesn't run the hooks in a repository's `.claude/settings.json`
+([docs](https://code.claude.com/docs/en/claude-projects)). In a cloud session, this forwards
+the `Stop` event to each repository's `Stop` command hooks. A hook that exits 2 or returns
+`"decision": "block"` sends the agent back to work, and so does a crash while forwarding. A
+hook's `systemMessage` is passed back.
+
+The hooks and their settings come from the checked-out branch and run with no trust prompt.
+They run at every stop, whether or not anything changed. Matchers and every other hook field
+are ignored, and nothing else a hook prints is passed back.
 
 ## Development
 
