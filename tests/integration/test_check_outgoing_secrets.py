@@ -3,16 +3,14 @@ import subprocess
 import sys
 from unittest.mock import Mock
 
+from compose_ref_lines import compose_ref_lines
+
 import check_outgoing_secrets
 from outgoing_push import OutgoingPush
 
 PUSHED_SHA = "a" * 40
 DELETED_REF_SHA = "0" * 40
 NEW_COMMITS = ["c" * 40]
-
-
-def compose_ref_lines(*local_shas):
-    return "".join(f"refs/heads/a {sha} refs/heads/a {'b' * 40}\n" for sha in local_shas)
 
 
 def test_passes_a_push_that_only_deletes_refs():

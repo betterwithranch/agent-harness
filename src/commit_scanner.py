@@ -18,6 +18,8 @@ def _compose_rules(values: dict[str, str]) -> str:
 
 
 def _scan(commits: list[str], environment: dict[str, str] | None = None) -> int:
+    if not commits:
+        return 0
     try:
         return subprocess.run(
             [
@@ -40,12 +42,10 @@ def _scan(commits: list[str], environment: dict[str, str] | None = None) -> int:
 
 
 def find_secrets(commits: list[str]) -> int:
-    if not commits:
-        return 0
     return _scan(commits)
 
 
 def find_values(commits: list[str], values: dict[str, str]) -> int:
-    if not commits or not values:
+    if not values:
         return 0
     return _scan(commits, {**os.environ, "BETTERLEAKS_CONFIG_TOML": _compose_rules(values)})
