@@ -8,7 +8,8 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/review_gate/count_skill_run.py"
+              "${CLAUDE_PLUGIN_ROOT}",
+              "hooks.claude.count_skill_run"
             ]
           }
         ]
@@ -24,7 +25,8 @@
             "onFailure": "block",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/review_gate/block_push_command.py"
+              "${CLAUDE_PLUGIN_ROOT}",
+              "hooks.claude.block_push_command"
             ]
           }
         ]
@@ -37,7 +39,8 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/review_gate/count_skill_run.py"
+              "${CLAUDE_PLUGIN_ROOT}",
+              "hooks.claude.count_skill_run"
             ]
           }
         ]

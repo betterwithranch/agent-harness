@@ -2,9 +2,9 @@ import json
 import os
 import sys
 
-from hook_input import SkillRun, parse_skill_run, session_id
-from plugin_options import load_plugin_options
-from run_counts import RunCounts
+from hooks.claude.hook_input import SkillRun, parse_skill_run, session_id
+from review_gate.plugin_options import load_plugin_options
+from review_gate.run_counts import RunCounts
 
 
 def _report_max_runs_reached(skill_run: SkillRun, runs: int, max_runs: int) -> None:

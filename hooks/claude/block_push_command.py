@@ -3,10 +3,10 @@ import os
 import re
 import sys
 
-from hook_input import session_id
-from missing_skills import find_missing_skills, missing_skills_message
-from plugin_options import load_plugin_options
-from run_counts import RunCounts
+from hooks.claude.hook_input import session_id
+from review_gate.missing_skills import find_missing_skills, missing_skills_message
+from review_gate.plugin_options import load_plugin_options
+from review_gate.run_counts import RunCounts
 
 QUOTED = re.compile(r""" "(?:\\.|[^"\\])*" | '[^']*' """, re.VERBOSE)
 PUSH_COMMAND = re.compile(r"\bgit(?:\s+-[Cc]\s+\S+|\s+-\S+)*\s+push(?![\w.-])")

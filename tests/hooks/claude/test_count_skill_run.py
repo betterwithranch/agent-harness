@@ -1,11 +1,9 @@
 import json
 import subprocess
-import sys
 
-import count_skill_run
-from run_counts import RunCounts
+from hooks.claude import count_skill_run
+from review_gate.run_counts import RunCounts
 
-HOOK_COMMAND = [sys.executable, count_skill_run.__file__]
 SKILL_RUN_INPUT = {
     "session_id": "a-session",
     "hook_event_name": "UserPromptExpansion",
@@ -13,9 +11,9 @@ SKILL_RUN_INPUT = {
 }
 
 
-def test_counts_a_required_skill_run(tmp_path, plugin_environ):
+def test_counts_a_required_skill_run(module_command, tmp_path, plugin_environ):
     result = subprocess.run(
-        HOOK_COMMAND,
+        module_command(count_skill_run),
         input=json.dumps(SKILL_RUN_INPUT),
         env=plugin_environ,
         capture_output=True,
@@ -29,9 +27,9 @@ def test_counts_a_required_skill_run(tmp_path, plugin_environ):
     assert RunCounts(tmp_path / "review-gate", "a-session").count_of("code-review") == 1
 
 
-def test_reports_when_a_skill_reaches_the_maximum_runs(plugin_environ):
+def test_reports_when_a_skill_reaches_the_maximum_runs(module_command, plugin_environ):
     result = subprocess.run(
-        HOOK_COMMAND,
+        module_command(count_skill_run),
         input=json.dumps(SKILL_RUN_INPUT),
         env=plugin_environ | {"CLAUDE_PLUGIN_OPTION_MAX_RUNS": "1"},
         capture_output=True,
@@ -52,9 +50,11 @@ def test_reports_when_a_skill_reaches_the_maximum_runs(plugin_environ):
     }
 
 
-def test_counts_nothing_for_an_event_that_is_not_a_skill_run(tmp_path, plugin_environ):
+def test_counts_nothing_for_an_event_that_is_not_a_skill_run(
+    module_command, tmp_path, plugin_environ
+):
     result = subprocess.run(
-        HOOK_COMMAND,
+        module_command(count_skill_run),
         input=json.dumps({"session_id": "a-session", "hook_event_name": "Stop"}),
         env=plugin_environ,
         capture_output=True,
@@ -68,9 +68,9 @@ def test_counts_nothing_for_an_event_that_is_not_a_skill_run(tmp_path, plugin_en
     assert list(tmp_path.iterdir()) == []
 
 
-def test_counts_nothing_for_a_skill_that_is_not_required(tmp_path, plugin_environ):
+def test_counts_nothing_for_a_skill_that_is_not_required(module_command, tmp_path, plugin_environ):
     result = subprocess.run(
-        HOOK_COMMAND,
+        module_command(count_skill_run),
         input=json.dumps(SKILL_RUN_INPUT | {"command_name": "simplify"}),
         env=plugin_environ,
         capture_output=True,

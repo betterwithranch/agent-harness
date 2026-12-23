@@ -1,5 +1,6 @@
 import pytest
-from hook_input import SkillRun, parse_skill_run
+
+from hooks.claude.hook_input import SkillRun, parse_skill_run
 
 
 class TestParseSkillRun:

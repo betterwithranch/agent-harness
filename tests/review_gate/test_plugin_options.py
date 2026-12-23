@@ -1,5 +1,6 @@
 import pytest
-from plugin_options import PluginOptions, load_plugin_options
+
+from review_gate.plugin_options import PluginOptions, load_plugin_options
 
 
 class TestLoadPluginOptions:

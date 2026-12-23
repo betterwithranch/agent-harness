@@ -1,4 +1,4 @@
-from run_counts import RunCounts
+from review_gate.run_counts import RunCounts
 
 
 def find_missing_skills(required_skills: tuple[str, ...], run_counts: RunCounts) -> tuple[str, ...]:

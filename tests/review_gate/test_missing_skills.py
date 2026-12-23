@@ -1,6 +1,7 @@
 import pytest
-from missing_skills import find_missing_skills, missing_skills_message
-from run_counts import RunCounts
+
+from review_gate.missing_skills import find_missing_skills, missing_skills_message
+from review_gate.run_counts import RunCounts
 
 REQUIRED_SKILLS = ("code-review", "pr-review")
 

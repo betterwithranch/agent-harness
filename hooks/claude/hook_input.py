@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from skill_name import strip_plugin_prefix
+from review_gate.skill_name import strip_plugin_prefix
 
 
 @dataclass(frozen=True)

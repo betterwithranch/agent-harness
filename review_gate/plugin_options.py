@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from skill_name import strip_plugin_prefix
+from review_gate.skill_name import strip_plugin_prefix
 
 MANIFEST = Path(__file__).resolve().parents[1] / ".claude-plugin" / "plugin.json"
 LIST_SEPARATOR = ","

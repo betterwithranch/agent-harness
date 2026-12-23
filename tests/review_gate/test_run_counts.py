@@ -1,7 +1,8 @@
 import os
 
 import pytest
-from run_counts import RunCounts
+
+from review_gate.run_counts import RunCounts
 
 
 def test_counts_persist_for_a_new_instance_of_the_same_session(tmp_path):

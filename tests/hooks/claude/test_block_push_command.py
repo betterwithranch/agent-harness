@@ -1,28 +1,32 @@
 import json
 import subprocess
-import sys
 
-import block_push_command
 import pytest
-from block_push_command import is_push_command
-from missing_skills import missing_skills_message
-from run_counts import RunCounts
+
+from hooks.claude import block_push_command
+from hooks.claude.block_push_command import is_push_command
+from review_gate.missing_skills import missing_skills_message
+from review_gate.run_counts import RunCounts
 
 
-def _run_hook(command, environ):
-    input_data = {
-        "session_id": "a-session",
-        "tool_name": "Bash",
-        "tool_input": {"command": command},
-    }
-    return subprocess.run(
-        [sys.executable, block_push_command.__file__],
-        input=json.dumps(input_data),
-        env=environ,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+@pytest.fixture
+def run_hook(module_command):
+    def run(command, environ):
+        input_data = {
+            "session_id": "a-session",
+            "tool_name": "Bash",
+            "tool_input": {"command": command},
+        }
+        return subprocess.run(
+            module_command(block_push_command),
+            input=json.dumps(input_data),
+            env=environ,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    return run
 
 
 @pytest.mark.parametrize(
@@ -53,8 +57,8 @@ def test_other_commands_are_not_push_commands(command):
     assert is_push_command(command) is False
 
 
-def test_denies_an_unreviewed_push(plugin_environ):
-    result = _run_hook("git push", plugin_environ)
+def test_denies_an_unreviewed_push(run_hook, plugin_environ):
+    result = run_hook("git push", plugin_environ)
 
     assert result.returncode == 0
     assert json.loads(result.stdout) == {
@@ -66,19 +70,19 @@ def test_denies_an_unreviewed_push(plugin_environ):
     }
 
 
-def test_allows_a_push_after_every_required_skill_ran(plugin_environ):
+def test_allows_a_push_after_every_required_skill_ran(run_hook, plugin_environ):
     run_counts = RunCounts.for_session(plugin_environ, "a-session")
     run_counts.increment("code-review")
     run_counts.increment("pr-review")
 
-    result = _run_hook("git push", plugin_environ)
+    result = run_hook("git push", plugin_environ)
 
     assert result.returncode == 0
     assert result.stdout == ""
 
 
-def test_allows_a_command_that_does_not_push(plugin_environ):
-    result = _run_hook("git status", plugin_environ)
+def test_allows_a_command_that_does_not_push(run_hook, plugin_environ):
+    result = run_hook("git status", plugin_environ)
 
     assert result.returncode == 0
     assert result.stdout == ""
