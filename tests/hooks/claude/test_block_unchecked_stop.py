@@ -4,7 +4,7 @@ import pytest
 from fake_repository import write_fake_repository
 from hook_process import HookProcess
 
-from hooks.claude import run_repository_stop_hooks
+from hooks.claude import block_unchecked_stop
 
 
 @pytest.fixture
@@ -19,7 +19,7 @@ def test_blocks_with_the_reason_from_each_failing_repository(
     write_fake_repository(project_directory / "clean", Stop="true")
     web = write_fake_repository(project_directory / "web", Stop="echo types >&2; exit 2")
 
-    result = HookProcess(run_repository_stop_hooks, cloud_session_environ).run({})
+    result = HookProcess(block_unchecked_stop, cloud_session_environ).run({})
 
     assert json.loads(result.stdout) == {
         "decision": "block",
@@ -34,7 +34,7 @@ def test_runs_session_start_before_stop(project_directory, cloud_session_environ
         project_directory / "app", SessionStart="echo start >> log", Stop="echo stop >> log"
     )
 
-    result = HookProcess(run_repository_stop_hooks, cloud_session_environ).run({})
+    result = HookProcess(block_unchecked_stop, cloud_session_environ).run({})
 
     assert result.stdout == ""
     assert (app / "log").read_text() == "start\nstop\n"
@@ -43,7 +43,7 @@ def test_runs_session_start_before_stop(project_directory, cloud_session_environ
 def test_leaves_a_repository_without_stop_hooks_alone(project_directory, cloud_session_environ):
     app = write_fake_repository(project_directory / "app", SessionStart="echo start >> log")
 
-    HookProcess(run_repository_stop_hooks, cloud_session_environ).run({})
+    HookProcess(block_unchecked_stop, cloud_session_environ).run({})
 
     assert (app / "log").exists() is False
 
@@ -52,7 +52,7 @@ def test_runs_nothing_outside_a_cloud_session(project_directory, cloud_session_e
     write_fake_repository(project_directory / "app", Stop="echo lint >&2; exit 2")
 
     result = HookProcess(
-        run_repository_stop_hooks, cloud_session_environ | {"CLAUDE_CODE_REMOTE": ""}
+        block_unchecked_stop, cloud_session_environ | {"CLAUDE_CODE_REMOTE": ""}
     ).run({})
 
     assert result.stdout == ""
