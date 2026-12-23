@@ -2,45 +2,26 @@
 
 import json
 import os
-import signal
 import sys
-import time
 
-from hooks.claude.hook_input import HookInput
-from repo_hooks import HookEvent, HookOutcome, RepoStopCheck, SessionRepositories, SetUpRecord
-
-# Under the hook's timeout in hooks.json, so what was collected is still reported.
-TIME_BUDGET_SECONDS = 1740
-
-
-def _report(outcomes: list[HookOutcome]) -> None:
-    output = {}
-    if reasons := [outcome.block_reason for outcome in outcomes if outcome.block_reason]:
-        output |= {"decision": "block", "reason": "\n\n".join(reasons)}
-    if messages := [outcome.message for outcome in outcomes if outcome.message]:
-        output["systemMessage"] = "\n".join(messages)
-    if contexts := [outcome.context for outcome in outcomes if outcome.context]:
-        output["hookSpecificOutput"] = {
-            "hookEventName": HookEvent.STOP,
-            "additionalContext": "\n\n".join(contexts),
-        }
-    if stop_reasons := [o.stop_reason for o in outcomes if o.stop_reason is not None]:
-        output |= {"continue": False, "stopReason": "\n".join(stop_reasons)}
-    if output:
-        sys.stdout.write(json.dumps(output))
+from repo_hooks import HookEvent, HookSettings, SessionRepositories
 
 
 def main() -> None:
-    # Exit through the exception handlers, which kill the running hook.
-    signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(128 + signum))
-    hook_input = HookInput.from_payload(json.load(sys.stdin))
-    deadline = time.monotonic() + TIME_BUDGET_SECONDS
-    outcomes = []
-    for repository in SessionRepositories.from_environ(os.environ).repositories:
-        record = SetUpRecord.for_session(os.environ, hook_input.session_id, repository.path)
-        check = RepoStopCheck(repository, record, hook_input.payload, deadline)
-        outcomes += check.outcomes()
-    _report(outcomes)
+    payload = sys.stdin.read()
+    reasons = []
+    for repository in SessionRepositories.from_environ(os.environ).paths:
+        settings = HookSettings.from_repository(repository)
+        stop_hooks = settings.command_hooks(HookEvent.STOP)
+        if not stop_hooks:
+            continue
+        for set_up_hook in settings.command_hooks(HookEvent.SESSION_START):
+            set_up_hook.run(repository, payload)
+        for hook in stop_hooks:
+            if reason := hook.run(repository, payload):
+                reasons.append(f"[{repository}] `{hook.command}`:\n{reason}")
+    if reasons:
+        sys.stdout.write(json.dumps({"decision": "block", "reason": "\n\n".join(reasons)}))
 
 
 if __name__ == "__main__":
