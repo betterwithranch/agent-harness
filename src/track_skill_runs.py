@@ -5,9 +5,9 @@ import sys
 from review_gate import (
     REQUIRED_SKILLS,
     RunCountsFile,
-    Skill,
     compose_run_cap_notice,
     is_run_cap_reached,
+    parse_skill_name,
 )
 
 
@@ -19,7 +19,7 @@ def main() -> None:
     skill_reference = (
         payload["command_name"] if "command_name" in payload else payload["tool_input"]["skill"]
     )
-    skill_name = Skill.from_reference(skill_reference).name
+    skill_name = parse_skill_name(skill_reference)
     if skill_name not in REQUIRED_SKILLS:
         return
     run_count = run_count_tracker.add_run(skill_name)
