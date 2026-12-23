@@ -8,7 +8,7 @@ from commit_scanner import CommitScanner
 from commit_scanner.search_rules import format_search_rules
 
 COMMITS = ["a" * 40, "b" * 40]
-VALUES = {"a-name": "a value"}
+PERSONAL_DETAILS = {"a-name": "a value"}
 SCAN_EXIT_CODE = 2
 
 
@@ -72,8 +72,8 @@ def test_scans_for_secrets_with_the_default_rules(run_betterleaks):
     assert run_betterleaks.call_args.kwargs["env"] == os.environ
 
 
-def test_scans_for_values_with_the_rules_formatted_for_them(run_betterleaks):
-    CommitScanner.for_values(VALUES).scan(COMMITS)
+def test_scans_for_personal_details_with_the_rules_formatted_for_them(run_betterleaks):
+    CommitScanner.for_personal_details(PERSONAL_DETAILS).scan(COMMITS)
 
     environment = run_betterleaks.call_args.kwargs["env"]
-    assert environment["BETTERLEAKS_CONFIG_TOML"] == format_search_rules(VALUES)
+    assert environment["BETTERLEAKS_CONFIG_TOML"] == format_search_rules(PERSONAL_DETAILS)

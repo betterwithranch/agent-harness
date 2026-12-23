@@ -16,8 +16,10 @@ class CommitScanner:
         return cls(environment_settings={})
 
     @classmethod
-    def for_values(cls, values: dict[str, str]) -> "CommitScanner":
-        return cls(environment_settings={"BETTERLEAKS_CONFIG_TOML": format_search_rules(values)})
+    def for_personal_details(cls, personal_details: dict[str, str]) -> "CommitScanner":
+        return cls(
+            environment_settings={"BETTERLEAKS_CONFIG_TOML": format_search_rules(personal_details)}
+        )
 
     def scan(self, commits: list[str]) -> int:
         if not commits:

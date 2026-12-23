@@ -27,7 +27,7 @@ def read_personal_details(monkeypatch):
 @pytest.fixture
 def commit_scanner(monkeypatch):
     scanner_class = Mock()
-    scanner_class.for_values.return_value.scan.return_value = 1
+    scanner_class.for_personal_details.return_value.scan.return_value = 1
     monkeypatch.setattr(check_outgoing_personal_details, "CommitScanner", scanner_class)
     return scanner_class
 
@@ -39,13 +39,13 @@ def test_returns_the_result_of_the_scan():
 def test_scans_for_the_personal_details(commit_scanner):
     check_outgoing_personal_details.main()
 
-    commit_scanner.for_values.assert_called_once_with(PERSONAL_DETAILS)
+    commit_scanner.for_personal_details.assert_called_once_with(PERSONAL_DETAILS)
 
 
 def test_scans_the_new_commits(commit_scanner, new_commits):
     check_outgoing_personal_details.main()
 
-    commit_scanner.for_values.return_value.scan.assert_called_once_with(new_commits)
+    commit_scanner.for_personal_details.return_value.scan.assert_called_once_with(new_commits)
 
 
 def test_asks_about_the_repository_at_the_remote_url(is_private_repository):
