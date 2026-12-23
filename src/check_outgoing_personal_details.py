@@ -1,6 +1,6 @@
 import sys
 
-from commit_scanner import find_values
+from commit_scanner import CommitScanner
 from github import is_private_repository
 from outgoing_push import OutgoingPush
 from personal_details import read_personal_details
@@ -10,7 +10,7 @@ def main() -> int:
     push = OutgoingPush.from_hook_input(sys.argv, sys.stdin)
     if is_private_repository(push.remote_url):
         return 0
-    return find_values(push.find_new_commits(), read_personal_details())
+    return CommitScanner.for_values(read_personal_details()).scan(push.find_new_commits())
 
 
 if __name__ == "__main__":

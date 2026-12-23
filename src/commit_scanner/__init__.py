@@ -1,3 +1,3 @@
-from commit_scanner.search_commits import find_secrets, find_values
+from commit_scanner.commit_scanner import CommitScanner
 
-__all__ = ["find_secrets", "find_values"]
+__all__ = ["CommitScanner"]

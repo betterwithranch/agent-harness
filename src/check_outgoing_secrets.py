@@ -1,12 +1,12 @@
 import sys
 
-from commit_scanner import find_secrets
+from commit_scanner import CommitScanner
 from outgoing_push import OutgoingPush
 
 
 def main() -> int:
     push = OutgoingPush.from_hook_input(sys.argv, sys.stdin)
-    return find_secrets(push.find_new_commits())
+    return CommitScanner.for_secrets().scan(push.find_new_commits())
 
 
 if __name__ == "__main__":

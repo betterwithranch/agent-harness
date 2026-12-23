@@ -4,21 +4,22 @@ import pytest
 
 import check_outgoing_secrets
 
-pytestmark = pytest.mark.usefixtures("hook_input", "new_commits", "find_secrets")
+pytestmark = pytest.mark.usefixtures("hook_input", "new_commits", "commit_scanner")
 
 
 @pytest.fixture
-def find_secrets(monkeypatch):
-    search = Mock(return_value=1)
-    monkeypatch.setattr(check_outgoing_secrets, "find_secrets", search)
-    return search
+def commit_scanner(monkeypatch):
+    scanner_class = Mock()
+    scanner_class.for_secrets.return_value.scan.return_value = 1
+    monkeypatch.setattr(check_outgoing_secrets, "CommitScanner", scanner_class)
+    return scanner_class
 
 
-def test_returns_the_result_of_the_search():
+def test_returns_the_result_of_the_scan():
     assert check_outgoing_secrets.main() == 1
 
 
-def test_searches_the_new_commits_for_secrets(find_secrets, new_commits):
+def test_scans_the_new_commits_for_secrets(commit_scanner, new_commits):
     check_outgoing_secrets.main()
 
-    find_secrets.assert_called_once_with(new_commits)
+    commit_scanner.for_secrets.return_value.scan.assert_called_once_with(new_commits)
