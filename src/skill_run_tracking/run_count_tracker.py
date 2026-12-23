@@ -12,6 +12,9 @@ class RunCountTracker:
     def for_session(cls, environ: Mapping[str, str], session_id: str) -> "RunCountTracker":
         return cls(RunCountStore.for_session(environ, session_id))
 
+    def count_of(self, skill_name: str) -> int:
+        return self.run_count_store.read().get(skill_name, 0)
+
     def add_run(self, skill_name: str) -> int:
         with self.run_count_store.exclusive_access():
             counts_by_skill = self.run_count_store.read()

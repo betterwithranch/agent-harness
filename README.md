@@ -5,8 +5,9 @@ holds two hook sets: the review gate and hook forwarding.
 
 ## Review gate
 
-Denies `git push` in Bash until `/code-review` and `/pr-review` have each been run in the
-session.
+A git `pre-push` hook blocks a push until every required skill has been run in the session.
+At session start the plugin adds the hook to the git configuration of the session's shell
+commands, through `GIT_CONFIG_*` variables, so no git config file is changed.
 
 ### Install
 
@@ -19,13 +20,14 @@ claude plugin install agent-harness@betterwithranch
 
 - Claude Code 2.1.295 or later.
 - `python3` 3.10 or later on `PATH`.
-- The `code-review` and `pr-review` skills available in the session.
+- git 2.54 or later. With an older git, every prompt is blocked until git is upgraded and a
+  new session starts. Every prompt is also blocked if the version check itself fails.
+- The `code-review`, `pr-review` and `simplify` skills available in the session.
 
 ### Configuration
 
-The required skills, `code-review` and `pr-review`, and the cap of 3 runs are constants in
-`src/review_policy/`. The push check still reads the plugin's `required_skills` and `max_runs`
-settings, but the run tracker doesn't, so leave them at their defaults.
+The required skills, `code-review`, `pr-review` and `simplify`, and the cap of 3 runs are constants in
+`src/review_policy/`.
 
 ### Behavior and limits
 
@@ -33,17 +35,21 @@ settings, but the run tracker doesn't, so leave them at their defaults.
   were fixed.
 - The run cap is advisory. From that run on, Claude is told not to run the skill again,
   but further runs aren't blocked.
-- When the gate's own hook fails, for example because `python3` is missing or the run
-  counts file is corrupt, pushes are denied. So are other git commands that contain
-  `push`, such as `git log --grep push`.
-- Only `git push` through the Bash tool is gated. A push made another way, such as
-  through `bash -c`, a full path to git, an alias or a script, is not caught.
+- `git push --no-verify` isn't checked.
+- A push to a local directory, or one made by a test suite, is checked like any other.
+- A command that drops or overwrites the `GIT_CONFIG_*` variables pushes unchecked.
+- Nothing is checked if the session-start hook fails.
+- The git version is read with the hook's `PATH`. A shell that finds an older git pushes
+  unchecked.
+- Disabling the plugin needs a new session.
+- A plugin installed in the middle of a session blocks no push until a new session or
+  `/clear`.
 
 ### Resetting the count
 
 Run counts are stored per session in
 `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
-which also blocks pushes again until both reviews are run.
+which also blocks pushes again until every required skill is run again.
 
 ## Hook forwarding
 

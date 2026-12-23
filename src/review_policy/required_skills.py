@@ -1,1 +1,1 @@
-REQUIRED_SKILLS = ("code-review", "pr-review")
+REQUIRED_SKILLS = ("code-review", "pr-review", "simplify")
