@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from checkout import write_checkout
+from checkout import write_checkout_with_hooks
 from hook_process import HookProcess
 
 from hooks.claude import run_repo_stop_hooks
@@ -13,9 +13,9 @@ def stop_environ(workspace):
 
 
 def test_blocks_with_the_reason_from_each_failing_repository(workspace, stop_environ):
-    app = write_checkout(workspace / "app", Stop="echo lint >&2; exit 2")
-    write_checkout(workspace / "clean", Stop="true")
-    web = write_checkout(workspace / "web", Stop="echo types >&2; exit 2")
+    app = write_checkout_with_hooks(workspace / "app", Stop="echo lint >&2; exit 2")
+    write_checkout_with_hooks(workspace / "clean", Stop="true")
+    web = write_checkout_with_hooks(workspace / "web", Stop="echo types >&2; exit 2")
 
     result = HookProcess(run_repo_stop_hooks, stop_environ).run({})
 
@@ -28,7 +28,7 @@ def test_blocks_with_the_reason_from_each_failing_repository(workspace, stop_env
 
 
 def test_runs_session_start_before_stop(workspace, stop_environ):
-    app = write_checkout(
+    app = write_checkout_with_hooks(
         workspace / "app", SessionStart="echo start >> log", Stop="echo stop >> log"
     )
 
@@ -39,7 +39,7 @@ def test_runs_session_start_before_stop(workspace, stop_environ):
 
 
 def test_leaves_a_repository_without_stop_hooks_alone(workspace, stop_environ):
-    app = write_checkout(workspace / "app", SessionStart="echo start >> log")
+    app = write_checkout_with_hooks(workspace / "app", SessionStart="echo start >> log")
 
     HookProcess(run_repo_stop_hooks, stop_environ).run({})
 

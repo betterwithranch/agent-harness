@@ -11,8 +11,6 @@ class HookEvent(str, Enum):
 
 @dataclass(frozen=True)
 class HookSettings:
-    """The hooks a repository's `.claude/settings.json` declares."""
-
     hooks: dict[str, list[dict]]
 
     @classmethod

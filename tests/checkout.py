@@ -2,8 +2,7 @@ import json
 from pathlib import Path
 
 
-def write_checkout(directory: Path, **commands: str) -> Path:
-    """A checkout whose settings declare one command hook for each event named."""
+def write_checkout_with_hooks(directory: Path, **commands: str) -> Path:
     hooks = {
         event: [{"hooks": [{"type": "command", "command": command}]}]
         for event, command in commands.items()

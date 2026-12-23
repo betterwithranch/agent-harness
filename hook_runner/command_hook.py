@@ -11,8 +11,7 @@ BLOCKING_EXIT_CODE = 2
 class CommandHook:
     command: str
 
-    def run(self, directory: Path, payload: str) -> str | None:
-        """Why the agent must keep working, if the hook says it must."""
+    def run_for_block_reason(self, directory: Path, payload: str) -> str | None:
         result = subprocess.run(
             self.command,
             shell=True,
