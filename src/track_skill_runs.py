@@ -2,13 +2,8 @@ import json
 import os
 import sys
 
-from review_gate import (
-    REQUIRED_SKILLS,
-    RunCountStore,
-    compose_run_cap_notice,
-    is_run_cap_reached,
-    parse_skill_name,
-)
+from review_policy import REQUIRED_SKILLS, compose_run_cap_notice, is_run_cap_reached
+from skill_run_tracking import RunCountStore, parse_skill_name
 
 
 def main() -> None:

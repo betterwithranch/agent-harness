@@ -4,7 +4,8 @@ import pytest
 from hook_process import HookProcess
 
 import track_skill_runs
-from review_gate import RunCountStore, RunCountTracker, compose_run_cap_notice
+from review_policy import compose_run_cap_notice
+from skill_run_tracking import RunCountStore, RunCountTracker
 
 
 @pytest.mark.parametrize(

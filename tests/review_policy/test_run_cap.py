@@ -1,6 +1,6 @@
 import pytest
 
-from review_gate import compose_run_cap_notice, is_run_cap_reached
+from review_policy import compose_run_cap_notice, is_run_cap_reached
 
 
 @pytest.mark.parametrize(("run_count", "is_reached"), [(2, False), (3, True), (4, True)])

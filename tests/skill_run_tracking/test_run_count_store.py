@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from review_gate import RunCountStore, RunCountTracker
+from skill_run_tracking import RunCountStore, RunCountTracker
 
 
 @pytest.fixture

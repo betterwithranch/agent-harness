@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from review_gate.run_count_tracker import RunCountTracker
+from skill_run_tracking.run_count_tracker import RunCountTracker
 
 PLUGIN_DATA_DIRECTORY_VARIABLE = "CLAUDE_PLUGIN_DATA"
 

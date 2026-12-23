@@ -1,6 +1,6 @@
 import pytest
 
-from review_gate import parse_skill_name
+from skill_run_tracking import parse_skill_name
 
 
 @pytest.mark.parametrize("skill_reference", ["pr-review", "pr-review:pr-review"])

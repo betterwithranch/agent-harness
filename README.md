@@ -24,7 +24,7 @@ claude plugin install agent-harness@betterwithranch
 ### Configuration
 
 The required skills, `code-review` and `pr-review`, and the cap of 3 runs are constants in
-`src/review_gate/`. The push check still reads the plugin's `required_skills` and `max_runs`
+`src/review_policy/`. The push check still reads the plugin's `required_skills` and `max_runs`
 settings, but the run tracker doesn't, so leave them at their defaults.
 
 ### Behavior and limits

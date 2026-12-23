@@ -1,4 +1,4 @@
-from review_gate import RunCountTracker
+from skill_run_tracking import RunCountTracker
 
 
 def test_each_added_run_raises_the_count_of_its_skill():
