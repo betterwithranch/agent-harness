@@ -61,7 +61,6 @@ def start_session(module_command):
     def start(environ):
         return subprocess.run(
             module_command(register_pre_push_hook),
-            input=json.dumps({"session_id": "a-session"}),
             env=environ,
             capture_output=True,
             text=True,

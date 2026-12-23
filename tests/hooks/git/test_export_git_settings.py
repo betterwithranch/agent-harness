@@ -1,3 +1,4 @@
+import os
 import subprocess
 
 from hooks.claude import register_pre_push_hook
@@ -14,7 +15,7 @@ def test_the_settings_are_added_after_existing_ones():
 
     result = subprocess.run(
         ["bash", "-c", command],
-        env={"PATH": "/usr/bin:/bin", **environ},
+        env={"PATH": os.environ["PATH"], **environ},
         capture_output=True,
         text=True,
         check=False,
