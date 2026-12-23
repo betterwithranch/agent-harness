@@ -2,17 +2,13 @@ from github import is_private_repository, read_profile_name
 from secret_scanning import scan_outgoing_commits
 
 
-def _compose_content_rule(kind: str, value: str) -> str:
-    return f"[[rules]]\nid = \"{kind}\"\nregex = '''(?i)\\Q{value}\\E'''\n"
-
-
-def _compose_file_name_rule(kind: str, value: str) -> str:
-    return f"[[rules]]\nid = \"{kind}-in-file-name\"\npath = '''(?i)\\Q{value}\\E'''\n"
+def _compose_rule(rule_id: str, matched_part: str, value: str) -> str:
+    return f"[[rules]]\nid = \"{rule_id}\"\n{matched_part} = '''(?i)\\Q{value}\\E'''\n"
 
 
 def _compose_rules(personal_details: dict[str, str]) -> str:
     return "".join(
-        _compose_content_rule(kind, value) + _compose_file_name_rule(kind, value)
+        _compose_rule(kind, "regex", value) + _compose_rule(f"{kind}-in-file-name", "path", value)
         for kind, value in personal_details.items()
         if value
     )
