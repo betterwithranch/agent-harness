@@ -1,8 +1,8 @@
 from hook_discovery import DeclaredHooks, HookEvent
 
 
-def test_shell_commands_are_the_events_command_hooks():
-    hooks = [{"type": "prompt", "prompt": "p"}, {"type": "command", "command": "true"}]
+def test_shell_commands_are_those_of_the_event():
+    hooks = [{"type": "command", "command": "true"}]
     declared_hooks = DeclaredHooks({"Stop": [{"hooks": hooks}]})
 
     assert declared_hooks.shell_commands(HookEvent.STOP) == ["true"]

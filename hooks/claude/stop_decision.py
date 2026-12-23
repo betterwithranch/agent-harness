@@ -14,4 +14,4 @@ class StopDecision:
         if result.returncode == BLOCKING_EXIT_CODE:
             return cls(result.stderr.strip())
         output = json.loads(result.stdout) if result.stdout.startswith("{") else {}
-        return cls(output.get("reason", "") if output.get("decision") == "block" else None)
+        return cls(output["reason"] if output.get("decision") == "block" else None)

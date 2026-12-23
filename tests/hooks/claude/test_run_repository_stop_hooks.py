@@ -56,13 +56,3 @@ def test_runs_nothing_outside_a_cloud_session(start_directory, cloud_session_env
     ).run({})
 
     assert result.stdout == ""
-
-
-def test_leaves_the_start_repository_to_claude_code(start_directory, cloud_session_environ):
-    app = write_fake_repository(start_directory / "app", Stop="echo lint >&2; exit 2")
-
-    result = HookProcess(
-        run_repository_stop_hooks, cloud_session_environ | {"CLAUDE_PROJECT_DIR": str(app)}
-    ).run({})
-
-    assert result.stdout == ""

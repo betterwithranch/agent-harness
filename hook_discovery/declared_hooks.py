@@ -21,9 +21,5 @@ class DeclaredHooks:
         )
 
     def shell_commands(self, event: HookEvent) -> list[str]:
-        return [
-            hook["command"]
-            for group in self.groups_by_event.get(event.value, [])
-            for hook in group["hooks"]
-            if hook["type"] == "command"
-        ]
+        groups = self.groups_by_event.get(event.value, [])
+        return [hook["command"] for group in groups for hook in group["hooks"]]

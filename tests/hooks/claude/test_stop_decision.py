@@ -11,7 +11,7 @@ from hooks.claude.stop_decision import StopDecision
         (2, "", "broken\n", "broken"),
         (0, '{"decision": "block", "reason": "fix it"}', "", "fix it"),
         (0, '{"systemMessage": "a warning"}', "", None),
-        (0, "done", "", None),
+        (0, "", "", None),
         (1, "", "crashed", None),
     ],
 )

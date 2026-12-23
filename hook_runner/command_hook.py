@@ -17,6 +17,5 @@ class CommandHook:
             input=payload,
             capture_output=True,
             text=True,
-            errors="replace",
             check=False,
         )

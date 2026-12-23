@@ -4,7 +4,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class SessionRepositories:
-    paths: tuple[Path, ...] = ()
+    paths: tuple[Path, ...]
 
     @classmethod
     def from_start_directory(cls, start_directory: Path) -> "SessionRepositories":

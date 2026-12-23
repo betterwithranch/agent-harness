@@ -3,22 +3,20 @@
 import json
 import os
 import sys
+from pathlib import Path
 
 from hook_discovery import DeclaredHooks, HookEvent, SessionRepositories
 from hook_runner import CommandHook
-from hooks.claude.claude_code_session import ClaudeCodeSession
 from hooks.claude.stop_decision import StopDecision
 
 
 def main() -> None:
-    payload = sys.stdin.read()
-    session = ClaudeCodeSession.from_environ(os.environ)
-    if not session.is_cloud:
+    if os.environ.get("CLAUDE_CODE_REMOTE") != "true":
         return
+    payload = sys.stdin.read()
+    start_directory = Path(os.environ["CLAUDE_PROJECT_DIR"])
     block_reasons = []
-    for repository in SessionRepositories.from_start_directory(session.start_directory).paths:
-        if session.loads_hooks_of(repository):
-            continue
+    for repository in SessionRepositories.from_start_directory(start_directory).paths:
         declared_hooks = DeclaredHooks.from_repository(repository)
         stop_commands = declared_hooks.shell_commands(HookEvent.STOP)
         if not stop_commands:
