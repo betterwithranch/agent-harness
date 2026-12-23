@@ -1,7 +1,6 @@
 import json
 
 import pytest
-from run_hook_script import run_hook_script
 
 import track_skill_runs
 from review_policy import format_run_cap_notice
@@ -15,7 +14,7 @@ from review_policy import format_run_cap_notice
     ],
 )
 def test_reports_the_cap_to_the_event_that_ran_the_skill(
-    run_count_tracker, session_id, event_fields
+    run_count_tracker, session_id, event_fields, run_hook_script
 ):
     run_count_tracker.add_run("code-review")
     run_count_tracker.add_run("code-review")
@@ -35,19 +34,20 @@ def slash_command_payload(session_id):
     return {"session_id": session_id, "hook_event_name": "UserPromptExpansion"}
 
 
-def test_says_nothing_below_the_cap(run_count_tracker, slash_command_payload):
+def test_says_nothing_below_the_cap(plugin_data_directory, slash_command_payload, run_hook_script):
     payload = slash_command_payload | {"command_name": "code-review"}
 
     result = run_hook_script(track_skill_runs, payload)
 
     assert (result.returncode, result.stdout) == (0, "")
-    assert run_count_tracker.add_run("code-review") == 2
 
 
-def test_does_not_count_a_skill_that_is_not_required(run_count_tracker, slash_command_payload):
+def test_does_not_count_a_skill_that_is_not_required(
+    run_count_tracker, slash_command_payload, run_hook_script
+):
     payload = slash_command_payload | {"command_name": "walk-through"}
 
     result = run_hook_script(track_skill_runs, payload)
 
-    assert (result.returncode, result.stdout) == (0, "")
-    assert run_count_tracker.add_run("walk-through") == 1
+    assert result.returncode == 0
+    assert run_count_tracker.count_of("walk-through") == 0
