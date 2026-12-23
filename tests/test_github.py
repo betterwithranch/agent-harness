@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from github import is_private_repository, read_profile_name
+from github import fetch_profile_name, is_private_repository
 
 
 @pytest.fixture
@@ -46,13 +46,13 @@ def test_does_not_take_a_repository_github_cannot_answer_for_as_private(answer_g
     assert not is_private_repository("https://github.com/someone/a-repository")
 
 
-def test_reads_the_profile_name(answer_gh):
+def test_fetches_the_profile_name(answer_gh):
     answer_gh("Someone Example\n")
 
-    assert read_profile_name() == "Someone Example"
+    assert fetch_profile_name() == "Someone Example"
 
 
-def test_reads_no_profile_name_without_gh(monkeypatch):
+def test_fetches_no_profile_name_without_gh(monkeypatch):
     monkeypatch.setattr(shutil, "which", Mock(return_value=None))
 
-    assert read_profile_name() == ""
+    assert fetch_profile_name() == ""

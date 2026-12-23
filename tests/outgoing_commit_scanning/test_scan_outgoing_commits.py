@@ -10,13 +10,13 @@ OUTGOING_SHAS = "c" * 40 + "\n"
 SCAN_EXIT_CODE = 2
 
 
-def compose_completed_command(exit_code):
+def compose_completed_process(exit_code):
     return subprocess.CompletedProcess("a-command", exit_code, stdout=OUTGOING_SHAS)
 
 
 @pytest.fixture
 def run_command(monkeypatch):
-    run = Mock(return_value=compose_completed_command(SCAN_EXIT_CODE))
+    run = Mock(return_value=compose_completed_process(SCAN_EXIT_CODE))
     monkeypatch.setattr(subprocess, "run", run)
     return run
 
@@ -36,8 +36,8 @@ def test_selects_the_pushed_commits_missing_from_the_remote(run_command):
 def test_scans_the_selected_commits_for_secrets(run_command):
     scan_outgoing_commits("origin", [PUSHED_SHA])
 
-    scan = run_command.call_args_list[1]
-    assert scan.args[0] == [
+    scan_call = run_command.call_args_list[1]
+    assert scan_call.args[0] == [
         "betterleaks",
         "git",
         ".",
@@ -46,7 +46,7 @@ def test_scans_the_selected_commits_for_secrets(run_command):
         "--allow-external-objects",
         "--redact",
     ]
-    assert scan.kwargs["input"] == OUTGOING_SHAS
+    assert scan_call.kwargs["input"] == OUTGOING_SHAS
 
 
 def test_scans_with_the_rules_it_is_given(run_command):
@@ -71,7 +71,7 @@ def test_runs_no_command_when_nothing_is_pushed(run_command):
 
 
 def test_fails_with_the_install_command_when_betterleaks_is_missing(run_command, capsys):
-    run_command.side_effect = [compose_completed_command(0), FileNotFoundError("betterleaks")]
+    run_command.side_effect = [compose_completed_process(0), FileNotFoundError("betterleaks")]
 
     assert scan_outgoing_commits("origin", [PUSHED_SHA]) == 1
     assert "pip install betterleaks-cli" in capsys.readouterr().err
