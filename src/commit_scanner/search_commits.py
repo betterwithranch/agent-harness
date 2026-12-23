@@ -2,19 +2,9 @@ import os
 import subprocess
 import sys
 
+from commit_scanner.search_rules import format_search_rules
+
 READ_LINKED_WORKTREE_OBJECTS_OPTION = "--allow-external-objects"
-
-
-def _format_rule(rule_id: str, rule_field: str, value: str) -> str:
-    return f"[[rules]]\nid = \"{rule_id}\"\n{rule_field} = '''(?i)\\Q{value}\\E'''\n"
-
-
-def _format_rules(values: dict[str, str]) -> str:
-    return "".join(
-        _format_rule(value_name, "regex", value)
-        + _format_rule(f"{value_name}-in-file-name", "path", value)
-        for value_name, value in values.items()
-    )
 
 
 def _scan(commits: list[str], environment: dict[str, str] | None = None) -> int:
@@ -48,4 +38,4 @@ def find_secrets(commits: list[str]) -> int:
 def find_values(commits: list[str], values: dict[str, str]) -> int:
     if not values:
         return 0
-    return _scan(commits, {**os.environ, "BETTERLEAKS_CONFIG_TOML": _format_rules(values)})
+    return _scan(commits, {**os.environ, "BETTERLEAKS_CONFIG_TOML": format_search_rules(values)})

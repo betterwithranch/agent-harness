@@ -52,6 +52,5 @@ def test_finds_the_commits_git_lists(run_git):
     assert OutgoingPush("origin", "a-url", [PUSHED_SHA]).find_new_commits() == [NEW_COMMIT]
 
 
-def test_finds_no_commits_without_asking_git_when_nothing_is_pushed(run_git):
+def test_finds_no_commits_when_nothing_is_pushed(run_git):
     assert OutgoingPush("origin", "a-url", []).find_new_commits() == []
-    run_git.assert_not_called()

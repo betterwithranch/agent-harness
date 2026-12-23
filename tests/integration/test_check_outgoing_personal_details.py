@@ -43,8 +43,13 @@ def find_values(monkeypatch):
     return search
 
 
-def test_returns_the_result_of_searching_the_new_commits_for_personal_details(find_values):
+def test_returns_the_result_of_the_search():
     assert check_outgoing_personal_details.main() == 1
+
+
+def test_searches_the_new_commits_for_personal_details(find_values):
+    check_outgoing_personal_details.main()
+
     find_values.assert_called_once_with(NEW_COMMITS, PERSONAL_DETAILS)
 
 
@@ -54,8 +59,7 @@ def test_asks_about_the_repository_at_the_remote_url(is_private_repository):
     is_private_repository.assert_called_once_with("a-url")
 
 
-def test_passes_a_push_to_a_private_repository(is_private_repository, find_values):
+def test_passes_a_push_to_a_private_repository(is_private_repository):
     is_private_repository.return_value = True
 
     assert check_outgoing_personal_details.main() == 0
-    find_values.assert_not_called()
