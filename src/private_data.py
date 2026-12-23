@@ -3,8 +3,8 @@ from collections.abc import Iterable
 
 KEY_PATTERN = re.compile(
     # A key can follow an escaped newline, as in a JSON string.
-    rb"(?:(?<!\w)|(?<=\\[nrt]))(gh[pousr]_\w{36}|github_pat_\w{60}|sk-(ant|proj)-[\w-]{32}"
-    rb"|AKIA[0-9A-Z]{16}|[sr]k_live_\w{24}|xox[abprs]-[\w-]{20})"
+    rb"(?:(?<!\w)|(?<=\\[nrt]))(gh[pousr]_\w{36}|github_pat_\w{60}|sk-(ant|proj|svcacct|admin)-[\w-]{32}"
+    rb"|(AKIA|ASIA)[0-9A-Z]{16}|[sr]k_live_\w{24}|(xox[abeprs]|xapp)-[\w-]{20})"
     rb"|-----BEGIN [A-Z ]*PRIVATE KEY-----(\s|\\[rn])+[\w+/=]{40}"
 )
 
@@ -25,7 +25,7 @@ def find_private_data(
     for name, content in named_contents:
         is_name_private = _find_kinds(name.encode(), account_email)
         location = "a file with a private name" if is_name_private else name
-        kinds = _find_kinds(name.encode() + b"\n" + content, account_email)
+        kinds = _find_kinds(content, account_email)
         findings += [f"{kind} in {location}" for kind in kinds]
     return tuple(dict.fromkeys(findings))
 

@@ -58,15 +58,16 @@ commits hold an API or private key, or your account email. It reads the files, f
 commit and tag messages that the remote doesn't have yet. A block names the kind and the place,
 never the value.
 
-The keys it knows are GitHub, Anthropic, OpenAI, AWS, Stripe live and Slack keys, and
-unencrypted PEM private keys. The email is read from `CLAUDE_CODE_USER_EMAIL`.
+The keys it knows are GitHub, Anthropic, OpenAI, AWS, Stripe live and Slack keys, and PEM
+private keys. The email is read from `CLAUDE_CODE_USER_EMAIL`.
 
 ### Limits
 
 - With `CLAUDE_CODE_USER_EMAIL` unset, the email isn't checked.
-- Author and committer addresses, and branch and tag names, aren't checked.
-- A file is read whole, so changing a file that already holds a key or the email blocks
-  the push.
+- Author and committer addresses, and branch and tag names, aren't checked. The email in a
+  message is, including in a `Signed-off-by` line.
+- A file and a folder's list of names are read whole, so changing one that already holds a
+  key or the email blocks the upload.
 - A push to a URL instead of a named remote checks the whole history.
 - The review gate's limits on when its hook runs apply to this one too.
 

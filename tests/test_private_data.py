@@ -23,7 +23,9 @@ def test_names_the_kind_and_place_of_private_data(content, kind):
 
 
 def test_does_not_repeat_a_private_file_name():
-    findings = find_private_data([(f"{ACCOUNT_EMAIL}.txt", b"clean")], ACCOUNT_EMAIL)
+    named_content = (f"{ACCOUNT_EMAIL}.txt", ACCOUNT_EMAIL.encode())
+
+    findings = find_private_data([named_content], ACCOUNT_EMAIL)
 
     assert findings == ("account email in a file with a private name",)
 

@@ -22,15 +22,18 @@ def test_lists_the_objects_the_remote_does_not_have():
     assert command == ["git", "rev-list", "--objects", "a-commit-id", "--not", "--remotes=origin"]
 
 
-def test_reads_file_contents_and_messages_from_the_batch_output():
+def test_reads_file_names_contents_and_messages_from_the_batch_output():
     commit = b"author Someone <someone@example.invalid>\n\nthe message"
     batch_output = (
         b"1111111111 commit %d \n%s\n" % (len(commit), commit)
         + b"2222222222 tree 4 docs\n\x00\n\x00\x00\n"
+        + b"4444444444 tree 1 \nx\n"
         + b"3333333333 blob 9 docs/a b.txt\nline\nmore\n"
     )
 
     assert list(parse_outgoing_content(batch_output)) == [
         ("the message of commit 1111111", b"the message"),
+        ("the file names in docs", b"\x00\n\x00\x00"),
+        ("the file names in the top folder", b"x"),
         ("docs/a b.txt", b"line\nmore"),
     ]

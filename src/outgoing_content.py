@@ -22,7 +22,10 @@ def parse_outgoing_content(batch_output: bytes) -> Iterator[tuple[str, bytes]]:
         offset = content_start + int(size) + 1
         if object_type == "blob":
             yield path, content
-        elif object_type != "tree":
+        # A renamed or copied file adds no blob, so its new name shows only in a tree.
+        elif object_type == "tree":
+            yield f"the file names in {path or 'the top folder'}", content
+        else:
             # The message only: a commit's headers always carry its author's email.
             yield f"the message of {object_type} {object_id[:7]}", content.partition(b"\n\n")[2]
 
@@ -31,9 +34,9 @@ def read_outgoing_content(
     remote_name: str, object_ids: tuple[str, ...]
 ) -> Iterator[tuple[str, bytes]]:
     listing_command = compose_outgoing_listing_command(remote_name, object_ids)
-    listing = subprocess.run(listing_command, capture_output=True, check=True).stdout
+    listing = subprocess.run(listing_command, stdout=subprocess.PIPE, check=True).stdout
     header_format = "--batch=%(objectname) %(objecttype) %(objectsize) %(rest)"
     batch_output = subprocess.run(
-        ["git", "cat-file", header_format], input=listing, capture_output=True, check=True
+        ["git", "cat-file", header_format], input=listing, stdout=subprocess.PIPE, check=True
     ).stdout
     return parse_outgoing_content(batch_output)
