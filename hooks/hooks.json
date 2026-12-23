@@ -6,10 +6,18 @@
         "hooks": [
           {
             "type": "command",
-            "onFailure": "block",
+            "if": "Bash(git push *--no-verify*)",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/src/check_push_hook_bypass.py"
+              "${CLAUDE_PLUGIN_ROOT}/src/block_push_hook_bypass.py"
+            ]
+          },
+          {
+            "type": "command",
+            "if": "Bash(git -C * push *--no-verify*)",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/src/block_push_hook_bypass.py"
             ]
           }
         ]

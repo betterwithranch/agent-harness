@@ -39,10 +39,13 @@ The required skills, `code-review`, `pr-review` and `simplify`, and the cap of 3
   were fixed.
 - The run cap is advisory. From that run on, Claude is told not to run the skill again,
   but further runs aren't blocked.
-- A `PreToolUse` hook blocks a Bash `git push` with `--no-verify`, which would skip the hook.
-  It reads the command's text, so it misses a push inside `bash -c '…'`, a script or a quoted
-  `"$(…)"`, a quoted flag, and a git alias. It also blocks a command or
-  here-document that spells out such a push without quotes.
+- A `PreToolUse` hook blocks `git push --no-verify` and `git -C <dir> push --no-verify` in
+  Bash, which would skip the hook. Its `if` conditions choose the commands, and the script
+  blocks one that holds both `push` and `--no-verify`.
+  - Missed: `bash -c '…'`, a script, a git alias, `git -c <setting> push`, git called by its
+    path, and `--no-veri`.
+  - Wrongly blocked: some commands with `$(…)` or a variable that hold both words, such as
+    `git push origin "$BRANCH" && git commit --no-verify`.
 - A push to a local directory, or one made by a test suite, is checked like any other.
 - A command that drops or overwrites the `GIT_CONFIG_*` variables pushes unchecked.
 - Nothing is checked if the session-start hook fails.
