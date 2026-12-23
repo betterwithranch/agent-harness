@@ -2,7 +2,7 @@ import json
 import subprocess
 import sys
 
-from git_hook_setup import compose_git_upgrade_notice, is_git_version_below_minimum
+from minimum_git_version import compose_git_upgrade_notice, is_git_version_below_minimum
 
 
 def main() -> None:

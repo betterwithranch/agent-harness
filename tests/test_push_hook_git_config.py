@@ -4,9 +4,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from git_hook_setup.push_hook_registration import compose_push_hook_registration
+from push_hook_git_config import compose_push_hook_registration
 
-SOURCE_DIRECTORY = Path(__file__).parents[2] / "src"
+SOURCE_DIRECTORY = Path(__file__).parents[1] / "src"
 
 
 def test_registration_adds_the_push_hook_after_existing_git_config_entries():

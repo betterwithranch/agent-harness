@@ -4,7 +4,7 @@ from pathlib import Path
 
 from skill_run_tracking.run_count_store import PLUGIN_DATA_DIRECTORY_VARIABLE
 
-CHECK_REQUIRED_SKILLS_SCRIPT = Path(__file__).parents[1] / "check_required_skills.py"
+CHECK_REQUIRED_SKILLS_SCRIPT = Path(__file__).with_name("check_required_skills.py")
 
 
 def _compose_git_config_append(key: str, quoted_value: str) -> str:
