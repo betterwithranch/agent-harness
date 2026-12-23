@@ -10,8 +10,8 @@ def is_git_version_below_minimum(version_output: str) -> bool:
 
 
 def compose_git_upgrade_notice(version_output: str) -> str:
-    minimum_version = ".".join(map(str, MINIMUM_GIT_VERSION))
+    minimum_version_text = ".".join(map(str, MINIMUM_GIT_VERSION))
     return (
-        f"Upgrade required: agent-harness needs git {minimum_version} or later. "
+        f"Upgrade required: agent-harness needs git {minimum_version_text} or later. "
         f"Found {version_output.strip()}. Upgrade git, then start a new session."
     )

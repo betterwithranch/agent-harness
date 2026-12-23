@@ -21,7 +21,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/src/enable_unreviewed_push_blocking.py"
+              "${CLAUDE_PLUGIN_ROOT}/src/register_push_hook.py"
             ]
           }
         ]
