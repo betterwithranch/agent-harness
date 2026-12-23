@@ -5,9 +5,7 @@ import pytest
 from hooks.git import block_unreviewed_push
 from hooks.git.block_unreviewed_push import is_local_repository
 from review_gate.missing_skills import missing_skills_message
-from review_gate.plugin_options import load_plugin_options
 from review_gate.run_counts import RunCounts
-from review_gate.session_options import SessionOptions
 
 SESSION_ID = "a-session"
 REMOTE_URL = "https://host.invalid/owner/remote.git"
@@ -23,7 +21,6 @@ def hook_command(module_command):
 
 @pytest.fixture
 def session_environ(plugin_environ):
-    SessionOptions(plugin_environ, SESSION_ID).save(load_plugin_options({}))
     return plugin_environ | {"CLAUDE_CODE_SESSION_ID": SESSION_ID}
 
 
@@ -73,17 +70,6 @@ def test_blocks_a_push_without_a_session_id(hook_command, plugin_environ):
 
     assert result.returncode == 1
     assert result.stderr.startswith("Push blocked: CLAUDE_CODE_SESSION_ID isn't set")
-
-
-def test_blocks_a_push_from_a_session_without_saved_options(hook_command, plugin_environ):
-    environ = plugin_environ | {"CLAUDE_CODE_SESSION_ID": "unsaved-session"}
-
-    result = subprocess.run(
-        hook_command(REMOTE_URL), env=environ, capture_output=True, text=True, check=False
-    )
-
-    assert result.returncode == 1
-    assert result.stderr.startswith("Push blocked: no options were saved")
 
 
 @pytest.fixture

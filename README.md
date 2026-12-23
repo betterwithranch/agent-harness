@@ -60,10 +60,10 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
   plugins', so pushes from PowerShell are neither checked nor blocked. Claude Code passes the
   variables on only when every line saved is a plain assignment, and this plugin's lines
   aren't.
-- A change to the options needs a new session: the `pre-push` hook uses the ones saved when the
-  session started.
-- A push is blocked when `CLAUDE_CODE_SESSION_ID` is unset or no options were saved for it, for
-  example from a Claude session without the plugin that was started by one with it.
+- A change to the options needs a new session: the `pre-push` hook keeps the ones it started
+  with.
+- A Claude session without the plugin, started from one with it, has every push blocked,
+  because its skill runs aren't counted.
 - Every push is blocked when the path of the plugin, its data folder or Python has an
   apostrophe.
 

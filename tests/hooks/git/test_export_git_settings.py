@@ -5,7 +5,7 @@ from hooks.claude import register_pre_push_hook
 
 def test_the_settings_are_added_after_existing_ones():
     script = register_pre_push_hook.GIT_SETTINGS_SCRIPT
-    command = f". '{script}' data python\ngit config get example.key\ngit config get hook.block-unreviewed-push.event"
+    command = f". '{script}' data python 3 hello\ngit config get example.key\ngit config get hook.block-unreviewed-push.event"
     environ = {
         "GIT_CONFIG_COUNT": "1",
         "GIT_CONFIG_KEY_0": "example.key",
