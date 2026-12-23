@@ -35,7 +35,7 @@
             "onFailure": "block",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/src/require_minimum_git_version.py"
+              "${CLAUDE_PLUGIN_ROOT}/src/check_git_version.py"
             ]
           }
         ]

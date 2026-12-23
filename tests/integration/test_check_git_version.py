@@ -4,7 +4,7 @@ import os
 import pytest
 from hook_process import HookProcess
 
-import require_minimum_git_version
+import check_git_version
 
 
 @pytest.fixture
@@ -14,7 +14,7 @@ def submit_prompt(tmp_path):
         fake_git_path.write_text(f"#!/bin/sh\necho 'git version {git_version}'\n")
         fake_git_path.chmod(0o755)
         environ = {"PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"}
-        return HookProcess(require_minimum_git_version, environ).run({})
+        return HookProcess(check_git_version, environ).run({})
 
     return submit
 
