@@ -53,8 +53,8 @@ which also blocks pushes again until both reviews are run.
 A cloud project thread doesn't run the hooks in a repository's `.claude/settings.json`
 ([docs](https://code.claude.com/docs/en/claude-projects)). When the agent stops in a cloud
 session, this runs the `Stop` command hooks of each repository, after its `SessionStart`
-command hooks. A `Stop` hook that exits 2 or returns `"decision": "block"` sends the agent
-back to work.
+command hooks. The agent is sent back to work when a `Stop` hook exits 2 or returns
+`"decision": "block"`, when a `SessionStart` hook fails, or when running the hooks crashes.
 
 The hooks and their settings come from the checked-out branch and run with no trust prompt.
 They run at every stop, whether or not anything changed. Matchers and every other hook field
