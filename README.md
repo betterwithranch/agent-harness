@@ -78,6 +78,8 @@ blocked.
   that branch brings.
 - Commit authors and committers, annotated tag messages, binary files and the new name of a
   file renamed with no other change aren't checked.
+- Files that Betterleaks' default rules skip, such as lockfiles, `go.sum`, `node_modules` and
+  images, aren't checked for secrets or personal details.
 - A line with a `betterleaks:allow` comment is skipped.
 - The limits on `--no-verify`, `GIT_CONFIG_*` and disabling the plugin above apply here too.
 
