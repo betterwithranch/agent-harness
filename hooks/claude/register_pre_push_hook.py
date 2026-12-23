@@ -8,7 +8,6 @@ from hooks.claude import hook_input
 from review_gate.git import Git
 from review_gate.plugin_options import load_plugin_options
 from review_gate.run_counts import DATA_DIRECTORY_VARIABLE
-from review_gate.session_options import SessionOptions
 
 GIT_SETTINGS_SCRIPT = Path(__file__).resolve().parents[1] / "git" / "export_git_settings.sh"
 BASH_LINE_ENDING = "\n"
