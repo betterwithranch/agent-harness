@@ -5,11 +5,11 @@ from target_repository.hooks import Hooks
 from target_repository.repository import Repository
 
 
-def test_from_repository_reads_the_session_start_and_stop_hooks(tmp_path):
+def test_for_event_gives_the_hooks_of_that_event(tmp_path):
     app = create_repository(tmp_path / "app", SessionStart="setup", Stop="check")
 
-    assert Hooks.from_repository(Repository(app)) == Hooks([Hook("setup")], [Hook("check")])
+    assert Hooks.from_repository(Repository(app)).for_event("Stop") == [Hook("check")]
 
 
 def test_a_repository_without_settings_has_no_hooks(tmp_path):
-    assert Hooks.from_repository(Repository(tmp_path)) == Hooks([], [])
+    assert Hooks.from_repository(Repository(tmp_path)).for_event("Stop") == []

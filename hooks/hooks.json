@@ -38,7 +38,7 @@
             "command": "python3",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}",
-              "hooks.claude.block_unchecked_stop"
+              "hooks.claude.forward_to_repositories"
             ],
             "timeout": 1800
           }

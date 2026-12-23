@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from target_repository import run_checks
+from target_repository import forward_event
 
 logger = logging.getLogger(__name__)
 
@@ -14,20 +14,14 @@ logger = logging.getLogger(__name__)
 def main() -> None:
     if os.environ.get("CLAUDE_CODE_REMOTE") != "true":
         return
-    stop_stdin = sys.stdin.read()
-    failures = run_checks(
+    stdin = sys.stdin.read()
+    block_reasons = forward_event(
         Path(os.environ["CLAUDE_PROJECT_DIR"]),
-        session_start_stdin=_as_session_start(stop_stdin),
-        stop_stdin=stop_stdin,
+        event=json.loads(stdin)["hook_event_name"],
+        stdin=stdin,
     )
-    if failures:
-        sys.stdout.write(json.dumps({"decision": "block", "reason": "\n\n".join(failures)}))
-
-
-def _as_session_start(stop_stdin: str) -> str:
-    return json.dumps(
-        json.loads(stop_stdin) | {"hook_event_name": "SessionStart", "source": "startup"}
-    )
+    if block_reasons:
+        sys.stdout.write(json.dumps({"decision": "block", "reason": "\n\n".join(block_reasons)}))
 
 
 if __name__ == "__main__":
