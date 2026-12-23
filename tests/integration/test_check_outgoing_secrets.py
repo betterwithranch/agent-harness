@@ -1,6 +1,7 @@
 import io
 import subprocess
 import sys
+from unittest.mock import Mock
 
 import pytest
 
@@ -26,12 +27,8 @@ def test_passes_a_push_that_only_deletes_refs():
 
 
 def test_exits_with_the_result_of_scanning_the_refs_that_are_not_deletions(monkeypatch):
-    scanned = []
-    monkeypatch.setattr(
-        check_outgoing_secrets,
-        "scan_outgoing_commits",
-        lambda *push: scanned.append(push) or 1,
-    )
+    scan = Mock(return_value=1)
+    monkeypatch.setattr(check_outgoing_secrets, "scan_outgoing_commits", scan)
     monkeypatch.setattr(sys, "argv", ["hook", "origin", "a-url"])
     monkeypatch.setattr(sys, "stdin", io.StringIO(compose_ref_lines(PUSHED_SHA, DELETED_REF_SHA)))
 
@@ -39,4 +36,4 @@ def test_exits_with_the_result_of_scanning_the_refs_that_are_not_deletions(monke
         check_outgoing_secrets.main()
 
     assert exit_info.value.code == 1
-    assert scanned == [("origin", [PUSHED_SHA])]
+    scan.assert_called_once_with("origin", [PUSHED_SHA])

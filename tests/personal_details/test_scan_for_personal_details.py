@@ -21,12 +21,12 @@ def scans(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def public_repository(monkeypatch):
-    monkeypatch.setattr(MODULE, "is_private_repository", lambda url: False)
+    monkeypatch.setattr(MODULE, "is_private_repository", Mock(return_value=False))
 
 
 @pytest.fixture(autouse=True)
 def profile_name(monkeypatch):
-    monkeypatch.setattr(MODULE, "read_profile_name", lambda: "Someone Example")
+    monkeypatch.setattr(MODULE, "read_profile_name", Mock(return_value="Someone Example"))
 
 
 def scan(account_email=ACCOUNT_EMAIL):
@@ -34,7 +34,7 @@ def scan(account_email=ACCOUNT_EMAIL):
 
 
 def test_scans_nothing_for_a_private_repository(scans, monkeypatch):
-    monkeypatch.setattr(MODULE, "is_private_repository", lambda url: True)
+    monkeypatch.setattr(MODULE, "is_private_repository", Mock(return_value=True))
 
     assert scan() == 0
     scans.assert_not_called()
@@ -74,7 +74,7 @@ def test_leaves_out_a_value_that_is_unknown(scans):
 
 
 def test_scans_nothing_when_no_value_is_known(scans, monkeypatch):
-    monkeypatch.setattr(MODULE, "read_profile_name", lambda: "")
+    monkeypatch.setattr(MODULE, "read_profile_name", Mock(return_value=""))
 
     assert scan(account_email="") == 0
     scans.assert_not_called()

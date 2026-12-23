@@ -10,80 +10,68 @@ OUTGOING_SHAS = "c" * 40 + "\n"
 SCAN_EXIT_CODE = 2
 
 
-@pytest.fixture
-def commands(monkeypatch):
-    ran = []
-
-    def run(command, **options):
-        ran.append((command, options.get("input")))
-        return subprocess.CompletedProcess(command, SCAN_EXIT_CODE, stdout=OUTGOING_SHAS)
-
-    monkeypatch.setattr(subprocess, "run", run)
-    return ran
+def compose_completed_command(exit_code):
+    return subprocess.CompletedProcess("a-command", exit_code, stdout=OUTGOING_SHAS)
 
 
 @pytest.fixture
-def betterleaks_missing(monkeypatch):
-    def run(command, **options):
-        if command[0] == "betterleaks":
-            raise FileNotFoundError(command[0])
-        return subprocess.CompletedProcess(command, 0, stdout=OUTGOING_SHAS)
-
-    monkeypatch.setattr(subprocess, "run", run)
-
-
-def test_selects_the_pushed_commits_missing_from_the_remote(commands):
-    scan_outgoing_commits("origin", [PUSHED_SHA])
-
-    selection_command, _ = commands[0]
-    assert selection_command == ["git", "rev-list", PUSHED_SHA, "--not", "--remotes=origin"]
-
-
-def test_scans_the_selected_commits_for_secrets(commands):
-    scan_outgoing_commits("origin", [PUSHED_SHA])
-
-    assert commands[1] == (
-        [
-            "betterleaks",
-            "git",
-            ".",
-            "--commit-list-file=-",
-            "--include=merges,commit-messages",
-            "--allow-external-objects",
-            "--redact",
-        ],
-        OUTGOING_SHAS,
-    )
-
-
-@pytest.fixture
-def successful_run(monkeypatch):
-    run = Mock(return_value=subprocess.CompletedProcess("a-command", 0, stdout=OUTGOING_SHAS))
+def run_command(monkeypatch):
+    run = Mock(return_value=compose_completed_command(SCAN_EXIT_CODE))
     monkeypatch.setattr(subprocess, "run", run)
     return run
 
 
-def test_scans_with_the_rules_it_is_given(successful_run):
-    scan_outgoing_commits("origin", [PUSHED_SHA], "some rules")
-
-    assert successful_run.call_args.kwargs["env"]["BETTERLEAKS_CONFIG_TOML"] == "some rules"
-
-
-def test_leaves_the_environment_alone_without_rules(successful_run):
+def test_selects_the_pushed_commits_missing_from_the_remote(run_command):
     scan_outgoing_commits("origin", [PUSHED_SHA])
 
-    assert successful_run.call_args.kwargs["env"] is None
+    assert run_command.call_args_list[0].args[0] == [
+        "git",
+        "rev-list",
+        PUSHED_SHA,
+        "--not",
+        "--remotes=origin",
+    ]
 
 
-def test_returns_the_exit_code_of_the_scan(commands):
+def test_scans_the_selected_commits_for_secrets(run_command):
+    scan_outgoing_commits("origin", [PUSHED_SHA])
+
+    scan = run_command.call_args_list[1]
+    assert scan.args[0] == [
+        "betterleaks",
+        "git",
+        ".",
+        "--commit-list-file=-",
+        "--include=merges,commit-messages",
+        "--allow-external-objects",
+        "--redact",
+    ]
+    assert scan.kwargs["input"] == OUTGOING_SHAS
+
+
+def test_scans_with_the_rules_it_is_given(run_command):
+    scan_outgoing_commits("origin", [PUSHED_SHA], "some rules")
+
+    assert run_command.call_args.kwargs["env"]["BETTERLEAKS_CONFIG_TOML"] == "some rules"
+
+
+def test_leaves_the_environment_alone_without_rules(run_command):
+    scan_outgoing_commits("origin", [PUSHED_SHA])
+
+    assert run_command.call_args.kwargs["env"] is None
+
+
+def test_returns_the_exit_code_of_the_scan(run_command):
     assert scan_outgoing_commits("origin", [PUSHED_SHA]) == SCAN_EXIT_CODE
 
 
-def test_runs_no_command_when_nothing_is_pushed(commands):
+def test_runs_no_command_when_nothing_is_pushed(run_command):
     assert scan_outgoing_commits("origin", []) == 0
-    assert commands == []
+    run_command.assert_not_called()
 
 
-def test_fails_with_the_install_command_when_betterleaks_is_missing(betterleaks_missing, capsys):
+def test_fails_with_the_install_command_when_betterleaks_is_missing(run_command, capsys):
+    run_command.side_effect = [compose_completed_command(0), FileNotFoundError("betterleaks")]
+
     assert scan_outgoing_commits("origin", [PUSHED_SHA]) == 1
     assert "pip install betterleaks-cli" in capsys.readouterr().err

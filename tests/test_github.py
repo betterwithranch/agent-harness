@@ -12,7 +12,7 @@ from github import is_private_repository, read_profile_name
 def answer_gh(monkeypatch):
     def answer(output, exit_code=0):
         run = Mock(return_value=subprocess.CompletedProcess("gh", exit_code, stdout=output))
-        monkeypatch.setattr(shutil, "which", lambda name: name)
+        monkeypatch.setattr(shutil, "which", Mock(return_value="gh"))
         monkeypatch.setattr(subprocess, "run", run)
         return run
 
@@ -53,6 +53,6 @@ def test_reads_the_profile_name(answer_gh):
 
 
 def test_reads_no_profile_name_without_gh(monkeypatch):
-    monkeypatch.setattr(shutil, "which", lambda name: None)
+    monkeypatch.setattr(shutil, "which", Mock(return_value=None))
 
     assert read_profile_name() == ""
