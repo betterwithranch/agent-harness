@@ -1,19 +1,20 @@
 import os
 import subprocess
 from dataclasses import dataclass
-from pathlib import Path
+
+from target_repository.repository import Repository
 
 
 @dataclass(frozen=True)
-class CommandHook:
+class Hook:
     command: str
 
-    def run(self, directory: Path, payload: str) -> "subprocess.CompletedProcess[str]":
+    def run(self, repository: Repository, payload: str) -> "subprocess.CompletedProcess[str]":
         return subprocess.run(
             self.command,
             shell=True,
-            cwd=directory,
-            env=os.environ | {"CLAUDE_PROJECT_DIR": str(directory)},
+            cwd=repository.path,
+            env=os.environ | {"CLAUDE_PROJECT_DIR": str(repository.path)},
             input=payload,
             capture_output=True,
             text=True,

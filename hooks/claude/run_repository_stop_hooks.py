@@ -5,9 +5,8 @@ import os
 import sys
 from pathlib import Path
 
-from hook_discovery import DeclaredHooks, HookEvent, SessionRepositories
-from hook_runner import CommandHook
 from hooks.claude.stop_decision import StopDecision
+from target_repository import HookEvent, Hooks, Repository
 
 
 def main() -> None:
@@ -16,17 +15,17 @@ def main() -> None:
     payload = sys.stdin.read()
     start_directory = Path(os.environ["CLAUDE_PROJECT_DIR"])
     block_reasons = []
-    for repository in SessionRepositories.from_start_directory(start_directory).paths:
-        declared_hooks = DeclaredHooks.from_repository(repository)
-        stop_commands = declared_hooks.shell_commands(HookEvent.STOP)
-        if not stop_commands:
+    for repository in Repository.all_in(start_directory):
+        hooks = Hooks.from_repository(repository)
+        stop_hooks = hooks.on(HookEvent.STOP)
+        if not stop_hooks:
             continue
-        for command in declared_hooks.shell_commands(HookEvent.SESSION_START):
-            CommandHook(command).run(repository, payload)
-        for command in stop_commands:
-            result = CommandHook(command).run(repository, payload)
+        for hook in hooks.on(HookEvent.SESSION_START):
+            hook.run(repository, payload)
+        for hook in stop_hooks:
+            result = hook.run(repository, payload)
             if block_reason := StopDecision.from_result(result).block_reason:
-                block_reasons.append(f"[{repository}] `{command}`:\n{block_reason}")
+                block_reasons.append(f"[{repository.path}] `{hook.command}`:\n{block_reason}")
     if block_reasons:
         sys.stdout.write(json.dumps({"decision": "block", "reason": "\n\n".join(block_reasons)}))
 
