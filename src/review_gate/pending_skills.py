@@ -9,7 +9,7 @@ def find_pending_skills(run_count_tracker: RunCountTracker) -> tuple[str, ...]:
     )
 
 
-def compose_pending_skills_notice(skill_names: tuple[str, ...]) -> str:
+def format_pending_skills_notice(skill_names: tuple[str, ...]) -> str:
     slash_commands = ", ".join(f"/{skill_name}" for skill_name in skill_names)
     return (
         f"Before pushing, run {slash_commands} in this session and fix what it finds. "

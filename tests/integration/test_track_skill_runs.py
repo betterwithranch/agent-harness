@@ -4,7 +4,7 @@ import pytest
 from run_hook_script import run_hook_script
 
 import track_skill_runs
-from review_policy import compose_run_cap_notice
+from review_policy import format_run_cap_notice
 
 
 @pytest.mark.parametrize(
@@ -25,7 +25,7 @@ def test_reports_the_cap_to_the_event_that_ran_the_skill(
     assert json.loads(result.stdout) == {
         "hookSpecificOutput": {
             "hookEventName": event_fields["hook_event_name"],
-            "additionalContext": compose_run_cap_notice("code-review", 3),
+            "additionalContext": format_run_cap_notice("code-review", 3),
         }
     }
 

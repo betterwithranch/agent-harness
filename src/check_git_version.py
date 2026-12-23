@@ -2,7 +2,7 @@ import json
 import subprocess
 import sys
 
-from minimum_git_version import compose_git_upgrade_notice, is_git_version_below_minimum
+from minimum_git_version import format_git_upgrade_notice, is_git_version_below_minimum
 
 
 def main() -> None:
@@ -10,7 +10,7 @@ def main() -> None:
         ["git", "--version"], capture_output=True, text=True, check=True
     ).stdout
     if is_git_version_below_minimum(version_output):
-        reason = compose_git_upgrade_notice(version_output)
+        reason = format_git_upgrade_notice(version_output)
         sys.stdout.write(json.dumps({"decision": "block", "reason": reason}))
 
 
