@@ -7,7 +7,7 @@ from pathlib import Path
 
 from review_gate.run_count_tracker import RunCountTracker
 
-DATA_DIRECTORY_VARIABLE = "CLAUDE_PLUGIN_DATA"
+PLUGIN_DATA_DIRECTORY_VARIABLE = "CLAUDE_PLUGIN_DATA"
 
 
 @dataclass(frozen=True)
@@ -16,7 +16,9 @@ class RunCountsFile:
 
     @classmethod
     def for_session(cls, environ: Mapping[str, str], session_id: str) -> "RunCountsFile":
-        return cls(Path(environ[DATA_DIRECTORY_VARIABLE]) / "review-gate" / f"{session_id}.json")
+        return cls(
+            Path(environ[PLUGIN_DATA_DIRECTORY_VARIABLE]) / "review-gate" / f"{session_id}.json"
+        )
 
     def read(self) -> RunCountTracker:
         return (
@@ -28,10 +30,10 @@ class RunCountsFile:
     def write(self, run_count_tracker: RunCountTracker) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         # Replace the file whole: an interrupted write would leave JSON that no later hook can read.
-        with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as file:
-            temporary = Path(file.name)
+        with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as temporary_file:
+            temporary_path = Path(temporary_file.name)
         try:
-            temporary.write_text(json.dumps(run_count_tracker.by_skill))
-            os.replace(temporary, self.path)
+            temporary_path.write_text(json.dumps(run_count_tracker.counts_by_skill))
+            os.replace(temporary_path, self.path)
         finally:
-            temporary.unlink(missing_ok=True)
+            temporary_path.unlink(missing_ok=True)
