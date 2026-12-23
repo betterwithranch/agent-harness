@@ -23,6 +23,9 @@ class TestParseSkillRun:
             {"hook_event_name": "UserPromptSubmit", "prompt": "/code-review"},
             {"hook_event_name": "UserPromptExpansion"},
             {"hook_event_name": "PostToolUse", "tool_name": "Skill", "tool_input": {}},
+            {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {}},
+            {"hook_event_name": "PreToolUse", "tool_name": "Read", "tool_input": {}},
+            {"hook_event_name": "PostToolUse", "tool_name": "Read", "tool_input": {"skill": "x"}},
         ],
     )
     def test_any_other_event_is_not_a_skill_run(self, input_data):

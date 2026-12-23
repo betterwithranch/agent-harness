@@ -26,15 +26,19 @@ def interrupted_write(tmp_path, monkeypatch):
         raise OSError
 
     monkeypatch.setattr(os, "replace", raise_os_error)
-    with pytest.raises(OSError):
-        RunCounts(tmp_path, "session").increment("code-review")
 
 
 @pytest.mark.usefixtures("interrupted_write")
 def test_an_interrupted_write_keeps_the_previous_counts(tmp_path):
+    with pytest.raises(OSError):
+        RunCounts(tmp_path, "session").increment("code-review")
+
     assert RunCounts(tmp_path, "session").count_of("code-review") == 1
 
 
 @pytest.mark.usefixtures("interrupted_write")
 def test_an_interrupted_write_leaves_no_temporary_file(tmp_path):
+    with pytest.raises(OSError):
+        RunCounts(tmp_path, "session").increment("code-review")
+
     assert [path.name for path in tmp_path.iterdir()] == ["session.json"]

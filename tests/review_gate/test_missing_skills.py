@@ -27,8 +27,13 @@ def test_nothing_is_missing_after_every_required_skill_ran(run_counts):
     assert find_missing_skills(REQUIRED_SKILLS, run_counts) == ()
 
 
-def test_names_the_missing_skills_and_the_maximum_runs():
+def test_the_message_names_the_missing_skills():
     message = missing_skills_message(("code-review", "pr-review"), max_runs=4)
 
     assert "run /code-review, /pr-review in this session" in message
+
+
+def test_the_message_names_the_maximum_runs():
+    message = missing_skills_message(("code-review",), max_runs=4)
+
     assert "at most 4 times" in message

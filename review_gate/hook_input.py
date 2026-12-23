@@ -22,8 +22,9 @@ def parse_skill_run(input_data: dict[str, object]) -> SkillRun | None:
     event_name = str(input_data["hook_event_name"])
     tool_input = input_data.get("tool_input")
     tool_input = tool_input if isinstance(tool_input, dict) else {}
+    skill = None
     if event_name == "UserPromptExpansion":
         skill = _string_or_none(input_data, "command_name")
-    else:
+    elif _string_or_none(input_data, "tool_name") == "Skill":
         skill = _string_or_none(tool_input, "skill")
     return SkillRun(event_name, strip_plugin_prefix(skill)) if skill else None

@@ -45,7 +45,7 @@ def test_reports_when_a_skill_reaches_the_maximum_runs(plugin_environ):
         "hookSpecificOutput": {
             "hookEventName": "UserPromptExpansion",
             "additionalContext": (
-                "`code-review` has run 1 times, and the maximum is 1. "
+                "`code-review` has run 1 times, the cap of 1 runs. "
                 "Don't run it again. Fix what it found, or report what remains."
             ),
         }
