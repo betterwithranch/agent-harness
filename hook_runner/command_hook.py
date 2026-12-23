@@ -1,18 +1,15 @@
-import json
 import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-
-BLOCKING_EXIT_CODE = 2
 
 
 @dataclass(frozen=True)
 class CommandHook:
     command: str
 
-    def run_for_block_reason(self, directory: Path, payload: str) -> str | None:
-        result = subprocess.run(
+    def run(self, directory: Path, payload: str) -> "subprocess.CompletedProcess[str]":
+        return subprocess.run(
             self.command,
             shell=True,
             cwd=directory,
@@ -23,7 +20,3 @@ class CommandHook:
             errors="replace",
             check=False,
         )
-        if result.returncode == BLOCKING_EXIT_CODE:
-            return result.stderr.strip()
-        output = json.loads(result.stdout) if result.stdout.startswith("{") else {}
-        return output.get("reason", "") if output.get("decision") == "block" else None

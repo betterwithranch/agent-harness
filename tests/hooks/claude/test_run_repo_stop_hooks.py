@@ -44,3 +44,21 @@ def test_leaves_a_repository_without_stop_hooks_alone(workspace, stop_environ):
     HookProcess(run_repo_stop_hooks, stop_environ).run({})
 
     assert (app / "log").exists() is False
+
+
+def test_runs_nothing_outside_a_cloud_session(workspace, stop_environ):
+    write_checkout_with_hooks(workspace / "app", Stop="echo lint >&2; exit 2")
+
+    result = HookProcess(run_repo_stop_hooks, stop_environ | {"CLAUDE_CODE_REMOTE": ""}).run({})
+
+    assert result.stdout == ""
+
+
+def test_leaves_the_start_repository_to_claude_code(workspace, stop_environ):
+    app = write_checkout_with_hooks(workspace / "app", Stop="echo lint >&2; exit 2")
+
+    result = HookProcess(run_repo_stop_hooks, stop_environ | {"CLAUDE_PROJECT_DIR": str(app)}).run(
+        {}
+    )
+
+    assert result.stdout == ""
