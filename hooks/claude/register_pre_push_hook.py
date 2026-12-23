@@ -9,20 +9,19 @@ from review_gate.plugin_options import LIST_SEPARATOR, load_plugin_options
 from review_gate.run_counts import DATA_DIRECTORY_VARIABLE
 
 GIT_SETTINGS_SCRIPT = Path(__file__).resolve().parents[1] / "git" / "export_git_settings.sh"
-BASH_LINE_ENDING = "\n"
 
 
 def _source_git_settings_in_session_shells() -> None:
     options = load_plugin_options(os.environ)
     arguments = (
-        GIT_SETTINGS_SCRIPT.as_posix(),
+        str(GIT_SETTINGS_SCRIPT),
         os.environ[DATA_DIRECTORY_VARIABLE],
         sys.executable,
         str(options.max_runs),
         LIST_SEPARATOR.join(options.required_skills),
     )
     env_file_path = os.environ["CLAUDE_ENV_FILE"]
-    with open(env_file_path, "a", encoding="utf-8", newline=BASH_LINE_ENDING) as env_file:
+    with open(env_file_path, "a", encoding="utf-8") as env_file:
         env_file.write(f". {shlex.join(arguments)}\n")
 
 

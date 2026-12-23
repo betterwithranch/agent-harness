@@ -56,10 +56,6 @@ Set these with `/plugin configure agent-harness@betterwithranch`:
 - Nothing is checked after the session-start hook fails.
 - When the `pre-push` hook fails, for example because the run counts file is corrupt, the
   push is blocked.
-- PowerShell commands get none of the variables that session hooks save, including other
-  plugins', so pushes from PowerShell are neither checked nor blocked. Claude Code passes the
-  variables on only when every line saved is a plain assignment, and this plugin's lines
-  aren't.
 - A change to the options needs a new session: the `pre-push` hook keeps the ones it started
   with.
 - A Claude session without the plugin, started from one with it, has every push blocked,

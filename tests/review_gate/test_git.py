@@ -17,7 +17,6 @@ def git_printing(monkeypatch, create_fake_git):
     [
         ("git version 2.43.0", (2, 43, 0)),
         ("git version 2.39.5 (Apple Git-154)", (2, 39, 5)),
-        ("git version 2.54.0.windows.1", (2, 54, 0)),
         ("unexpected", None),
     ],
 )
