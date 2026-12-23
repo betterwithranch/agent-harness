@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from target_repository import forward_event
+from target_repository import run_hooks
 
 logger = logging.getLogger(__name__)
 
@@ -15,9 +15,9 @@ def main() -> None:
     if os.environ.get("CLAUDE_CODE_REMOTE") != "true":
         return
     stdin = sys.stdin.read()
-    answer = forward_event(
+    answer = run_hooks(
         Path(os.environ["CLAUDE_PROJECT_DIR"]),
-        event=json.loads(stdin)["hook_event_name"],
+        event_name=json.loads(stdin)["hook_event_name"],
         stdin=stdin,
     )
     output = {}

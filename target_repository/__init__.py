@@ -1,3 +1,3 @@
-from target_repository.forwarding import forward_event
+from target_repository.run_hooks import run_hooks
 
-__all__ = ["forward_event"]
+__all__ = ["run_hooks"]
