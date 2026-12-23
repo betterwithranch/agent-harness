@@ -1,4 +1,3 @@
-import json
 import os
 import subprocess
 
@@ -7,6 +6,7 @@ from hook_process import HookProcess
 
 import enable_unreviewed_push_blocking
 from review_policy import REQUIRED_SKILLS
+from skill_run_tracking import RunCountTracker
 
 
 @pytest.fixture
@@ -67,14 +67,14 @@ def run_in_session_shell(isolated_environ, env_file_path, work_tree):
 
 
 @pytest.mark.usefixtures("started_session")
-def test_blocks_a_push_until_every_required_skill_ran(run_in_session_shell, tmp_path):
+def test_blocks_a_push_until_every_required_skill_ran(run_in_session_shell, plugin_environ):
     blocked_push = run_in_session_shell("git push origin main")
 
     assert blocked_push.returncode == 1
     assert "Before pushing, run" in blocked_push.stderr
 
-    run_counts_path = tmp_path / "review-gate" / "a-session.json"
-    run_counts_path.parent.mkdir()
-    run_counts_path.write_text(json.dumps(dict.fromkeys(REQUIRED_SKILLS, 1)))
+    run_count_tracker = RunCountTracker.for_session(plugin_environ, "a-session")
+    for skill_name in REQUIRED_SKILLS:
+        run_count_tracker.add_run(skill_name)
 
     assert run_in_session_shell("git push origin main").returncode == 0

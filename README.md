@@ -21,7 +21,7 @@ claude plugin install agent-harness@betterwithranch
 - Claude Code 2.1.295 or later.
 - `python3` 3.10 or later on `PATH`.
 - git 2.54 or later. With an older git, every prompt is blocked until git is upgraded and a
-  new session starts.
+  new session starts. Every prompt is also blocked if the version check itself fails.
 - The `code-review` and `pr-review` skills available in the session.
 
 ### Configuration
