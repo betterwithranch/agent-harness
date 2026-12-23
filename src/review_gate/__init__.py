@@ -1,3 +1,3 @@
-from review_gate.pending_skills import compose_pending_skills_notice, find_pending_skills
+from review_gate.pending_skills import find_pending_skills, format_pending_skills_notice
 
-__all__ = ["compose_pending_skills_notice", "find_pending_skills"]
+__all__ = ["find_pending_skills", "format_pending_skills_notice"]

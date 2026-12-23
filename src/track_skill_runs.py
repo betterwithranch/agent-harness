@@ -2,7 +2,7 @@ import json
 import os
 import sys
 
-from review_policy import REQUIRED_SKILLS, compose_run_cap_notice, is_run_cap_reached
+from review_policy import REQUIRED_SKILLS, format_run_cap_notice, is_run_cap_reached
 from skill_run_tracking import RunCountTracker, parse_skill_name
 
 
@@ -19,7 +19,7 @@ def main() -> None:
     if is_run_cap_reached(run_count):
         hook_output = {
             "hookEventName": payload["hook_event_name"],
-            "additionalContext": compose_run_cap_notice(skill_name, run_count),
+            "additionalContext": format_run_cap_notice(skill_name, run_count),
         }
         sys.stdout.write(json.dumps({"hookSpecificOutput": hook_output}))
 
