@@ -13,6 +13,7 @@ def run_checks(project_directory: Path, stdin: str) -> list[str]:
         for hook in hooks.session_start:
             hook.run(repository, stdin)
         for hook in hooks.stop:
-            if block_reason := hook.run(repository, stdin).block_reason:
+            block_reason = hook.run(repository, stdin).block_reason
+            if block_reason is not None:
                 failures.append(f"[{repository.path}] `{hook.command}`:\n{block_reason}")
     return failures

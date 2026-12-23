@@ -14,6 +14,12 @@ def test_run_checks_gives_the_failure_of_each_failing_repository(project_directo
     ]
 
 
+def test_run_checks_fails_a_hook_that_exits_2_and_says_nothing(project_directory):
+    app = create_repository(project_directory / "app", Stop="exit 2")
+
+    assert run_checks(project_directory, stdin="") == [f"[{app}] `exit 2`:\n"]
+
+
 def test_run_checks_runs_session_start_before_stop(project_directory):
     app = create_repository(
         project_directory / "app", SessionStart="echo start >> log", Stop="echo stop >> log"

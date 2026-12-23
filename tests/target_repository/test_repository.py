@@ -1,6 +1,6 @@
 from create_repository import create_repository
 
-from target_repository import Repository
+from target_repository.repository import Repository
 
 
 def test_all_in_finds_the_repositories_inside_the_project_directory(project_directory):

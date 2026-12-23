@@ -1,6 +1,6 @@
 import pytest
 
-from target_repository import HookResult
+from target_repository.hook_result import HookResult
 
 
 @pytest.mark.parametrize(

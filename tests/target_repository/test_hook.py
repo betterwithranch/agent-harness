@@ -1,4 +1,5 @@
-from target_repository import Hook, Repository
+from target_repository.hook import Hook
+from target_repository.repository import Repository
 
 
 def test_run_gives_the_hook_its_stdin_and_the_repository(tmp_path):
