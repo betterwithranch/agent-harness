@@ -1,4 +1,4 @@
-from unittest.mock import ANY, Mock
+from unittest.mock import Mock
 
 import pytest
 
@@ -15,6 +15,13 @@ def commit_scan(monkeypatch):
     scan = Mock(return_value=SCAN_EXIT_CODE)
     monkeypatch.setattr(scan_for_personal_details, "scan_outgoing_commits", scan)
     return scan
+
+
+@pytest.fixture(autouse=True)
+def compose_rules(monkeypatch):
+    compose = Mock(return_value="some rules")
+    monkeypatch.setattr(scan_for_personal_details, "compose_search_rules", compose)
+    return compose
 
 
 @pytest.fixture(autouse=True)
@@ -46,35 +53,21 @@ def test_scans_nothing_for_a_private_repository(commit_scan, monkeypatch):
 
 def test_returns_the_exit_code_of_the_scan(commit_scan):
     assert scan_push() == SCAN_EXIT_CODE
-    commit_scan.assert_called_once_with("origin", PUSHED_SHAS, ANY)
 
 
-def test_scans_with_a_content_rule_and_a_file_name_rule_for_each_value(commit_scan):
+def test_searches_for_the_account_email_and_the_profile_name(commit_scan, compose_rules):
     scan_push()
 
-    rules = commit_scan.call_args.args[2]
-    assert rules.split("\n") == [
-        "[[rules]]",
-        'id = "account-email"',
-        r"regex = '''(?i)\Qsomeone@example.invalid\E'''",
-        "[[rules]]",
-        'id = "account-email-in-file-name"',
-        r"path = '''(?i)\Qsomeone@example.invalid\E'''",
-        "[[rules]]",
-        'id = "full-name"',
-        r"regex = '''(?i)\QSomeone Example\E'''",
-        "[[rules]]",
-        'id = "full-name-in-file-name"',
-        r"path = '''(?i)\QSomeone Example\E'''",
-        "",
-    ]
+    compose_rules.assert_called_once_with(
+        {"account-email": ACCOUNT_EMAIL, "full-name": "Someone Example"}
+    )
+    commit_scan.assert_called_once_with("origin", PUSHED_SHAS, "some rules")
 
 
-def test_leaves_out_a_value_that_is_unknown(commit_scan):
+def test_leaves_out_a_value_that_is_unknown(commit_scan, compose_rules):
     scan_push(account_email="")
 
-    rules = commit_scan.call_args.args[2]
-    assert "account-email" not in rules
+    compose_rules.assert_called_once_with({"full-name": "Someone Example"})
 
 
 def test_scans_nothing_when_no_value_is_known(commit_scan, monkeypatch):

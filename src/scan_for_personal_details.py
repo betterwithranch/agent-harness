@@ -1,18 +1,5 @@
 from github import fetch_profile_name, is_private_repository
-from outgoing_commit_scanning import scan_outgoing_commits
-
-
-def _compose_rule(rule_id: str, rule_field: str, value: str) -> str:
-    return f"[[rules]]\nid = \"{rule_id}\"\n{rule_field} = '''(?i)\\Q{value}\\E'''\n"
-
-
-def _compose_rules(personal_details: dict[str, str]) -> str:
-    return "".join(
-        _compose_rule(detail_name, "regex", value)
-        + _compose_rule(f"{detail_name}-in-file-name", "path", value)
-        for detail_name, value in personal_details.items()
-        if value
-    )
+from outgoing_commit_scanning import compose_search_rules, scan_outgoing_commits
 
 
 def scan_for_personal_details(
@@ -20,7 +7,8 @@ def scan_for_personal_details(
 ) -> int:
     if is_private_repository(remote_url):
         return 0
-    rules = _compose_rules({"account-email": account_email, "full-name": fetch_profile_name()})
-    if not rules:
+    personal_details = {"account-email": account_email, "full-name": fetch_profile_name()}
+    known_details = {detail_name: value for detail_name, value in personal_details.items() if value}
+    if not known_details:
         return 0
-    return scan_outgoing_commits(remote_name, pushed_shas, rules)
+    return scan_outgoing_commits(remote_name, pushed_shas, compose_search_rules(known_details))
