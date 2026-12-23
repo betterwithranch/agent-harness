@@ -1,3 +1,3 @@
-from secret_scanning.outgoing_commit_scanner import scan_outgoing_commits
+from secret_scanning.scan_outgoing_commits import scan_outgoing_commits
 
 __all__ = ["scan_outgoing_commits"]
