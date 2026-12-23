@@ -9,14 +9,14 @@ CHECK_OUTGOING_COMMITS_SCRIPT = Path(__file__).with_name("check_outgoing_commits
 
 
 def format_push_hook_registration_commands(plugin_data_directory: str) -> str:
-    assignment_missing_from_git_hook_environment = (
+    plugin_data_assignment_git_hooks_do_not_inherit = (
         f"{PLUGIN_DATA_DIRECTORY_VARIABLE}={plugin_data_directory}"
     )
     return format_pre_push_hook_registration_commands(
         "check-required-skills",
         [
             "env",
-            assignment_missing_from_git_hook_environment,
+            plugin_data_assignment_git_hooks_do_not_inherit,
             sys.executable,
             str(CHECK_REQUIRED_SKILLS_SCRIPT),
         ],
