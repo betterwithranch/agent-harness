@@ -1,16 +1,14 @@
 import json
 from collections.abc import Mapping
 from dataclasses import asdict
-from pathlib import Path
 
 from review_gate.plugin_options import PluginOptions
-from review_gate.run_counts import DATA_DIRECTORY_VARIABLE
+from review_gate.run_counts import data_folder, session_file
 
 
 class SessionOptions:
     def __init__(self, environ: Mapping[str, str], session_id: str) -> None:
-        directory = Path(environ[DATA_DIRECTORY_VARIABLE]) / "session-options"
-        self._path = directory / f"{session_id}.json"
+        self._path = session_file(data_folder(environ, "session-options"), session_id)
 
     def save(self, options: PluginOptions) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
