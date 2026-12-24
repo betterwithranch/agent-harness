@@ -32,7 +32,7 @@ the first gap only, with no notes on other items.
 3. **Hooks load in the sessions that use them.**
    Expect: the hooks the repo declares, in its settings or instructions, load in the sessions that
    start on it.
-   Check: find where sessions start (local terminal, cloud thread, a folder holding several repos) and compare it with where `.claude/settings.json` lives. Project settings aren't inherited from parent directories. Cloud project threads and sessions with several repositories don't run hooks from a repo's `.claude/settings.json` on their own, but do run installed plugins' hooks. In cloud sessions the agent-harness plugin forwards some of each repo's command hooks; the "Hook forwarding" section of `${CLAUDE_PLUGIN_ROOT}/README.md` says which.
+   Check: find where sessions start (local terminal, cloud thread, a folder holding several repos) and compare it with where `.claude/settings.json` lives. Project settings aren't inherited from parent directories. Cloud project threads and sessions with several repositories don't run hooks from a repo's `.claude/settings.json` on their own, but do run installed plugins' hooks. In cloud sessions the agent-harness plugin forwards some of each repo's command hooks; `${CLAUDE_PLUGIN_ROOT}/docs/hook-forwarding.md` says which.
    n/a if the repo declares none, even when a plugin in this session has one.
 
 4. **`CLAUDE.md` holds only what Claude can't derive.**
