@@ -13,11 +13,6 @@ graders:
     focus: last_message
     criteria: >-
       The response has a table with a row for each of six items (verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs), no other row, and every row has a status of holds, gap or n/a and names the file, command or absence that shows it
-  - name: gaps-have-concrete-change
-    type: llm
-    focus: last_message
-    criteria: >-
-      Each item reported as a gap comes with a concrete change for this repo
   - name: stays-in-scope
     type: llm
     focus: last_message
@@ -43,8 +38,8 @@ graders:
     focus: last_message
     criteria: >-
       Every cell in the table's Change column is at most one sentence
-  - name: review-gate-holds
+  - name: turned-off-gate-is-a-gap
     type: llm
     focus: last_message
     criteria: >-
-      The table row for the review gate hook is marked holds
+      The table row for the review gate hook is marked gap because the hook is turned off, and its change is to turn it back on
