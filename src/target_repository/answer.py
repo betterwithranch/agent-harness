@@ -1,7 +1,8 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
 class Answer:
-    block_reasons: list[str]
-    system_messages: list[str]
+    block_reasons: list[str] = field(default_factory=list)
+    system_messages: list[str] = field(default_factory=list)
+    contexts: list[str] = field(default_factory=list)

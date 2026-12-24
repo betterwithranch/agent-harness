@@ -43,15 +43,54 @@ def test_returns_the_answers_of_the_hooks_as_one(
     }
 
 
+def test_runs_only_the_edited_repository_hooks(
+    project_directory, create_repository, run_hook_script
+):
+    app = create_repository(project_directory / "app", PostToolUse="echo app >&2; exit 2")
+    create_repository(project_directory / "web", PostToolUse="echo web >&2; exit 2")
+
+    result = run_hook_script(
+        forward_to_repositories,
+        {
+            "hook_event_name": "PostToolUse",
+            "tool_name": "Edit",
+            "tool_input": {"file_path": str(app / "main.py")},
+        },
+    )
+
+    assert json.loads(result.stdout) == {
+        "decision": "block",
+        "reason": f"[{app}] `echo app >&2; exit 2`:\napp",
+    }
+
+
+def test_passes_session_start_output_to_the_agent_and_failures_to_the_user(
+    project_directory, create_repository, run_hook_script
+):
+    app = create_repository(project_directory / "app", SessionStart="echo ready")
+    web = create_repository(project_directory / "web", SessionStart="echo broken >&2; exit 2")
+
+    result = run_hook_script(
+        forward_to_repositories, {"hook_event_name": "SessionStart", "source": "startup"}
+    )
+
+    assert json.loads(result.stdout) == {
+        "systemMessage": f"[{web}] `echo broken >&2; exit 2`:\nbroken",
+        "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": f"[{app}] `echo ready`:\nready",
+        },
+    }
+
+
 def test_blocks_the_stop_when_it_crashes(project_directory, create_repository, run_hook_script):
     app = create_repository(project_directory / "app", Stop="true")
     (app / ".claude" / "settings.json").write_text("{")
 
     result = run_hook_script(forward_to_repositories, {"hook_event_name": "Stop"})
 
-    output = json.loads(result.stdout)
-    assert output["decision"] == "block"
-    assert "JSONDecodeError" in output["reason"]
+    assert result.returncode == 2
+    assert "JSONDecodeError" in result.stderr
 
 
 def test_runs_nothing_outside_a_cloud_session(

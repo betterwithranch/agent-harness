@@ -2,6 +2,8 @@ import json
 from dataclasses import dataclass
 
 from target_repository.hook import Hook
+from target_repository.hook_event import HookEvent
+from target_repository.matcher import Matcher
 from target_repository.repository import Repository
 
 
@@ -15,6 +17,10 @@ class Hooks:
         settings = json.loads(settings_file.read_text()) if settings_file.exists() else {}
         return cls(settings.get("hooks", {}))
 
-    def for_event(self, event: str) -> list[Hook]:
-        groups = self.groups_by_event.get(event, [])
-        return [Hook(hook["command"]) for group in groups for hook in group["hooks"]]
+    def for_event(self, event: HookEvent) -> list[Hook]:
+        return [
+            Hook(hook["command"])
+            for group in self.groups_by_event.get(event.name, [])
+            if Matcher(group.get("matcher", "")).matches(event.matched_value)
+            for hook in group["hooks"]
+        ]

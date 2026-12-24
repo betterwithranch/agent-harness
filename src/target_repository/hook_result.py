@@ -21,6 +21,16 @@ class HookResult:
         return self._output.get("systemMessage")
 
     @property
+    def additional_context(self) -> str | None:
+        return self._output.get("hookSpecificOutput", {}).get("additionalContext")
+
+    @property
+    def plain_output(self) -> str | None:
+        if self.exit_code != 0 or self._output:
+            return None
+        return self.stdout.strip() or None
+
+    @property
     def _output(self) -> dict:
         try:
             output = json.loads(self.stdout)

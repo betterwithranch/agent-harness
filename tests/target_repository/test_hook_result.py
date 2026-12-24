@@ -16,3 +16,23 @@ def test_block_reason_is_why_the_agent_must_keep_working(exit_code, stdout, stde
 
 def test_system_message_is_what_the_hook_tells_the_user():
     assert HookResult(0, '{"systemMessage": "a warning"}', "").system_message == "a warning"
+
+
+def test_additional_context_is_what_the_hook_tells_the_agent():
+    stdout = '{"hookSpecificOutput": {"additionalContext": "use uv"}}'
+
+    assert HookResult(0, stdout, "").additional_context == "use uv"
+
+
+@pytest.mark.parametrize(
+    ("exit_code", "stdout", "plain_output"),
+    [
+        (0, "use uv\n", "use uv"),
+        (0, '{"systemMessage": "a warning"}', None),
+        (1, "use uv\n", None),
+    ],
+)
+def test_plain_output_is_what_a_successful_hook_prints_without_json(
+    exit_code, stdout, plain_output
+):
+    assert HookResult(exit_code, stdout, "").plain_output == plain_output
