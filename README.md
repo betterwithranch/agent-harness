@@ -83,9 +83,33 @@ blocked.
   file renamed with no other change aren't checked.
 - Files that Betterleaks' default rules skip, such as lockfiles, `go.sum`, `node_modules` and
   images, aren't checked for secrets or personal details.
-- A line with a `betterleaks:allow` comment is skipped.
+- A `betterleaks:allow` or `gitleaks:allow` comment doesn't skip a line.
 - The limits on `GIT_CONFIG_*` and disabling the plugin above, and on the `--no-verify` block
   below, apply here too.
+
+### False positives
+
+Change the line so it no longer matches, and rewrite the commit that added it, with
+`git commit --amend` for the last commit or `git rebase -i` for an earlier one. Removing the
+line in a later commit doesn't help, because each commit being pushed is checked.
+
+To keep a value that Betterleaks' default rules matched, list the unpushed findings and copy
+the `finding.match.fingerprint` of that one into a file:
+
+```shell
+betterleaks git . --revision=origin/main..HEAD --include=merges,commit-messages \
+  --no-allow-signatures --redact --jsonl -o -
+```
+
+Then name the file when pushing. The fingerprint allows that value in every file and commit of
+the push, not only on that line.
+
+```shell
+BETTERLEAKS_IGNORE_FILE=<file> git push
+```
+
+A `.betterleaksignore` file in the repository isn't read without that variable. A match on your
+email or name can't be kept this way with that command, so change it instead.
 
 ## `--no-verify` block
 

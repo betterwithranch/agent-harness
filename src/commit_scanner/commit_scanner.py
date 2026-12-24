@@ -25,6 +25,7 @@ class CommitScanner:
                     "--include=merges,commit-messages",
                     READ_LINKED_WORKTREE_OBJECTS_OPTION,
                     "--redact",
+                    "--no-allow-signatures",
                 ],
                 input="".join(f"{commit}\n" for commit in commits),
                 env={**os.environ, "BETTERLEAKS_CONFIG_TOML": rules},
