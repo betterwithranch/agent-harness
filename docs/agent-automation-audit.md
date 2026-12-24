@@ -8,9 +8,10 @@ repo and verify their own work. It reports all six items, then hands the gaps to
 
 `src/audit_repository.py` reports these, and the model judges the rest:
 
-- The git `pre-push` hooks: `blocks`, `passes`, `turned_off` or `missing`, with the hooks turned
-  on and off. It runs them as a first push to `origin`, in a session with no reviews, and pushes
-  nothing. A hook that runs a test suite runs it.
+- The git `pre-push` hooks: which are turned on, which are turned off, and whether those turned
+  on block. It runs them as a first push of a new branch to `origin`, in a session with no
+  reviews. Git pushes nothing, but the hooks really run: one that runs a test suite runs it, and
+  one that uploads, such as Git LFS, uploads.
 - The `.claude/settings.json` files that declare hooks, and their events.
 - The ignored files that `.worktreeinclude` doesn't copy.
 

@@ -29,7 +29,7 @@ def test_reports_what_it_reads_from_the_repository(repository, capsys):
     assert audit_repository.main() == 0
 
     assert json.loads(capsys.readouterr().out) == {
-        "git_push_hooks": {"status": "missing", "turned_on": [], "turned_off": [], "output": ""},
+        "git_push_hooks": {"turned_on": [], "turned_off": [], "blocks": None, "output": ""},
         "declared_hooks": {"service/.claude/settings.json": ["Stop"]},
         "uncopied_ignored_files": ["local.json"],
     }

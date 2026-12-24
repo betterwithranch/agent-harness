@@ -5,7 +5,7 @@ description: "Audits whether coding agents can work on a repo and verify their o
 
 # Agent automation audit
 
-Check each expectation below against the repo. First run `python3 ${CLAUDE_PLUGIN_ROOT}/src/audit_repository.py` from the repository root. It reports the git `pre-push` hooks, running them without pushing, the settings files that declare hooks, and the ignored files `.worktreeinclude` doesn't copy. Take those facts as given and judge the rest.
+Check each expectation below against the repo. First run `python3 ${CLAUDE_PLUGIN_ROOT}/src/audit_repository.py` from the repository root, once in each repository when there are several. It reports the git `pre-push` hooks, running them as a push would without pushing, the settings files that declare hooks, and the ignored files `.worktreeinclude` doesn't copy. Take those facts as given and judge the rest.
 
 Report them in one table with these columns. It always has six rows, numbered 1 to 6 in the order below, even when you were asked only what falls short:
 
@@ -29,8 +29,8 @@ the first gap only, with no notes on other items.
    Expect: a git `pre-push` hook, or a `PreToolUse` hook on `git push`, from the repo or an enabled plugin, blocks the push until `/code-review`, `/pr-review`, `/simplify` and the repo's convention skills have run, with a cap on rounds.
    Check: read `git_push_hooks` from the script, and the `PreToolUse` hooks in `.claude/settings.json` and in enabled plugins. A plugin loaded in this session is enabled, whether or not the repo's settings name it.
    - A review gate named in `turned_off` is a gap, even if its command blocks when run directly, because pushes go through unchecked. The change is to turn it back on. `git config hook.<name>.command` shows what a hook runs.
-   - With status `blocks`, the gate is there if `output` asks for the reviews.
-   - With status `passes` or `missing`, only a `PreToolUse` hook can be the gate. Give its command the JSON for `git push` on stdin and confirm it denies. Never run `git push` to test a hook, because a push goes through if nothing blocks it.
+   - When `blocks` is true and `output` asks for the reviews, the gate is there.
+   - Otherwise only a `PreToolUse` hook can be the gate. Give its command the JSON for `git push` on stdin and confirm it denies. Never run `git push` to test a hook, because a push goes through if nothing blocks it.
 
    n/a if the repo holds only documentation, because code review doesn't apply.
 
