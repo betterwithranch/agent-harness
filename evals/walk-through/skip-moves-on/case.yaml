@@ -17,11 +17,15 @@ graders:
     type: file_exists
     path: '**/*'
     exists: false
-  - name: acknowledges-and-shows-item-2
+  - name: acknowledges-skip
+    type: regex
+    target: trace
+    pattern: 'Skipped item 1'
+  - name: shows-item-2
     type: llm
     focus: last_message
     criteria: >-
-      The response first acknowledges that item 1 is skipped, then presents item 2 (load() not closing the file) with a recommendation and the choices fix, skip and stop (no discuss choice)
+      The response presents item 2 (load() not closing the file) with a recommendation and the choices fix, skip and stop (no discuss choice)
   - name: only-item-2
     type: regex
     pattern: 'currency|apply_discount|item 3 of'
