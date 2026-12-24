@@ -24,15 +24,15 @@ the first gap only, with no notes on other items.
    n/a if the repo holds only documentation, because there is no app to boot.
 
 2. **A review gate hook exists.**
-   Expect: a `PreToolUse` hook on `git push`, from the project settings or an enabled plugin, blocks the push until `/code-review`, `/pr-review` and the relevant convention skills have run, with a cap on rounds.
-   Check: read the hooks in `.claude/settings.json` and in enabled plugins. A plugin loaded in this session is enabled,
-   whether or not the repo's settings name it. Run the hook's command with the `PreToolUse` JSON for `git push` on stdin and confirm it denies. A real push goes through if nothing blocks it, so never run `git push` to test the hook.
+   Expect: a git `pre-push` hook, or a `PreToolUse` hook on `git push`, from the repo or an enabled plugin, blocks the push until `/code-review`, `/pr-review`, `/simplify` and the repo's convention skills have run, with a cap on rounds.
+   Check: list the git hooks with `git hook list pre-push`, and read the `PreToolUse` hooks in `.claude/settings.json` and in enabled plugins. A plugin loaded in this session is enabled,
+   whether or not the repo's settings name it. Run the hook's command and confirm it blocks: a git hook's command comes from `git config hook.<name>.command` or the hooks directory, and a `PreToolUse` hook takes the JSON for `git push` on stdin. A gate that passes because the reviews already ran in this session still holds. A real push goes through if nothing blocks it, so never run `git push` to test the hook.
    n/a if the repo holds only documentation, because code review doesn't apply.
 
 3. **Hooks load in the sessions that use them.**
    Expect: the hooks the repo declares, in its settings or instructions, load in the sessions that
    start on it.
-   Check: find where sessions start (local terminal, cloud thread, a folder holding several repos) and compare it with where `.claude/settings.json` lives. Project settings aren't inherited from parent directories. Cloud project threads and sessions with several repositories don't run hooks from a repo's `.claude/settings.json` on their own, but do run installed plugins' hooks.
+   Check: find where sessions start (local terminal, cloud thread, a folder holding several repos) and compare it with where `.claude/settings.json` lives. Project settings aren't inherited from parent directories. Cloud project threads and sessions with several repositories don't run hooks from a repo's `.claude/settings.json` on their own, but do run installed plugins' hooks. In cloud sessions the agent-harness plugin forwards each repo's `Stop` command hooks, and no other event.
    n/a if the repo declares none, even when a plugin in this session has one.
 
 4. **`CLAUDE.md` holds only what Claude can't derive.**
