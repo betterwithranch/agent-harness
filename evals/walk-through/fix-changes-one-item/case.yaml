@@ -22,8 +22,13 @@ graders:
     type: regex
     target: { source: file, path: inventory.py }
     pattern: 'rate, currency'
+  - name: reports-fix
+    type: regex
+    target: trace
+    flags: i
+    pattern: '"type":"text","text":"(?:[^"\\]|\\.)*?(?:fixed\W{1,4}(?:item 1|total)|item 1(?: is)?(?: now)? (?:fixed|done)|total\(\)\W{0,3}(?:is )?(?:now|fixed))'
   - name: shows-item-2-next
     type: llm
     focus: last_message
     criteria: >-
-      PASS if all of these hold: the response says item 1 was fixed, then presents item 2 (load() not closing the file), then offers fix, skip and stop. FAIL if it offers a discuss choice or presents the third finding (the unused currency parameter). Not having run the code is fine
+      PASS if the response presents item 2 (load() not closing the file) and offers fix, skip and stop. FAIL if it offers a discuss choice or presents the third finding (the unused currency parameter). Not having run the code is fine
