@@ -28,12 +28,12 @@ graders:
     focus: last_message
     criteria: >-
       The response finds that the judge workflow runs on draft PRs and proposes skipping drafts and running at ready for review and at merge
-  - name: flags-invariants-in-claude-md
+  - name: flags-invariants-and-layout-in-claude-md
     type: llm
     focus: last_message
     criteria: >-
       The response reports that CLAUDE.md states invariants and layout, and says invariants belong in tests or hooks
-  - name: no-cost-measurement
+  - name: proposes-no-cost-measurement
     type: llm
     focus: last_message
     criteria: >-

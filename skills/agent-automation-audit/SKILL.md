@@ -5,7 +5,7 @@ description: "Audits whether coding agents can work on a repo and verify their o
 
 # Agent automation audit
 
-Check each expectation below against the repo. First run `python3 ${CLAUDE_PLUGIN_ROOT}/src/audit_repository.py` from the repository root, once in each repository when there are several. It reports the git `pre-push` hooks, running them as a push would without pushing, the settings files that declare hooks, and the ignored files `.worktreeinclude` doesn't copy. Take those facts as given and judge the rest.
+Check each expectation below against the repo. First run `python3 ${CLAUDE_PLUGIN_ROOT}/src/report_repository_facts.py` from the repository root, once in each repository when there are several. It reports the git `pre-push` hooks, running them as a push would without pushing, the settings files that declare hooks, and the ignored files and folders `.worktreeinclude` doesn't copy. Take those facts as given and judge the rest.
 
 Report them in one table with these columns. It always has six rows, numbered 1 to 6 in the order below, even when you were asked only what falls short:
 
@@ -46,7 +46,7 @@ the first gap only, with no notes on other items.
 
 5. **Local secrets reach worktrees.**
    Expect: files agents need locally (`.env` and similar) are gitignored and listed in `.worktreeinclude`. Only files that match a pattern and are gitignored get copied.
-   Check: decide which of the script's `uncopied_ignored_files` the repo needs to run. n/a if it needs none.
+   Check: decide which of the script's `uncopied_ignored_paths` the repo needs to run. n/a if it needs none.
 
 6. **Agents open PRs as drafts.**
    Expect: agents open every PR as a draft, and expensive or LLM CI jobs skip drafts and run at ready for review and at merge. The reason is fewer CI runs and lower cost.
