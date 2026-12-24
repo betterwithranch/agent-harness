@@ -1,5 +1,7 @@
 import pytest
 
+from target_repository.answer import Answer
+from target_repository.hook_event import HookEvent
 from target_repository.hook_result import HookResult
 
 
@@ -37,3 +39,16 @@ def test_plain_output_is_what_a_successful_hook_prints_without_json(
     exit_code, stdout, plain_output
 ):
     assert HookResult(exit_code, stdout, "").plain_output == plain_output
+
+
+@pytest.mark.parametrize(
+    ("event_name", "answer"),
+    [
+        ("Stop", Answer(block_reasons=["check:\nbroken"])),
+        ("SessionStart", Answer(system_messages=["check:\nbroken"])),
+    ],
+)
+def test_to_answer_blocks_only_an_event_that_can_be_blocked(event_name, answer):
+    event = HookEvent(event_name, None, None, "")
+
+    assert HookResult(2, "", "broken").to_answer(event, "check") == answer

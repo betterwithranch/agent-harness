@@ -13,5 +13,6 @@ def run_hooks(project_directory: Path, event: HookEvent) -> Answer:
             continue
         for hook in Hooks.from_repository(repository).for_event(event):
             result = hook.run(repository, event.stdin)
-            answer.add(event, result, source=f"[{repository.path}] `{hook.command}`")
+            source = f"[{repository.path}] `{hook.command}`"
+            answer = answer.merge(result.to_answer(event, source))
     return answer

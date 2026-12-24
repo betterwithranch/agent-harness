@@ -2,6 +2,9 @@ import json
 from dataclasses import dataclass
 from functools import cached_property
 
+from target_repository.answer import Answer
+from target_repository.hook_event import HookEvent
+
 BLOCKING_EXIT_CODE = 2
 
 
@@ -10,6 +13,16 @@ class HookResult:
     exit_code: int
     stdout: str
     stderr: str
+
+    def to_answer(self, event: HookEvent, source: str) -> Answer:
+        blocks = _attribute(source, self.block_reason)
+        plain_output = self.plain_output if event.takes_plain_output_as_context else None
+        return Answer(
+            block_reasons=blocks if event.can_block else [],
+            system_messages=([] if event.can_block else blocks)
+            + _attribute(source, self.system_message),
+            contexts=_attribute(source, self.additional_context, plain_output),
+        )
 
     @property
     def block_reason(self) -> str | None:
@@ -42,3 +55,7 @@ class HookResult:
         except json.JSONDecodeError:
             return None
         return output if isinstance(output, dict) else None
+
+
+def _attribute(source: str, *texts: str | None) -> list[str]:
+    return [f"{source}:\n{text}" for text in texts if text is not None]
