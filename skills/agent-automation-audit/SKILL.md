@@ -1,6 +1,6 @@
 ---
 name: agent-automation-audit
-description: "Audits whether coding agents can work on a repo and verify their own work: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. Use whenever someone asks to audit, review or check a repo's agent setup, agent harness, agent guardrails or agent best practices, or asks what a repo is missing so agents can work reliably, even if they don't say 'audit'."
+description: "Audits whether coding agents can work on a repo and verify their own work. Use whenever someone asks to audit, review or check a repo's agent setup, agent harness, agent guardrails or agent best practices, or asks what a repo is missing so agents can work reliably, even if they don't say 'audit'."
 ---
 
 # Agent automation audit
