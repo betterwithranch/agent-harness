@@ -56,9 +56,8 @@ def test_fetches_then_prints_the_report(arguments, checkout, comparison, capsys)
     assert capsys.readouterr().out == "\n".join(REPORT) + "\n"
 
 
-@pytest.mark.parametrize("error", [DiffError("no remote"), FileNotFoundError("no gh")])
-def test_exits_with_the_error(arguments, comparison, capsys, error):
-    comparison.find.side_effect = error
+def test_exits_with_the_error(arguments, comparison, capsys):
+    comparison.find.side_effect = DiffError("no remote")
 
     assert get_diff.main() == 1
-    assert capsys.readouterr() == ("", f"error: {error}\n")
+    assert capsys.readouterr() == ("", "error: no remote\n")

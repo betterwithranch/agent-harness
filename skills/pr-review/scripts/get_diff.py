@@ -20,7 +20,7 @@ def main() -> int:
         comparison = Comparison.find(number, checkout, GitHubRepository.current())
         checkout.fetch(comparison.remote, comparison.refspecs)
         lines = comparison.report(checkout)
-    except (DiffError, FileNotFoundError) as error:
+    except DiffError as error:
         sys.stderr.write(f"error: {error}\n")
         return 1
     print("\n".join(lines))

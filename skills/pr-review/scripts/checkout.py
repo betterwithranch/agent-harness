@@ -12,13 +12,13 @@ class Checkout:
         return self._git("branch", "--show-current")
 
     def remote_for(self, full_name: str, host: str) -> str | None:
-        for remote, url, use in self._remote_urls():
-            if use == "fetch" and repository_name(url, host) == fold_case(full_name):
+        for remote, url in self._remote_urls("fetch").items():
+            if repository_name(url, host) == fold_case(full_name):
                 return remote
         return None
 
     def push_owner(self, branch: str, host: str) -> str | None:
-        push_urls = {name: url for name, url, use in self._remote_urls() if use == "push"}
+        push_urls = self._remote_urls("push")
         remote = self._push_remote(branch) or "origin"
         # `gh pr checkout` can configure a URL where a remote's name usually is.
         name = repository_name(push_urls.get(remote, remote), host)
@@ -42,7 +42,7 @@ class Checkout:
     def _push_remote(self, branch: str) -> str:
         return self._git("for-each-ref", "--format=%(push:remotename)", f"refs/heads/{branch}")
 
-    def _remote_urls(self) -> list[tuple[str, str, str]]:
+    def _remote_urls(self, use: str) -> dict[str, str]:
         # Unlike `remote get-url`, this also reads a remote defined in global config.
         listing = self._git("remote", "-v")
-        return re.findall(r"^(\S+)\t(.*) \((fetch|push)\)", listing, re.MULTILINE)
+        return dict(re.findall(rf"^(\S+)\t(.*) \({use}\)", listing, re.MULTILINE))

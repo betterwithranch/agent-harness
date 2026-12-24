@@ -68,13 +68,17 @@ class Comparison:
 
     @property
     def revisions(self) -> str:
-        head_ref, _ = self._head
-        return f"{self._base_ref}...{head_ref}"
+        return f"{self._base_ref}...{self._head_ref}"
 
     @property
     def refspecs(self) -> list[str]:
-        _, head_refspecs = self._head
-        return [f"+refs/heads/{self.base}:refs/remotes/{self._base_ref}", *head_refspecs]
+        base_refspec = f"+refs/heads/{self.base}:refs/remotes/{self._base_ref}"
+        if not self.pull_request:
+            return [base_refspec]
+        return [
+            base_refspec,
+            f"+refs/pull/{self.pull_request.number}/head:{self._pull_request_ref}",
+        ]
 
     @property
     def _summary(self) -> str:
@@ -102,11 +106,20 @@ class Comparison:
         notes = []
         if checkout.has_uncommitted_changes():
             notes.append(f"{NOT_REVIEWED} uncommitted changes in this checkout.")
-        head_ref, head_refspecs = self._head
+        pull_request = self.pull_request
+        if not pull_request:
+            return notes
+        if self.number is None:
+            revisions = f"HEAD..{self._pull_request_ref}"
+            missing = "on the PR's head that HEAD lacks"
         # A numbered PR is read from GitHub, which lacks whatever wasn't pushed.
-        count = checkout.commit_count(f"{head_ref}..HEAD") if head_refspecs else 0
-        if count:
-            notes.append(f"{NOT_REVIEWED} {count} commit(s) on HEAD that the PR's head lacks.")
+        elif checkout.current_branch() == pull_request.head_branch:
+            revisions = f"{self._pull_request_ref}..HEAD"
+            missing = "on HEAD that the PR's head lacks"
+        else:
+            return notes
+        if count := checkout.commit_count(revisions):
+            notes.append(f"{NOT_REVIEWED} {count} commit(s) {missing}.")
         return notes
 
     @property
@@ -114,9 +127,10 @@ class Comparison:
         return f"{self.remote}/{self.base}"
 
     @property
-    def _head(self) -> tuple[str, list[str]]:
-        if self.number is None:
-            return "HEAD", []
+    def _head_ref(self) -> str:
+        return "HEAD" if self.number is None else self._pull_request_ref
+
+    @property
+    def _pull_request_ref(self) -> str:
         # Outside refs/remotes, where a remote branch named `pr` would block the path.
-        ref = f"refs/pr-review/{self.number}"
-        return ref, [f"+refs/pull/{self.number}/head:{ref}"]
+        return f"refs/pr-review/{self.pull_request.number}"

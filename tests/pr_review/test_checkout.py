@@ -1,5 +1,4 @@
 import subprocess
-from unittest.mock import Mock
 
 import pytest
 from checkout import Checkout
@@ -8,13 +7,6 @@ ORIGIN = (
     "origin\thttps://github.com/octo/app.git (fetch)\n"
     "origin\thttps://github.com/octo/app.git (push)\n"
 )
-
-
-@pytest.fixture
-def run_git(monkeypatch):
-    run = Mock()
-    monkeypatch.setattr(subprocess, "run", run)
-    return run
 
 
 def git_output(stdout):
@@ -30,8 +22,8 @@ def git_output(stdout):
     ],
     ids=["only remote", "beside a remote without a url", "partial clone"],
 )
-def test_the_remote_of_a_repository_is_found(run_git, listing):
-    run_git.return_value = git_output(listing)
+def test_the_remote_of_a_repository_is_found(run_program, listing):
+    run_program.return_value = git_output(listing)
 
     assert Checkout().remote_for("Other/App", "github.com") == "shared"
 
@@ -41,17 +33,17 @@ def test_the_remote_of_a_repository_is_found(run_git, listing):
     [("https://github.com/me/app.git", "me"), (".", None), ("", "octo")],
     ids=["a url", "the local repository", "none, so origin"],
 )
-def test_push_owner_follows_the_push_remote(run_git, push_remote, owner):
-    run_git.side_effect = [git_output(ORIGIN), git_output(push_remote)]
+def test_push_owner_follows_the_push_remote(run_program, push_remote, owner):
+    run_program.side_effect = [git_output(ORIGIN), git_output(push_remote)]
 
     assert Checkout().push_owner("feature", "github.com") == owner
 
 
-def test_changed_files_are_listed_with_non_ascii_names_as_written(run_git):
-    run_git.return_value = git_output("first\nsecond\n")
+def test_changed_files_are_listed_with_non_ascii_names_as_written(run_program):
+    run_program.return_value = git_output("first\nsecond\n")
 
     assert Checkout().changed_files("main...HEAD") == ["first", "second"]
-    assert run_git.call_args.args[0] == [
+    assert run_program.call_args.args[0] == [
         "git",
         "-c",
         "core.quotepath=off",
@@ -62,9 +54,9 @@ def test_changed_files_are_listed_with_non_ascii_names_as_written(run_git):
 
 
 @pytest.mark.parametrize(("is_shallow", "options"), [("true", ["--unshallow"]), ("false", [])])
-def test_fetch_unshallows_only_a_shallow_clone(run_git, is_shallow, options):
-    run_git.return_value = git_output(is_shallow)
+def test_fetch_unshallows_only_a_shallow_clone(run_program, is_shallow, options):
+    run_program.return_value = git_output(is_shallow)
 
     Checkout().fetch("origin", ["main"])
 
-    assert run_git.call_args.args[0] == ["git", "fetch", *options, "origin", "main"]
+    assert run_program.call_args.args[0] == ["git", "fetch", *options, "origin", "main"]

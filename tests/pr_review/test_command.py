@@ -1,16 +1,15 @@
 import subprocess
-from unittest.mock import Mock
 
 import pytest
 from command import Command
 from diff_error import DiffError
 
 
-@pytest.fixture
-def run_program(monkeypatch):
-    run = Mock()
-    monkeypatch.setattr(subprocess, "run", run)
-    return run
+def test_a_missing_program_is_a_diff_error(run_program):
+    run_program.side_effect = FileNotFoundError("no gh")
+
+    with pytest.raises(DiffError, match="no gh"):
+        Command("gh")("api")
 
 
 def test_returns_the_output_without_surrounding_whitespace(run_program):

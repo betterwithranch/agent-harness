@@ -105,7 +105,7 @@ def test_the_report_without_a_pr_lists_uncommitted_changes_as_not_reviewed(check
 
 
 def test_a_numbered_report_counts_the_commits_the_prs_head_lacks(checkout, repository):
-    repository.pull_request.return_value = PullRequest(7, "release", "octo:topic")
+    repository.pull_request.return_value = PullRequest(7, "release", "octo:feature")
     checkout.commit_count.return_value = 2
 
     report = Comparison.find(7, checkout, repository).report(checkout)
@@ -114,6 +114,27 @@ def test_a_numbered_report_counts_the_commits_the_prs_head_lacks(checkout, repos
     assert report[-1] == (
         "(none: the head adds nothing to the base, as when the PR is already merged)"
     )
+
+
+def test_a_numbered_report_from_another_branch_counts_no_commits(checkout, repository):
+    repository.pull_request.return_value = PullRequest(7, "release", "octo:topic")
+    checkout.commit_count.return_value = 2
+
+    report = Comparison.find(7, checkout, repository).report(checkout)
+
+    assert not any(line.startswith("Not reviewed") for line in report)
+
+
+def test_a_checkout_behind_its_open_prs_head_is_noted(checkout, repository):
+    repository.open_pull_requests.return_value = [PullRequest(7, "release", "octo:feature")]
+    checkout.commit_count.return_value = 2
+    comparison = Comparison.find(None, checkout, repository)
+
+    assert comparison.refspecs[-1] == "+refs/pull/7/head:refs/pr-review/7"
+    assert comparison.report(checkout)[1] == (
+        "Not reviewed: 2 commit(s) on the PR's head that HEAD lacks."
+    )
+    checkout.commit_count.assert_called_once_with("HEAD..refs/pr-review/7")
 
 
 def test_without_a_number_no_files_is_not_put_down_to_a_merge(checkout, repository):

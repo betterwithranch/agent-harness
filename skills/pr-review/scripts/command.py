@@ -16,9 +16,12 @@ class Command:
 
     def __call__(self, *arguments: str) -> str:
         command = [self.program, *arguments]
-        result = subprocess.run(
-            command, capture_output=True, encoding="utf-8", errors="replace", check=False
-        )
+        try:
+            result = subprocess.run(
+                command, capture_output=True, encoding="utf-8", errors="replace", check=False
+            )
+        except FileNotFoundError as error:
+            raise DiffError(str(error)) from error
         if result.returncode:
             message = f"`{shlex.join(command)}` failed: {result.stderr.strip()}"
             raise DiffError(without_credentials(message))
