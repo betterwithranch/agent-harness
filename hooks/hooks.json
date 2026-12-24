@@ -50,15 +50,7 @@
             "onFailure": "block",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/src/check_git_version.py"
-            ]
-          },
-          {
-            "type": "command",
-            "onFailure": "block",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/src/check_push_hook_registration.py"
+              "${CLAUDE_PLUGIN_ROOT}/src/check_prerequisites.py"
             ]
           }
         ]

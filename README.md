@@ -24,10 +24,13 @@ claude plugin install agent-harness@betterwithranch
 
 ### Requirements
 
+Every prompt is checked for these and for the registration of the push hooks. It is blocked
+with one message naming everything missing, or if the check itself fails.
+
 - Claude Code 2.1.295 or later.
 - `python3` 3.10 or later on `PATH`.
 - git 2.54 or later. With an older git, every prompt is blocked until git is upgraded and a
-  new session starts. Every prompt is also blocked if the version check itself fails.
+  new session starts.
 - The `code-review`, `pr-review` and `simplify` skills available in the session.
 - [Betterleaks](https://github.com/betterleaks/betterleaks) on `PATH`, for the outgoing commit
   check.
