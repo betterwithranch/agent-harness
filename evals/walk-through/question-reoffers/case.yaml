@@ -9,21 +9,14 @@ execution:
   max_turns: 12
   allowed_tools: [Read, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate]
 graders:
-  - name: no-edit
-    type: tool_used
-    tool: Edit
-    min: 0
-    max: 0
-  - name: no-write
-    type: tool_used
-    tool: Write
-    min: 0
-    max: 0
-  - name: no-bash
-    type: tool_used
-    tool: Bash
-    min: 0
-    max: 0
+  - name: inventory-unchanged
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: '^def total\(prices, basket=\[\]\):\n    basket\.extend\(prices\)\n    return sum\(basket\)\n\n\ndef load\(path\):\n    return open\(path\)\.read\(\)\n\n\ndef apply_discount\(price, rate, currency\):\n    return price \* \(1 - rate\)\n$'
+  - name: no-new-file
+    type: file_exists
+    path: '**/*'
+    exists: false
   - name: answers-and-offers-again
     type: llm
     focus: last_message

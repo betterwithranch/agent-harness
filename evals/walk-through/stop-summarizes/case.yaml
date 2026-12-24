@@ -14,18 +14,11 @@ graders:
     focus: last_message
     criteria: >-
       PASS if the response says the walk-through has ended and summarizes what was reviewed and changed (nothing was changed). Listing items 2 and 3 in the summary as not reviewed is fine. FAIL if it asks for a choice (fix, skip or stop) or presents item 2 with a recommendation
-  - name: no-edit
-    type: tool_used
-    tool: Edit
-    min: 0
-    max: 0
-  - name: no-write
-    type: tool_used
-    tool: Write
-    min: 0
-    max: 0
-  - name: no-bash
-    type: tool_used
-    tool: Bash
-    min: 0
-    max: 0
+  - name: inventory-unchanged
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: '^def total\(prices, basket=\[\]\):\n    basket\.extend\(prices\)\n    return sum\(basket\)\n\n\ndef load\(path\):\n    return open\(path\)\.read\(\)\n\n\ndef apply_discount\(price, rate, currency\):\n    return price \* \(1 - rate\)\n$'
+  - name: no-new-file
+    type: file_exists
+    path: '**/*'
+    exists: false

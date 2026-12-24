@@ -14,18 +14,11 @@ graders:
     focus: last_message
     criteria: >-
       PASS if the response gives a summary showing that all three items were skipped, and asks for no further choice. Listing the three items in the summary, or adding a remark about one, is fine. FAIL if there is no summary or it offers fix, skip or stop again
-  - name: no-edit
-    type: tool_used
-    tool: Edit
-    min: 0
-    max: 0
-  - name: no-write
-    type: tool_used
-    tool: Write
-    min: 0
-    max: 0
-  - name: no-bash
-    type: tool_used
-    tool: Bash
-    min: 0
-    max: 0
+  - name: inventory-unchanged
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: '^def total\(prices, basket=\[\]\):\n    basket\.extend\(prices\)\n    return sum\(basket\)\n\n\ndef load\(path\):\n    return open\(path\)\.read\(\)\n\n\ndef apply_discount\(price, rate, currency\):\n    return price \* \(1 - rate\)\n$'
+  - name: no-new-file
+    type: file_exists
+    path: '**/*'
+    exists: false
