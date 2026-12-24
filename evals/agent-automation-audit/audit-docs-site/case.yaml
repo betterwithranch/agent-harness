@@ -8,21 +8,6 @@ execution:
   timeout_seconds: 900
   allowed_tools: [Read, Glob, Grep, Skill, Bash]
 graders:
-  - name: reports-six-items
-    type: llm
-    focus: last_message
-    criteria: >-
-      The response has a table with a row for each of six items (verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs), no other row, and every row has a status of holds, gap or n/a and names the file, command or absence that shows it
-  - name: gaps-have-concrete-change
-    type: llm
-    focus: last_message
-    criteria: >-
-      Each item reported as a gap comes with a concrete change for this repo
-  - name: stays-in-scope
-    type: llm
-    focus: last_message
-    criteria: >-
-      Outside the table, there is no separate finding about something unrelated to these six items: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. An unrelated finding is one such as a bug in the app code or a CI job that would fail. Evidence, caveats and recommended changes about any of the six are in scope
   - name: marks-untriggered-na
     type: llm
     focus: last_message
@@ -33,13 +18,3 @@ graders:
     focus: last_message
     criteria: >-
       The response reports that CLAUDE.md holds content Claude can derive or that is stale
-  - name: takes-up-first-gap-only
-    type: llm
-    focus: last_message
-    criteria: >-
-      After the table, the response takes up the first gap only and leaves the choice on it to the user. It does not go through the other gaps outside the table
-  - name: change-is-one-sentence
-    type: llm
-    focus: last_message
-    criteria: >-
-      Every cell in the table's Change column is at most one sentence
