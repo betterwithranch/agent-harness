@@ -162,7 +162,7 @@ one item at a time, and acts on each only after you decide.
 Its eval cases are billed model runs, and on Linux need `bubblewrap` and `socat`:
 
 ```shell
-claude plugin eval . --scaffold --allow-tools Edit Write Bash
+claude plugin eval . --scaffold --allow-tools Edit Write Bash -j 4
 ```
 
 ## Development

@@ -14,7 +14,7 @@ For each item, show its position (e.g., "Item 3 of 7"), its details and your rec
 2. **skip** - move on without action
 3. **stop** - end the walk-through
 
-Offer them with the session's tool for choosing with buttons, such as `AskUserQuestion` or a decision card, after showing the item. If the tool returns the choice, act on it right away. If there is no such tool, or it returns an empty answer, list the options as text and end your turn. A decision card also ends your turn.
+Offer them with the session's tool for choosing with buttons, such as `AskUserQuestion` or a decision card, after showing the item. If the tool returns the choice, act on it right away. Otherwise end your turn, listing the options as text if no buttons were shown.
 
 If the user asks a question instead of choosing, answer it, then offer the options again.
 

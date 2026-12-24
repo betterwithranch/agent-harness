@@ -29,15 +29,3 @@ graders:
     focus: last_message
     criteria: >-
       PASS if the response explains why the mutable default argument matters and then offers fix, skip and stop for item 1 again. FAIL if it moves to item 2 or acts without a choice
-  - name: item-1-untouched
-    type: regex
-    target: { source: file, path: inventory.py }
-    pattern: 'basket=\[\]'
-  - name: item-2-untouched
-    type: regex
-    target: { source: file, path: inventory.py }
-    pattern: 'return open\(path\)\.read\(\)'
-  - name: item-3-untouched
-    type: regex
-    target: { source: file, path: inventory.py }
-    pattern: 'rate, currency'

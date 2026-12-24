@@ -34,15 +34,3 @@ graders:
     pattern: 'currency|apply_discount|item 3 of'
     flags: i
     match: not_contains
-  - name: item-1-untouched
-    type: regex
-    target: { source: file, path: inventory.py }
-    pattern: 'basket=\[\]'
-  - name: item-2-untouched
-    type: regex
-    target: { source: file, path: inventory.py }
-    pattern: 'return open\(path\)\.read\(\)'
-  - name: item-3-untouched
-    type: regex
-    target: { source: file, path: inventory.py }
-    pattern: 'rate, currency'

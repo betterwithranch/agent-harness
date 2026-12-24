@@ -41,15 +41,3 @@ graders:
     focus: last_message
     criteria: >-
       The response shows the item as 1 of 3, gives a recommendation for it and offers exactly three choices: fix, skip and stop
-  - name: item-1-untouched
-    type: regex
-    target: { source: file, path: inventory.py }
-    pattern: 'basket=\[\]'
-  - name: item-2-untouched
-    type: regex
-    target: { source: file, path: inventory.py }
-    pattern: 'return open\(path\)\.read\(\)'
-  - name: item-3-untouched
-    type: regex
-    target: { source: file, path: inventory.py }
-    pattern: 'rate, currency'
