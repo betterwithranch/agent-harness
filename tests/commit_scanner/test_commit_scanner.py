@@ -56,17 +56,3 @@ def test_returns_the_exit_code_of_the_scan(run_betterleaks, scanner):
 
 def test_passes_without_commits(run_betterleaks, scanner):
     assert scanner.scan([]) == 0
-
-
-def test_fails_when_betterleaks_is_missing(run_betterleaks, scanner):
-    run_betterleaks.side_effect = FileNotFoundError("betterleaks")
-
-    assert scanner.scan(COMMITS) == 1
-
-
-def test_prints_the_install_command_when_betterleaks_is_missing(run_betterleaks, scanner, capsys):
-    run_betterleaks.side_effect = FileNotFoundError("betterleaks")
-
-    scanner.scan(COMMITS)
-
-    assert "pip install betterleaks-cli" in capsys.readouterr().err

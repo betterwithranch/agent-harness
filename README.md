@@ -74,8 +74,8 @@ The email is read from `CLAUDE_CODE_USER_EMAIL` and the name from your GitHub pr
 that can't be read isn't checked. When a repository's visibility can't be determined, such as
 with no `gh`, another host or a local path, both are checked.
 
-Without `betterleaks` installed ([Requirements](#requirements)) every push with new commits is
-blocked.
+Without `betterleaks` installed ([Requirements](#requirements)) every prompt is blocked, and a
+push with new commits fails.
 
 - The commits checked are those on no remote-tracking branch of the remote being pushed to. A
   push to a URL checks the whole history of what is pushed.

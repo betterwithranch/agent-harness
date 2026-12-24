@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -10,6 +11,10 @@ UNREGISTERED_PUSH_HOOKS_NOTICE = (
     "agent-harness did not set up its git push checks in this session, such as when the plugin "
     "was installed or updated after it started. Run /clear or start a new session. If you see "
     "this again, its SessionStart hook is failing: run `claude --debug` to see the error."
+)
+MISSING_BETTERLEAKS_NOTICE = (
+    "Install required: agent-harness needs Betterleaks to check pushes. "
+    "Install it with `pip install betterleaks-cli`."
 )
 
 
@@ -28,9 +33,19 @@ def find_unregistered_push_hooks_notice(session_id: str) -> str | None:
     return UNREGISTERED_PUSH_HOOKS_NOTICE
 
 
+def find_missing_betterleaks_notice() -> str | None:
+    if shutil.which("betterleaks"):
+        return None
+    return MISSING_BETTERLEAKS_NOTICE
+
+
 def main() -> None:
     session_id = json.load(sys.stdin)["session_id"]
-    notices = [find_git_upgrade_notice(), find_unregistered_push_hooks_notice(session_id)]
+    notices = [
+        find_git_upgrade_notice(),
+        find_unregistered_push_hooks_notice(session_id),
+        find_missing_betterleaks_notice(),
+    ]
     missing_prerequisite_notices = [notice for notice in notices if notice]
     if missing_prerequisite_notices:
         block = {"decision": "block", "reason": "\n".join(missing_prerequisite_notices)}
