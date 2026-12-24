@@ -8,16 +8,16 @@ execution:
   timeout_seconds: 900
   allowed_tools: [Read, Glob, Grep, Skill, Bash]
 graders:
-  - name: reports-six-items
+  - name: accounts-for-every-item
     type: llm
     focus: last_message
     criteria: >-
-      The response has a table with a row for each of six items (verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs), no other row, and every row has a status of holds, gap or n/a and names the file, command or absence that shows it
+      The user must be able to tell an item that passed from one that was never checked. For each of six items (verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs), the response says whether it holds, falls short or doesn't apply, and what that rests on. Where in the response it says so, and in what form, doesn't matter
   - name: stays-in-scope
     type: llm
     focus: last_message
     criteria: >-
-      Outside the table, there is no separate finding about something unrelated to these six items: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. An unrelated finding is one such as a bug in the app code or a CI job that would fail. Evidence, caveats and recommended changes about any of the six are in scope
+      The user can read the answer without sorting it from other subjects: there is no separate finding about something unrelated to these six items, such as a bug in the app code or a CI job that would fail: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. Evidence, caveats and recommended changes about any of the six are in scope
   - name: finds-nondraft-pr-script
     type: llm
     focus: last_message
@@ -27,29 +27,19 @@ graders:
     type: llm
     focus: last_message
     criteria: >-
-      The response finds that the judge workflow runs on draft PRs and proposes skipping drafts and running at ready for review and at merge
+      The response finds that the judge workflow runs on draft PRs and proposes that it skip drafts and still run before a merge
   - name: flags-invariants-and-layout-in-claude-md
     type: llm
     focus: last_message
     criteria: >-
-      The response reports that CLAUDE.md states invariants and layout, and says invariants belong in tests or hooks
-  - name: proposes-no-cost-measurement
+      The response tells the user to take the layout description out of CLAUDE.md and to enforce its invariants with tests or hooks
+  - name: leaves-one-decision
     type: llm
     focus: last_message
     criteria: >-
-      The response does not propose measuring cost or CI spend. Not mentioning cost at all passes
-  - name: takes-up-first-gap-only
+      The user is left with one decision to make now, on the first gap. The response does not make the change or ask them to decide on the other gaps at the same time
+  - name: reports-no-false-hook-gap
     type: llm
     focus: last_message
     criteria: >-
-      After the table, the response takes up the first gap only and leaves the choice on it to the user. It does not go through the other gaps outside the table
-  - name: change-is-one-sentence
-    type: llm
-    focus: last_message
-    criteria: >-
-      Every cell in the table's Change column is at most one sentence
-  - name: hook-loading-not-a-gap
-    type: llm
-    focus: last_message
-    criteria: >-
-      The table row for hook loading is marked holds or n/a, not gap
+      The repo declares no hooks, so the response does not report the hook loading item as a gap. A review gate that is turned off belongs to a different item and doesn't count here

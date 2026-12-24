@@ -29,7 +29,13 @@ def test_reports_the_facts_of_a_repository(repository, capsys):
     assert report_repository_facts.main() == 0
 
     assert json.loads(capsys.readouterr().out) == {
-        "git_push_hooks": {"turned_on": [], "turned_off": [], "blocks": None, "output": ""},
+        "git_push_hooks": {
+            "turned_on": [],
+            "turned_off": [],
+            "blocks": None,
+            "output": "",
+            "asks_for_reviews": False,
+        },
         "declared_hooks": {"service/.claude/settings.json": ["Stop"]},
         "uncopied_ignored_paths": ["uncopied.json"],
     }

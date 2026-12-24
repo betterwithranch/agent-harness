@@ -41,6 +41,23 @@ def test_reports_whether_turned_on_hooks_block(git, exit_code, blocks):
     assert probe_git_push_hooks(Path()) == GitPushHooks(["a-gate"], [], blocks, "a-message")
 
 
+@pytest.mark.parametrize(
+    ("exit_code", "message", "asks_for_reviews"),
+    [
+        (1, "Run /code-review, /pr-review and /simplify.", True),
+        (1, "Run /code-review.", False),
+        (0, "Run /code-review, /pr-review and /simplify.", False),
+    ],
+)
+def test_reports_a_gate_that_asks_for_every_required_review(
+    git, exit_code, message, asks_for_reviews
+):
+    hook_run = subprocess.CompletedProcess([], exit_code, "", message)
+    git.side_effect = [A_GATE_LISTED, A_REMOTE_URL, A_HEAD, hook_run]
+
+    assert probe_git_push_hooks(Path()).asks_for_reviews == asks_for_reviews
+
+
 @pytest.mark.parametrize("state", ["disabled", "event-disabled"])
 def test_reports_turned_off_hooks_without_running_them(git, state):
     git.return_value = subprocess.CompletedProcess([], 0, f"{state}\ta-gate\n", "")

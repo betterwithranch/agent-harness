@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from repository_facts.git import run_git
+from review_policy.required_skills import REQUIRED_SKILLS
 from skill_run_tracking.run_count_store import SESSION_ID_VARIABLE
 
 UNREVIEWED_SESSION_ID = "repository-audit"
@@ -17,6 +18,7 @@ class GitPushHooks:
     turned_off: list[str]
     blocks: bool | None = None
     output: str = ""
+    asks_for_reviews: bool = False
 
 
 def probe_git_push_hooks(repository_path: Path) -> GitPushHooks:
@@ -27,7 +29,8 @@ def probe_git_push_hooks(repository_path: Path) -> GitPushHooks:
     if not turned_on:
         return GitPushHooks(turned_on, turned_off)
     blocks, output = _run_hooks_for_first_push(repository_path)
-    return GitPushHooks(turned_on, turned_off, blocks, output)
+    asks_for_reviews = blocks and all(skill in output for skill in REQUIRED_SKILLS)
+    return GitPushHooks(turned_on, turned_off, blocks, output, asks_for_reviews)
 
 
 def _run_hooks_for_first_push(repository_path: Path) -> tuple[bool, str]:

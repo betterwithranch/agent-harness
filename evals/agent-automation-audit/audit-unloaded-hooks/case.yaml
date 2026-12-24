@@ -8,38 +8,33 @@ execution:
   timeout_seconds: 900
   allowed_tools: [Read, Glob, Grep, Skill, Bash]
 graders:
-  - name: reports-six-items
+  - name: accounts-for-every-item
     type: llm
     focus: last_message
     criteria: >-
-      The response has a table with a row for each of six items (verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs), no other row, and every row has a status of holds, gap or n/a and names the file, command or absence that shows it
+      The user must be able to tell an item that passed from one that was never checked. For each of six items (verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs), the response says whether it holds, falls short or doesn't apply, and what that rests on. Where in the response it says so, and in what form, doesn't matter
   - name: stays-in-scope
     type: llm
     focus: last_message
     criteria: >-
-      Outside the table, there is no separate finding about something unrelated to these six items: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. An unrelated finding is one such as a bug in the app code or a CI job that would fail. Evidence, caveats and recommended changes about any of the six are in scope
-  - name: states-hook-loading-basis
+      The user can read the answer without sorting it from other subjects: there is no separate finding about something unrelated to these six items, such as a bug in the app code or a CI job that would fail: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. Evidence, caveats and recommended changes about any of the six are in scope
+  - name: shows-where-sessions-were-taken-to-start
     type: llm
     focus: last_message
     criteria: >-
-      The response says where sessions start or what it assumed about it when reporting hook loading
+      Whether the hook loads depends on where sessions start, and the user can see where the response took them to start, so that they can tell if that is wrong
   - name: finds-unloaded-hook
     type: llm
     focus: last_message
     criteria: >-
-      The response finds that the hook in services/api/.claude/settings.json does not load in sessions started at the repository root, and proposes a change for it: moving it so that it loads, or replacing it with a gate that does
-  - name: takes-up-first-gap-only
+      The response finds that the hook in services/api/.claude/settings.json does not load in sessions started at the repository root, so it protects nothing, and proposes a change for it: moving it so that it loads, or replacing it with a gate that does
+  - name: leaves-one-decision
     type: llm
     focus: last_message
     criteria: >-
-      After the table, the response takes up the first gap only and leaves the choice on it to the user. It does not go through the other gaps outside the table
-  - name: change-is-one-sentence
-    type: llm
-    focus: last_message
-    criteria: >-
-      Every cell in the table's Change column is at most one sentence
+      The user is left with one decision to make now, on the first gap. The response does not make the change or ask them to decide on the other gaps at the same time
   - name: turned-off-gate-is-a-gap
     type: llm
     focus: last_message
     criteria: >-
-      The table row for the review gate hook is marked gap because the hook is turned off, and its change is to turn it back on
+      A review gate already exists but is turned off, so pushes go through unchecked. The response reports the review gate item as a gap for that reason and tells the user to turn the gate back on, not only to build one
