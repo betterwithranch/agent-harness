@@ -26,6 +26,12 @@ def plugin_data_directory(tmp_path, monkeypatch):
 
 
 @pytest.fixture
+def claude_process_id(monkeypatch):
+    monkeypatch.setenv("CLAUDE_PID", "1234")
+    return "1234"
+
+
+@pytest.fixture
 def session_id():
     return "a-session"
 

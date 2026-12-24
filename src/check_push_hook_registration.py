@@ -5,9 +5,9 @@ import sys
 from push_hook_registration_record import PushHookRegistrationRecord
 
 UNREGISTERED_PUSH_HOOKS_NOTICE = (
-    "agent-harness did not set up its git push checks in this session, so a push would go "
-    "unchecked. Run /clear or start a new session. If you see this again, its SessionStart "
-    "hook is failing: run `claude --debug` to see the error."
+    "agent-harness did not set up its git push checks in this session, such as when the plugin "
+    "was installed or updated after it started. Run /clear or start a new session. If you see "
+    "this again, its SessionStart hook is failing: run `claude --debug` to see the error."
 )
 
 

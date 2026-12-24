@@ -47,7 +47,6 @@ The required skills, `code-review`, `pr-review` and `simplify`, and the cap of 3
   but further runs aren't blocked.
 - A push to a local directory, or one made by a test suite, is checked like any other.
 - A command that drops or overwrites the `GIT_CONFIG_*` variables pushes unchecked.
-- If the plugin cannot start at all when a session resumes, prompts are still let through.
 - The git version is read with the hook's `PATH`. A shell that finds an older git pushes
   unchecked.
 - Disabling the plugin needs a new session.

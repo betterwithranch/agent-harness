@@ -14,7 +14,7 @@ class PushHookRegistrationRecord:
         cls, environ: Mapping[str, str], session_id: str
     ) -> "PushHookRegistrationRecord":
         directory = Path(environ[PLUGIN_DATA_DIRECTORY_VARIABLE]) / "push-hook-registrations"
-        return cls(directory / session_id)
+        return cls(directory / f"{session_id}-{environ['CLAUDE_PID']}")
 
     def exists(self) -> bool:
         return self.path.exists()
@@ -22,6 +22,3 @@ class PushHookRegistrationRecord:
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.touch()
-
-    def delete(self) -> None:
-        self.path.unlink(missing_ok=True)
