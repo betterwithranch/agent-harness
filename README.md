@@ -24,8 +24,8 @@ claude plugin install agent-harness@betterwithranch
 
 ### Requirements
 
-Every prompt is checked for these and for the registration of the push hooks. It is blocked
-with one message naming everything missing, or if the check itself fails.
+Every prompt is checked for git, Betterleaks and the registration of the push hooks. It is
+blocked with one message naming everything missing, or if the check itself fails.
 
 - Claude Code 2.1.295 or later.
 - `python3` 3.10 or later on `PATH`.
@@ -75,7 +75,7 @@ that can't be read isn't checked. When a repository's visibility can't be determ
 with no `gh`, another host or a local path, both are checked.
 
 Without `betterleaks` installed ([Requirements](#requirements)) every prompt is blocked, and a
-push with new commits fails.
+push with new commits is blocked too.
 
 - The commits checked are those on no remote-tracking branch of the remote being pushed to. A
   push to a URL checks the whole history of what is pushed.

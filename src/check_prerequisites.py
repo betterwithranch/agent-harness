@@ -13,8 +13,9 @@ UNREGISTERED_PUSH_HOOKS_NOTICE = (
     "this again, its SessionStart hook is failing: run `claude --debug` to see the error."
 )
 MISSING_BETTERLEAKS_NOTICE = (
-    "Install required: agent-harness needs Betterleaks to check pushes. "
-    "Install it with `pip install betterleaks-cli`."
+    "Install required: agent-harness needs Betterleaks to check pushes. On a Mac, run "
+    "`brew install betterleaks` in a terminal. In a cloud environment, add "
+    "`pip install betterleaks-cli` to its setup script and start a new session."
 )
 
 
