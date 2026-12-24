@@ -2,7 +2,12 @@ import json
 import os
 import sys
 
-from review_policy import REQUIRED_SKILLS, format_run_cap_notice, is_run_cap_reached
+from review_policy import (
+    FINDINGS_REQUIREMENT,
+    REQUIRED_SKILLS,
+    format_run_cap_notice,
+    is_run_cap_reached,
+)
 from skill_run_tracking import RunCountTracker, parse_skill_name
 
 
@@ -16,12 +21,14 @@ def main() -> None:
         return
     run_count_tracker = RunCountTracker.for_session(os.environ, payload["session_id"])
     run_count = run_count_tracker.add_run(skill_name)
+    notices = [FINDINGS_REQUIREMENT]
     if is_run_cap_reached(run_count):
-        hook_output = {
-            "hookEventName": payload["hook_event_name"],
-            "additionalContext": format_run_cap_notice(skill_name, run_count),
-        }
-        sys.stdout.write(json.dumps({"hookSpecificOutput": hook_output}))
+        notices.append(format_run_cap_notice(skill_name, run_count))
+    hook_output = {
+        "hookEventName": payload["hook_event_name"],
+        "additionalContext": " ".join(notices),
+    }
+    sys.stdout.write(json.dumps({"hookSpecificOutput": hook_output}))
 
 
 if __name__ == "__main__":
