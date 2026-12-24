@@ -5,7 +5,7 @@ context:
   history_file: history.jsonl
 execution:
   prompt: |-
-    /agent-harness:walk-through stop
+    stop
   max_turns: 12
   allowed_tools: [Read, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate]
 graders:
