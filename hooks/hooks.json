@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git * --no-verify*)",
+            "if": "Bash(git * --no-veri*)",
             "command": "python3",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/src/block_no_verify.py"
