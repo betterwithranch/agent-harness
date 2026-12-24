@@ -1,6 +1,7 @@
 import subprocess
+import tempfile
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
@@ -12,56 +13,53 @@ from repository_facts.git_push_hooks import (
     probe_git_push_hooks,
 )
 
+A_GATE_LISTED = subprocess.CompletedProcess([], 0, "a-gate\n", "")
+A_REMOTE_URL = subprocess.CompletedProcess([], 0, "a-remote-url\n", "")
+A_HEAD = subprocess.CompletedProcess([], 0, "a-head-sha\n", "")
+A_PASSING_RUN = subprocess.CompletedProcess([], 0, "", "")
+
 
 @pytest.fixture
-def answer_git(monkeypatch):
-    def answer(hook_list, run_exit_code=0, run_output="", head="a-head-sha\n"):
-        outputs = {
-            "rev-parse": (0, head, ""),
-            "remote": (0, "a-remote-url\n", ""),
-            "list": (0, hook_list, ""),
-            "run": (run_exit_code, "", run_output),
-        }
-        ref_lines = []
+def git(monkeypatch):
+    run = Mock()
+    monkeypatch.setattr(subprocess, "run", run)
+    return run
 
-        def complete_git_command(command, **_):
-            subcommand = command[2] if command[1] == "hook" else command[1]
-            if subcommand == "run":
-                ref_lines.append(Path(command[3].removeprefix("--to-stdin=")).read_text())
-            return subprocess.CompletedProcess(command, *outputs[subcommand])
 
-        run = Mock(side_effect=complete_git_command, ref_lines=ref_lines)
-        monkeypatch.setattr(subprocess, "run", run)
-        return run
-
-    return answer
+@pytest.fixture
+def ref_lines_file(monkeypatch):
+    temporary_file = MagicMock()
+    monkeypatch.setattr(tempfile, "NamedTemporaryFile", temporary_file)
+    return temporary_file.return_value.__enter__.return_value
 
 
 @pytest.mark.parametrize(("exit_code", "blocks"), [(1, True), (0, False)])
-def test_reports_whether_turned_on_hooks_block(answer_git, exit_code, blocks):
-    answer_git("a-gate\n", run_exit_code=exit_code, run_output="a-message\n")
+def test_reports_whether_turned_on_hooks_block(git, exit_code, blocks):
+    hook_run = subprocess.CompletedProcess([], exit_code, "", "a-message\n")
+    git.side_effect = [A_GATE_LISTED, A_REMOTE_URL, A_HEAD, hook_run]
 
     assert probe_git_push_hooks(Path()) == GitPushHooks(["a-gate"], [], blocks, "a-message")
 
 
 @pytest.mark.parametrize("state", ["disabled", "event-disabled"])
-def test_reports_turned_off_hooks_without_running_them(answer_git, state):
-    run = answer_git(f"{state}\ta-gate\n")
+def test_reports_turned_off_hooks_without_running_them(git, state):
+    git.return_value = subprocess.CompletedProcess([], 0, f"{state}\ta-gate\n", "")
 
     hooks = probe_git_push_hooks(Path())
 
     assert hooks == GitPushHooks([], ["a-gate"])
-    run.assert_called_once()
+    git.assert_called_once()
 
 
-def test_reports_no_hooks_when_git_lists_none(answer_git):
-    answer_git("")
+def test_reports_no_hooks_when_git_lists_none(git):
+    git.return_value = subprocess.CompletedProcess([], 1, "", "")
 
     assert probe_git_push_hooks(Path()) == GitPushHooks([], [])
 
 
-def test_names_a_turned_off_hook_beside_a_turned_on_one(answer_git):
-    answer_git("disabled\ta-gate\nanother-check\n")
+def test_names_a_turned_off_hook_beside_a_turned_on_one(git):
+    listing = subprocess.CompletedProcess([], 0, "disabled\ta-gate\nanother-check\n", "")
+    git.side_effect = [listing, A_REMOTE_URL, A_HEAD, A_PASSING_RUN]
 
     hooks = probe_git_push_hooks(Path())
 
@@ -69,19 +67,22 @@ def test_names_a_turned_off_hook_beside_a_turned_on_one(answer_git):
 
 
 @pytest.mark.parametrize(("head", "pushed_sha"), [("a-head-sha\n", "a-head-sha"), ("", NO_COMMIT)])
-def test_gives_the_hooks_the_ref_line_of_a_first_push(answer_git, head, pushed_sha):
-    run = answer_git("a-gate\n", head=head)
+def test_gives_the_hooks_the_ref_line_of_a_first_push(git, ref_lines_file, head, pushed_sha):
+    head_lookup = subprocess.CompletedProcess([], 0, head, "")
+    git.side_effect = [A_GATE_LISTED, A_REMOTE_URL, head_lookup, A_PASSING_RUN]
 
     probe_git_push_hooks(Path())
 
-    assert run.ref_lines == [f"{PUSHED_REF} {pushed_sha} {PUSHED_REF} {NO_COMMIT}\n"]
+    ref_lines_file.write.assert_called_once_with(
+        f"{PUSHED_REF} {pushed_sha} {PUSHED_REF} {NO_COMMIT}\n"
+    )
 
 
-def test_runs_the_hooks_for_origin_in_a_session_with_no_reviews(answer_git):
-    run = answer_git("a-gate\n")
+def test_runs_the_hooks_for_origin_in_a_session_with_no_reviews(git):
+    git.side_effect = [A_GATE_LISTED, A_REMOTE_URL, A_HEAD, A_PASSING_RUN]
 
     probe_git_push_hooks(Path())
 
-    hook_run = run.call_args
+    hook_run = git.call_args
     assert hook_run.args[0][-3:] == ["--", "origin", "a-remote-url"]
     assert hook_run.kwargs["env"]["CLAUDE_CODE_SESSION_ID"] == UNREVIEWED_SESSION_ID
