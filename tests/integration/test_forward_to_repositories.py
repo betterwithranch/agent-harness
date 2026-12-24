@@ -43,7 +43,7 @@ def test_returns_the_answers_of_the_hooks_as_one(
     }
 
 
-def test_runs_only_the_edited_repository_hooks(
+def test_runs_only_the_hooks_of_the_edited_files_repository(
     project_directory, create_repository, run_hook_script
 ):
     app = create_repository(project_directory / "app", PostToolUse="echo app >&2; exit 2")
@@ -83,7 +83,9 @@ def test_passes_session_start_output_to_the_agent_and_failures_to_the_user(
     }
 
 
-def test_blocks_the_stop_when_it_crashes(project_directory, create_repository, run_hook_script):
+def test_exits_with_the_blocking_code_when_it_crashes(
+    project_directory, create_repository, run_hook_script
+):
     app = create_repository(project_directory / "app", Stop="true")
     (app / ".claude" / "settings.json").write_text("{")
 

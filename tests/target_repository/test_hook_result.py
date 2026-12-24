@@ -42,13 +42,13 @@ def test_plain_output_is_what_a_successful_hook_prints_without_json(
 
 
 @pytest.mark.parametrize(
-    ("event_name", "answer"),
+    ("event_name", "expected_answer"),
     [
         ("Stop", Answer(block_reasons=["check:\nbroken"])),
         ("SessionStart", Answer(system_messages=["check:\nbroken"])),
     ],
 )
-def test_to_answer_blocks_only_an_event_that_can_be_blocked(event_name, answer):
+def test_to_answer_blocks_only_an_event_that_can_be_blocked(event_name, expected_answer):
     event = HookEvent(event_name, None, None, "")
 
-    assert HookResult(2, "", "broken").to_answer(event, "check") == answer
+    assert HookResult(2, "", "broken").to_answer(event, "check") == expected_answer
