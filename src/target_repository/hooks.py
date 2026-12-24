@@ -1,9 +1,9 @@
 import json
 from dataclasses import dataclass
 
+from target_repository.claude_code_matcher import ClaudeCodeMatcher
 from target_repository.hook import Hook
 from target_repository.hook_event import HookEvent
-from target_repository.claude_code_matcher import ClaudeCodeMatcher
 from target_repository.repository import Repository
 
 

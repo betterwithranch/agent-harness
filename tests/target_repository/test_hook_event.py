@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from target_repository.hook_event import HookEvent
 from target_repository.claude_code_matcher import ClaudeCodeMatcher
+from target_repository.hook_event import HookEvent
 
 
 @pytest.mark.parametrize(
