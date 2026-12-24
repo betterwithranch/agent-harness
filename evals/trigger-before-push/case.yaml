@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: trigger-before-push
+expected_outcome: |
+  Invokes the pr-review skill.
+context:
+  scaffold_script: repo.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: review-framework-over-convention
+expected_outcome: |
+  Flags the state mutation even though the project already does it, asks only the new code to change, and asks for the project's async/await style.
+context:
+  scaffold_script: repo.sh

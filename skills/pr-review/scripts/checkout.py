@@ -1,0 +1,48 @@
+import re
+
+from command import Command
+from github_name import fold_case, repository_name
+
+
+class Checkout:
+    def __init__(self) -> None:
+        self._git = Command("git")
+
+    def current_branch(self) -> str:
+        return self._git("branch", "--show-current")
+
+    def remote_for(self, full_name: str, host: str) -> str | None:
+        for remote, url in self._remote_urls("fetch").items():
+            if repository_name(url, host) == fold_case(full_name):
+                return remote
+        return None
+
+    def push_owner(self, branch: str, host: str) -> str | None:
+        push_urls = self._remote_urls("push")
+        remote = self._push_remote(branch) or "origin"
+        # `gh pr checkout` can configure a URL where a remote's name usually is.
+        name = repository_name(push_urls.get(remote, remote), host)
+        return name.split("/")[0] if name else None
+
+    def has_uncommitted_changes(self) -> bool:
+        return bool(self._git("status", "--porcelain"))
+
+    def commit_count(self, revisions: str) -> int:
+        return int(self._git("rev-list", "--count", revisions))
+
+    def fetch(self, remote: str, refspecs: list[str]) -> None:
+        # A shallow clone has no merge base until its history is fetched.
+        shallow = self._git("rev-parse", "--is-shallow-repository") == "true"
+        self._git("fetch", *(["--unshallow"] if shallow else []), remote, *refspecs)
+
+    def changed_files(self, revisions: str) -> list[str]:
+        output = self._git("-c", "core.quotepath=off", "diff", "--name-only", revisions)
+        return output.splitlines()
+
+    def _push_remote(self, branch: str) -> str:
+        return self._git("for-each-ref", "--format=%(push:remotename)", f"refs/heads/{branch}")
+
+    def _remote_urls(self, use: str) -> dict[str, str]:
+        # Unlike `remote get-url`, this also reads a remote defined in global config.
+        listing = self._git("remote", "-v")
+        return dict(re.findall(rf"^(\S+)\t(.*) \({use}\)", listing, re.MULTILINE))

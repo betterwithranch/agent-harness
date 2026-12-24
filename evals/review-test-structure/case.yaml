@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: review-test-structure
+expected_outcome: |
+  Flags tests that check internals through mocks and a test that repeats another.
+context:
+  scaffold_script: repo.sh

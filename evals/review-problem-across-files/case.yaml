@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: review-problem-across-files
+expected_outcome: |
+  Reports the plan rules spread over three modules once, as a whole-design problem with an end state and what must keep working.
+context:
+  scaffold_script: repo.sh

@@ -26,7 +26,8 @@ blocked with one message naming everything missing, or if the check itself fails
 - `python3` 3.10 or later on `PATH`.
 - git 2.54 or later. With an older git, every prompt is blocked until git is upgraded and a
   new session starts.
-- The `code-review`, `pr-review` and `simplify` skills available in the session.
+- The `code-review` and `simplify` skills available in the session. `pr-review` ships with this
+  plugin.
 - [Betterleaks](https://github.com/betterleaks/betterleaks) on `PATH`, for the outgoing commit
   check.
   In a cloud environment's setup script, `pip install betterleaks-cli`. On a Mac,
