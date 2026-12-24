@@ -27,6 +27,18 @@
             ]
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/src/forward_to_repositories.py"
+            ]
+          }
+        ]
       }
     ],
     "SessionStart": [
@@ -42,6 +54,14 @@
           {
             "type": "command",
             "command": "rules=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/rules\" && mkdir -p \"$rules\" && cp \"${CLAUDE_PLUGIN_ROOT}/rules/agent-harness.md\" \"$rules\""
+          },
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/src/forward_to_repositories.py"
+            ],
+            "timeout": 1800
           }
         ]
       }
