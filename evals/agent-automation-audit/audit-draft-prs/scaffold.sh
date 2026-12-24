@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# A repo whose agents open non-draft PRs and whose judge job runs on drafts.
 set -euo pipefail
 mkdir -p .github/workflows scripts src
 

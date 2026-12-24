@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# A code repo whose hook sits below the directory sessions start in.
 set -euo pipefail
 mkdir -p services/api/.claude/hooks services/api/parcels
 

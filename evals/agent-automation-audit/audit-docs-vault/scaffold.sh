@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# A docs-only repo whose CLAUDE.md names a folder that doesn't exist.
 set -euo pipefail
 
 cat > CLAUDE.md <<'EOF'

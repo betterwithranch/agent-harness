@@ -5,7 +5,7 @@ description: "Audits whether coding agents can work on a repo and verify their o
 
 # Agent automation audit
 
-Check each expectation below against the repo. Report all six in one table with these columns. It always has six rows, numbered 1 to 6 in the order below, even when you were asked only what falls short:
+Check each expectation below against the repo. Report them in one table with these columns. It always has six rows, numbered 1 to 6 in the order below, even when you were asked only what falls short:
 
 - Item
 - Result: `holds`, `gap` or `n/a` (its trigger doesn't exist)
@@ -14,19 +14,19 @@ Check each expectation below against the repo. Report all six in one table with 
 
 The report covers only these six items. Leave every other problem out, even one in a file you read for them.
 
-Load the `agent-harness:walk-through` skill before writing the report. Then write one message:
-the table, followed by the first gap, presented as that skill says. After the table, write about
+When there is a gap, load the `agent-harness:walk-through` skill before writing the report. Then write one message:
+the table, followed by the first gap, if any, presented as that skill says. After the table, write about
 the first gap only, with no notes on other items.
 
 1. **A verify skill and script exist.**
    Expect: a skill in `.claude/skills/` says when to run a script and how to read its results. The script boots the real app, runs one happy path, checks its own results and exits non-zero on failure. Model calls, if any, sit behind a flag.
-   Check: look for the skill and the script, run the script, and confirm it fails when the happy path breaks.
+   Check: look for the skill and the script, run the script, and confirm it fails when the happy path breaks. Break it only in a throwaway `git worktree`.
    n/a if the repo holds only documentation, because there is no app to boot.
 
 2. **A review gate hook exists.**
    Expect: a git `pre-push` hook, or a `PreToolUse` hook on `git push`, from the repo or an enabled plugin, blocks the push until `/code-review`, `/pr-review`, `/simplify` and the repo's convention skills have run, with a cap on rounds.
    Check: list the git hooks with `git hook list pre-push`, and read the `PreToolUse` hooks in `.claude/settings.json` and in enabled plugins. A plugin loaded in this session is enabled,
-   whether or not the repo's settings name it. Run the hook's command and confirm it blocks: a git hook's command comes from `git config hook.<name>.command` or the hooks directory, and a `PreToolUse` hook takes the JSON for `git push` on stdin. A gate that passes because the reviews already ran in this session still holds. A real push goes through if nothing blocks it, so never run `git push` to test the hook.
+   whether or not the repo's settings name it. Confirm it blocks: run git hooks with `git hook run --to-stdin=<file> pre-push -- <remote> <url>`, where the file holds one `<local ref> <local sha> <remote ref> <remote sha>` line, and give a `PreToolUse` hook's command the JSON for `git push` on stdin. A gate that passes because the reviews already ran in this session still holds. A real push goes through if nothing blocks it, so never run `git push` to test the hook.
    n/a if the repo holds only documentation, because code review doesn't apply.
 
 3. **Hooks load in the sessions that use them.**
