@@ -8,7 +8,9 @@ hook forwarding.
 
 A git `pre-push` hook blocks a push until every required skill has been run in the session.
 At session start the plugin adds the hook to the git configuration of the session's shell
-commands, through `GIT_CONFIG_*` variables, so no git config file is changed.
+commands, through `GIT_CONFIG_*` variables, so no git config file is changed. In a session
+where that did not happen, such as when the plugin was installed after the session started,
+every prompt is blocked until `/clear` or a new session.
 
 Each time a required skill runs, Claude is told that every finding is either fixed, or
 reported to you as skipped with the reason.
@@ -22,10 +24,13 @@ claude plugin install agent-harness@betterwithranch
 
 ### Requirements
 
+Every prompt is checked for git, Betterleaks and the registration of the push hooks. It is
+blocked with one message naming everything missing, or if the check itself fails.
+
 - Claude Code 2.1.295 or later.
 - `python3` 3.10 or later on `PATH`.
 - git 2.54 or later. With an older git, every prompt is blocked until git is upgraded and a
-  new session starts. Every prompt is also blocked if the version check itself fails.
+  new session starts.
 - The `code-review`, `pr-review` and `simplify` skills available in the session.
 - [Betterleaks](https://github.com/betterleaks/betterleaks) on `PATH`, for the outgoing commit
   check.
@@ -45,12 +50,9 @@ The required skills, `code-review`, `pr-review` and `simplify`, and the cap of 3
   but further runs aren't blocked.
 - A push to a local directory, or one made by a test suite, is checked like any other.
 - A command that drops or overwrites the `GIT_CONFIG_*` variables pushes unchecked.
-- Nothing is checked if the session-start hook fails.
 - The git version is read with the hook's `PATH`. A shell that finds an older git pushes
   unchecked.
 - Disabling the plugin needs a new session.
-- A plugin installed in the middle of a session blocks no push until a new session or
-  `/clear`.
 
 ### Resetting the count
 
@@ -72,8 +74,8 @@ The email is read from `CLAUDE_CODE_USER_EMAIL` and the name from your GitHub pr
 that can't be read isn't checked. When a repository's visibility can't be determined, such as
 with no `gh`, another host or a local path, both are checked.
 
-Without `betterleaks` installed ([Requirements](#requirements)) every push with new commits is
-blocked.
+Without `betterleaks` installed ([Requirements](#requirements)) every prompt is blocked, and a
+push with new commits is blocked too.
 
 - The commits checked are those on no remote-tracking branch of the remote being pushed to. A
   push to a URL checks the whole history of what is pushed.
