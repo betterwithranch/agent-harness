@@ -27,7 +27,8 @@ class Comparison:
         remote = checkout.remote_for(repository.full_name, repository.host)
         if remote is None:
             raise DiffError(
-                f"no git remote matches {repository.full_name} on {repository.host}, {UNRECOGNISED_HOSTS}"
+                f"no git remote matches {repository.full_name} on {repository.host}, "
+                f"{UNRECOGNISED_HOSTS}"
             )
         if number is None:
             pull_request = cls.open_pull_request(checkout, repository)
