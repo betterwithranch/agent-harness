@@ -1,0 +1,29 @@
+import json
+from dataclasses import dataclass
+
+BLOCKING_EXIT_CODE = 2
+
+
+@dataclass(frozen=True)
+class HookResult:
+    exit_code: int
+    stdout: str
+    stderr: str
+
+    @property
+    def block_reason(self) -> str | None:
+        if self.exit_code == BLOCKING_EXIT_CODE:
+            return self.stderr.strip()
+        return self._output.get("reason", "") if self._output.get("decision") == "block" else None
+
+    @property
+    def system_message(self) -> str | None:
+        return self._output.get("systemMessage")
+
+    @property
+    def _output(self) -> dict:
+        try:
+            output = json.loads(self.stdout)
+        except json.JSONDecodeError:
+            return {}
+        return output if isinstance(output, dict) else {}
