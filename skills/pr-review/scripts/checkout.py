@@ -1,6 +1,6 @@
 import re
 
-from commands import Command
+from command import Command
 from github_name import fold_case, repository_name
 
 
@@ -44,6 +44,5 @@ class Checkout:
 
     def _remote_urls(self) -> list[tuple[str, str, str]]:
         # Unlike `remote get-url`, this also reads a remote defined in global config.
-        # A remote with no URL has no `(fetch)` or `(push)`, and a partial clone adds a filter.
         listing = self._git("remote", "-v")
         return re.findall(r"^(\S+)\t(.*) \((fetch|push)\)", listing, re.MULTILINE)

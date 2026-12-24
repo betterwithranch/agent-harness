@@ -2,9 +2,9 @@ import shlex
 from dataclasses import dataclass
 
 from checkout import Checkout
-from errors import DiffError
-from github import GitHubRepository
-from github_name import UNRECOGNISED
+from diff_error import DiffError
+from github_name import UNRECOGNISED_HOSTS
+from github_repository import GitHubRepository
 from pull_request import PullRequest
 
 ASK_FOR_NUMBER = "ask the user for the PR number to review, then run again with it"
@@ -27,7 +27,7 @@ class Comparison:
         remote = checkout.remote_for(repository.full_name, repository.host)
         if remote is None:
             raise DiffError(
-                f"no git remote matches {repository.full_name} on {repository.host}, {UNRECOGNISED}"
+                f"no git remote matches {repository.full_name} on {repository.host}, {UNRECOGNISED_HOSTS}"
             )
         if number is None:
             pull_request = cls.open_pull_request(checkout, repository)
@@ -44,7 +44,7 @@ class Comparison:
         if not owner:
             raise DiffError(
                 "can't tell where this checkout pushes: it needs a branch whose push remote is "
-                f"on {repository.host}, {UNRECOGNISED}; {ASK_FOR_NUMBER}"
+                f"on {repository.host}, {UNRECOGNISED_HOSTS}; {ASK_FOR_NUMBER}"
             )
         found = repository.open_pull_requests(owner, branch)
         if len(found) > 1:

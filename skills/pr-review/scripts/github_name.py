@@ -1,7 +1,6 @@
 import re
 
-# What `repository_name` doesn't match, for the errors that stop on it.
-UNRECOGNISED = "where SSH host aliases and ssh.github.com aren't recognised"
+UNRECOGNISED_HOSTS = "where SSH host aliases and ssh.github.com aren't recognised"
 
 
 def fold_case(name: str) -> str:
@@ -10,7 +9,6 @@ def fold_case(name: str) -> str:
 
 
 def repository_name(url: str, host: str) -> str | None:
-    """The `owner/repo` a remote URL names on `host`, or None if it names none there."""
     # Only the part after the host is kept, so a URL's credentials go no further.
     pattern = (
         rf"(?:(?:https?|ssh)://)?(?:[^/]*@)?{re.escape(host)}(?::\d*)?[:/]+"

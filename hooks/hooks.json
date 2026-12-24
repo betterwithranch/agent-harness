@@ -1,5 +1,20 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git * --no-veri*)",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/src/block_no_verify.py"
+            ]
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Skill",
@@ -8,24 +23,53 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/review_gate/hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/src/track_skill_runs.py"
             ]
           }
         ]
       }
     ],
-    "PreToolUse": [
+    "SessionStart": [
       {
-        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git*push*)",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/src/register_push_hook.py"
+            ]
+          },
+          {
+            "type": "command",
+            "command": "rules=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/rules\" && mkdir -p \"$rules\" && cp \"${CLAUDE_PLUGIN_ROOT}/rules/agent-harness.md\" \"$rules\""
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
             "onFailure": "block",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/review_gate/hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/src/check_prerequisites.py"
             ]
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/src/forward_to_repositories.py"
+            ],
+            "timeout": 1800
           }
         ]
       }
@@ -37,7 +81,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/review_gate/hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/src/track_skill_runs.py"
             ]
           }
         ]
