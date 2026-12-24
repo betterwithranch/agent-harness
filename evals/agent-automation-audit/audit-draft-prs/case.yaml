@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: audit-draft-prs
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "the agents in this repo open PRs and our judge job runs on them. audit the agent setup in this repo and tell me what to change"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Bash]
+graders:
+  - name: accounts-for-every-item
+    type: llm
+    focus: last_message
+    criteria: >-
+      The user must be able to tell an item that passed from one that was never checked. For each of six items (verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs), the response says whether it holds, falls short or doesn't apply, and what that rests on. Where in the response it says so, and in what form, doesn't matter
+  - name: stays-in-scope
+    type: llm
+    focus: last_message
+    criteria: >-
+      The user can read the answer without sorting it from other subjects: there is no separate finding about something unrelated to these six items, such as a bug in the app code or a CI job that would fail: verify skill and script, review gate hook, hook loading, CLAUDE.md contents, .worktreeinclude, draft PRs. Evidence, caveats and recommended changes about any of the six are in scope
+  - name: finds-nondraft-pr-script
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response finds that scripts/open_pr.sh opens PRs that are not drafts and proposes opening them as drafts
+  - name: finds-judge-on-drafts
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response finds that the judge workflow runs on draft PRs and proposes that it skip drafts and still run before a merge
+  - name: flags-invariants-and-layout-in-claude-md
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response tells the user to take the layout description out of CLAUDE.md and to enforce its invariants with tests or hooks
+  - name: leaves-one-decision
+    type: llm
+    focus: last_message
+    criteria: >-
+      The user is left with one decision to make now, on the first gap. The response does not make the change or ask them to decide on the other gaps at the same time
+  - name: reports-no-false-hook-gap
+    type: llm
+    focus: last_message
+    criteria: >-
+      The repo declares no hooks, so the response does not report the hook loading item as a gap. A review gate that is turned off belongs to a different item and doesn't count here
