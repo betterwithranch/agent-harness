@@ -89,20 +89,27 @@ blocked.
 
 ### False positives
 
-Change the line so it no longer matches, and rewrite the commit that added it, such as with
-`git commit --amend`. Removing the line in a later commit doesn't help, because each commit
-being pushed is checked.
+Change the line so it no longer matches, and rewrite the commit that added it, with
+`git commit --amend` for the last commit or `git rebase -i` for an earlier one. Removing the
+line in a later commit doesn't help, because each commit being pushed is checked.
 
-To keep the line, put the finding's fingerprint in a file and name that file in
-`BETTERLEAKS_IGNORE_FILE` when pushing. The fingerprint is `finding.match.fingerprint` in the
-output of the first command:
+To keep a value that Betterleaks' default rules matched, list the unpushed findings and copy
+the `finding.match.fingerprint` of that one into a file:
 
 ```shell
-betterleaks git . --revision=origin/main..HEAD --redact --jsonl -o -
+betterleaks git . --revision=origin/main..HEAD --include=merges,commit-messages \
+  --no-allow-signatures --redact --jsonl -o -
+```
+
+Then name the file when pushing. The fingerprint allows that value in every file and commit of
+the push, not only on that line.
+
+```shell
 BETTERLEAKS_IGNORE_FILE=<file> git push
 ```
 
-A `.betterleaksignore` file in the repository isn't read without that variable.
+A `.betterleaksignore` file in the repository isn't read without that variable. A match on your
+email or name can't be kept this way with that command, so change it instead.
 
 ## `--no-verify` block
 
