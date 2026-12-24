@@ -9,7 +9,8 @@ holds general rules and four hook sets: the review gate, the outgoing commit che
 At every session start the plugin copies [`rules/agent-harness.md`](rules/agent-harness.md) to
 `~/.claude/rules/agent-harness.md`, or to `$CLAUDE_CONFIG_DIR/rules/` when that variable is
 set. Claude Code loads it as one of your
-[user-level rules](https://code.claude.com/docs/en/memory#user-level-rules) in every project.
+[user-level rules](https://code.claude.com/docs/en/memory#user-level-rules) in every project, even
+when the plugin is installed for only one.
 The rules are instructions only, so nothing enforces them.
 
 The plugin owns that file and overwrites any edit to it. Your `CLAUDE.md` isn't touched.
