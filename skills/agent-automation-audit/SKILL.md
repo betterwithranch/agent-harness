@@ -20,7 +20,7 @@ the first gap only, with no notes on other items.
 
 1. **A verify skill and script exist.**
    Expect: a skill in `.claude/skills/` says when to run a script and how to read its results. The script boots the real app, runs one happy path, checks its own results and exits non-zero on failure. Model calls, if any, sit behind a flag.
-   Check: look for the skill and the script, run the script, and confirm it fails when the happy path breaks. Break it only in a throwaway `git worktree`.
+   Check: look for the skill and the script, and run the script. Then, in a throwaway `git worktree`, confirm that it passes, break the happy path, and confirm that it fails.
    n/a if the repo holds only documentation, because there is no app to boot.
 
 2. **A review gate hook exists.**
