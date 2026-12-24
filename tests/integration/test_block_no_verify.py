@@ -1,3 +1,5 @@
+import pytest
+
 import block_no_verify
 
 
@@ -10,7 +12,10 @@ def test_blocks_a_command_that_holds_no_verify(run_hook_script):
     assert result.stderr == block_no_verify.NO_VERIFY_NOTICE
 
 
-def test_passes_a_command_without_no_verify(run_hook_script):
-    payload = {"tool_input": {"command": 'git push origin "$BRANCH"'}}
+@pytest.mark.parametrize(
+    "command", ['git push origin "$BRANCH"', "git pull --no-verify-signatures"]
+)
+def test_passes_a_command_that_keeps_the_hooks(run_hook_script, command):
+    result = run_hook_script(block_no_verify, {"tool_input": {"command": command}})
 
-    assert run_hook_script(block_no_verify, payload).returncode == 0
+    assert result.returncode == 0
