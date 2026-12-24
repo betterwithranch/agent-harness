@@ -10,6 +10,7 @@ from target_repository import BLOCKING_EXIT_CODE, HookEvent, run_hooks
 
 logger = logging.getLogger(__name__)
 
+
 def main() -> int:
     if os.environ.get("CLAUDE_CODE_REMOTE") != "true":
         return 0
