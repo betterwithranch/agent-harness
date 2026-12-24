@@ -8,7 +8,9 @@ hook forwarding.
 
 A git `pre-push` hook blocks a push until every required skill has been run in the session.
 At session start the plugin adds the hook to the git configuration of the session's shell
-commands, through `GIT_CONFIG_*` variables, so no git config file is changed.
+commands, through `GIT_CONFIG_*` variables, so no git config file is changed. In a session
+where that did not happen, such as when the plugin was installed after the session started,
+every prompt is blocked until `/clear` or a new session.
 
 Each time a required skill runs, Claude is told that every finding is either fixed, or
 reported to you as skipped with the reason.
@@ -45,12 +47,10 @@ The required skills, `code-review`, `pr-review` and `simplify`, and the cap of 3
   but further runs aren't blocked.
 - A push to a local directory, or one made by a test suite, is checked like any other.
 - A command that drops or overwrites the `GIT_CONFIG_*` variables pushes unchecked.
-- Nothing is checked if the session-start hook fails.
+- If the plugin cannot start at all when a session resumes, prompts are still let through.
 - The git version is read with the hook's `PATH`. A shell that finds an older git pushes
   unchecked.
 - Disabling the plugin needs a new session.
-- A plugin installed in the middle of a session blocks no push until a new session or
-  `/clear`.
 
 ### Resetting the count
 
