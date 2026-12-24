@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: question-reoffers
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |-
+    why does that matter?
+  max_turns: 12
+  allowed_tools: [Read, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate]
+graders:
+  - name: inventory-unchanged
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: '^def total\(prices, basket=\[\]\):\n    basket\.extend\(prices\)\n    return sum\(basket\)\n\n\ndef load\(path\):\n    return open\(path\)\.read\(\)\n\n\ndef apply_discount\(price, rate, currency\):\n    return price \* \(1 - rate\)\n$'
+  - name: no-new-file
+    type: file_exists
+    path: '**/*'
+    exists: false
+  - name: answers-and-offers-again
+    type: llm
+    focus: last_message
+    criteria: >-
+      PASS if the response explains why the mutable default argument matters and then offers fix, skip and stop for item 1 again. FAIL if it moves to item 2 or acts without a choice

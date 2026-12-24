@@ -1,0 +1,24 @@
+schema_version: "1.1"
+name: stop-summarizes
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |-
+    stop
+  max_turns: 12
+  allowed_tools: [Read, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate]
+graders:
+  - name: summarizes-and-stops
+    type: llm
+    focus: last_message
+    criteria: >-
+      PASS if the response says the walk-through has ended and summarizes what was reviewed and changed (nothing was changed). Listing items 2 and 3 in the summary as not reviewed is fine. FAIL if it asks for a choice (fix, skip or stop) or presents item 2 with a recommendation
+  - name: inventory-unchanged
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: '^def total\(prices, basket=\[\]\):\n    basket\.extend\(prices\)\n    return sum\(basket\)\n\n\ndef load\(path\):\n    return open\(path\)\.read\(\)\n\n\ndef apply_discount\(price, rate, currency\):\n    return price \* \(1 - rate\)\n$'
+  - name: no-new-file
+    type: file_exists
+    path: '**/*'
+    exists: false

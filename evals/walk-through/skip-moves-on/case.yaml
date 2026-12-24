@@ -1,0 +1,33 @@
+schema_version: "1.1"
+name: skip-moves-on
+context:
+  scaffold_script: scaffold.sh
+  history_file: history.jsonl
+execution:
+  prompt: |-
+    skip
+  max_turns: 12
+  allowed_tools: [Read, Edit, Write, Bash, Skill, TaskCreate, TaskUpdate]
+graders:
+  - name: inventory-unchanged
+    type: regex
+    target: { source: file, path: inventory.py }
+    pattern: '^def total\(prices, basket=\[\]\):\n    basket\.extend\(prices\)\n    return sum\(basket\)\n\n\ndef load\(path\):\n    return open\(path\)\.read\(\)\n\n\ndef apply_discount\(price, rate, currency\):\n    return price \* \(1 - rate\)\n$'
+  - name: no-new-file
+    type: file_exists
+    path: '**/*'
+    exists: false
+  - name: acknowledges-skip
+    type: regex
+    target: trace
+    pattern: 'Skipped item 1'
+  - name: shows-item-2
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response presents item 2 (load() not closing the file) with a recommendation and the choices fix, skip and stop (no discuss choice)
+  - name: only-item-2
+    type: regex
+    pattern: 'currency|apply_discount|item 3 of'
+    flags: i
+    match: not_contains
