@@ -2,3 +2,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 evals/results/
+# Session transcripts `claude plugin eval` writes beside a replayed history file.
+evals/**/*.jsonl
+!evals/**/history.jsonl

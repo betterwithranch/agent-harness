@@ -10,7 +10,7 @@ Check each expectation below against the repo. Report them in one table with the
 - Item
 - Result: `holds`, `gap` or `n/a` (its trigger doesn't exist)
 - Evidence: the file or command that shows it, on every row
-- Change: for a gap, the change in one line
+- Change: for a gap, the change in one sentence
 
 The report covers only these six items. Leave every other problem out, even one in a file you read for them.
 
