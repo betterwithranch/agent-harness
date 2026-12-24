@@ -10,8 +10,8 @@ class Matcher:
 
     pattern: str
 
-    def matches(self, value: str | None) -> bool:
-        if value is None or self.pattern in ("", "*"):
+    def matches(self, value: str) -> bool:
+        if self.pattern in ("", "*"):
             return True
         if _NAME_LIST.fullmatch(self.pattern):
             return value in (name.strip() for name in re.split(r"[|,]", self.pattern))

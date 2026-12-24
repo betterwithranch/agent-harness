@@ -1,5 +1,6 @@
 import json
 from dataclasses import dataclass
+from functools import cached_property
 
 BLOCKING_EXIT_CODE = 2
 
@@ -22,7 +23,7 @@ class HookResult:
 
     @property
     def additional_context(self) -> str | None:
-        return (self._output.get("hookSpecificOutput") or {}).get("additionalContext")
+        return self._output.get("hookSpecificOutput", {}).get("additionalContext")
 
     @property
     def plain_output(self) -> str | None:
@@ -34,7 +35,7 @@ class HookResult:
     def _output(self) -> dict:
         return self._json_object or {}
 
-    @property
+    @cached_property
     def _json_object(self) -> dict | None:
         try:
             output = json.loads(self.stdout)

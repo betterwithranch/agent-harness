@@ -2,6 +2,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from target_repository.matcher import Matcher
+
 _MATCHED_FIELD_BY_EVENT = {"PostToolUse": "tool_name", "SessionStart": "source"}
 
 
@@ -32,6 +34,9 @@ class HookEvent:
     @property
     def takes_plain_output_as_context(self) -> bool:
         return self.name == "SessionStart"
+
+    def selects(self, matcher: Matcher) -> bool:
+        return self.matched_value is None or matcher.matches(self.matched_value)
 
     def concerns(self, directory: Path) -> bool:
         return self.edited_file is None or self.edited_file.is_relative_to(directory)

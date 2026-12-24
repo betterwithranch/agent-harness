@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from target_repository.hook_event import HookEvent
+from target_repository.matcher import Matcher
 
 
 @pytest.mark.parametrize(
@@ -26,3 +27,7 @@ def test_from_stdin_reads_what_selects_the_hooks(payload, matched_value, edited_
     event = HookEvent.from_stdin(json.dumps(payload))
 
     assert (event.matched_value, event.edited_file) == (matched_value, edited_file)
+
+
+def test_an_event_with_nothing_to_match_selects_every_matcher():
+    assert HookEvent("Stop", None, None, "").selects(Matcher("Bash"))

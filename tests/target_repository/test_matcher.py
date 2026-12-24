@@ -13,7 +13,6 @@ from target_repository.matcher import Matcher
         ("Edit", "NotebookEdit", False),
         ("Edit.*", "NotebookEdit", True),
         ("^Edit$", "NotebookEdit", False),
-        ("Bash", None, True),
     ],
 )
 def test_matches(pattern, value, matches):
