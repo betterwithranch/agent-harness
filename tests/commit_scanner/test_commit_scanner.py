@@ -34,6 +34,7 @@ def test_runs_betterleaks_over_a_commit_list(run_betterleaks, scanner):
         "--include=merges,commit-messages",
         "--allow-external-objects",
         "--redact",
+        "--no-allow-signatures",
     ]
 
 
