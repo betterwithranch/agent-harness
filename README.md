@@ -1,8 +1,32 @@
 # agent-harness
 
 A Claude Code plugin of hooks and skills that steer coding agents across projects. It
-holds four hook sets: the review gate, the outgoing commit check, the `--no-verify` block and
-hook forwarding.
+holds general rules and four hook sets: the review gate, the outgoing commit check, the
+`--no-verify` block and hook forwarding.
+
+## General rules
+
+At every session start the plugin copies [`rules/agent-harness.md`](rules/agent-harness.md) to
+`~/.claude/rules/agent-harness.md`, or to `$CLAUDE_CONFIG_DIR/rules/` when that variable is
+set. Claude Code loads it as one of your
+[user-level rules](https://code.claude.com/docs/en/memory#user-level-rules) in every project, even
+when the plugin is installed for only one.
+The rules are instructions only, so nothing enforces them.
+
+The plugin owns that file and overwrites any edit to it. Your `CLAUDE.md` isn't touched.
+
+The file stays after the plugin is disabled or uninstalled. To remove it:
+
+```shell
+rm "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/rules/agent-harness.md"
+```
+
+## Install
+
+```shell
+claude plugin marketplace add betterwithranch/agent-harness
+claude plugin install agent-harness@betterwithranch
+```
 
 ## Review gate
 
@@ -14,13 +38,6 @@ every prompt is blocked until `/clear` or a new session.
 
 Each time a required skill runs, Claude is told that every finding is either fixed, or
 reported to you as skipped with the reason.
-
-### Install
-
-```shell
-claude plugin marketplace add betterwithranch/agent-harness
-claude plugin install agent-harness@betterwithranch
-```
 
 ### Requirements
 

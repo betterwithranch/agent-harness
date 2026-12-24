@@ -1,0 +1,1 @@
+- Before writing code, tell the user the smallest solution that does the job, and name any existing tool or library that already does it. Use that tool or library if it fits, and otherwise build the smallest solution.
