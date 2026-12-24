@@ -152,7 +152,7 @@ these events to each repository's command hooks:
 | --- | --- | --- |
 | `SessionStart` | all | what a hook prints or adds as `additionalContext`, to Claude; a failure with exit 2, to you |
 | `PostToolUse` after `Edit` or `Write` | the one holding the edited file | exit 2, `"decision": "block"` and `additionalContext`, to Claude |
-| `Stop` | all | exit 2 and `"decision": "block"`, which send the agent back to work |
+| `Stop` | all | exit 2 and `"decision": "block"`, which send the agent back to work, and `additionalContext` |
 
 A hook's `systemMessage` is passed back for every event, and a crash while forwarding exits 2.
 Matchers apply as they do in Claude Code.

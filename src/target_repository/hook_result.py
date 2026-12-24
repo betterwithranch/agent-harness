@@ -22,18 +22,22 @@ class HookResult:
 
     @property
     def additional_context(self) -> str | None:
-        return self._output.get("hookSpecificOutput", {}).get("additionalContext")
+        return (self._output.get("hookSpecificOutput") or {}).get("additionalContext")
 
     @property
     def plain_output(self) -> str | None:
-        if self.exit_code != 0 or self._output:
+        if self.exit_code != 0 or self._json_object is not None:
             return None
         return self.stdout.strip() or None
 
     @property
     def _output(self) -> dict:
+        return self._json_object or {}
+
+    @property
+    def _json_object(self) -> dict | None:
         try:
             output = json.loads(self.stdout)
         except json.JSONDecodeError:
-            return {}
-        return output if isinstance(output, dict) else {}
+            return None
+        return output if isinstance(output, dict) else None

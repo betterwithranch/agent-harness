@@ -29,6 +29,7 @@ def test_additional_context_is_what_the_hook_tells_the_agent():
     [
         (0, "use uv\n", "use uv"),
         (0, '{"systemMessage": "a warning"}', None),
+        (0, "{}", None),
         (1, "use uv\n", None),
     ],
 )

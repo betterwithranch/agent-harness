@@ -23,4 +23,5 @@ class Hooks:
             for group in self.groups_by_event.get(event.name, [])
             if Matcher(group.get("matcher", "")).matches(event.matched_value)
             for hook in group["hooks"]
+            if hook["type"] == "command"
         ]
