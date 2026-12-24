@@ -1,8 +1,6 @@
 # agent-harness
 
-A Claude Code plugin of hooks and skills that steer coding agents across projects. Its hooks
-can block prompts, pushes and git commands, and it writes a rules file to your user
-configuration.
+A Claude Code plugin of hooks and skills that steer coding agents across projects.
 
 ## Install
 

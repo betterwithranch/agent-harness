@@ -6,7 +6,7 @@ over the commits being pushed and blocks the push if it finds:
 - a secret matched by Betterleaks' default rules, in any repository
 - your account email or full name, unless `gh` reports the repository as private
 
-It is added to the git configuration the same way as the review gate.
+It is added to the git configuration the same way as the [review gate](review-gate.md).
 
 The email is read from `CLAUDE_CODE_USER_EMAIL` and the name from your GitHub profile. A value
 that can't be read isn't checked. When a repository's visibility can't be determined, such as

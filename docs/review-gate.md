@@ -11,7 +11,7 @@ reported to you as skipped with the reason.
 
 ## Configuration
 
-The required skills, `code-review`, `pr-review` and `simplify`, and the cap of 3 runs are constants in
+The [required skills](../README.md#requirements) and the cap of 3 runs are constants in
 `src/review_policy/`.
 
 ## Behavior and limits
