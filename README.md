@@ -10,6 +10,9 @@ A git `pre-push` hook blocks a push until every required skill has been run in t
 At session start the plugin adds the hook to the git configuration of the session's shell
 commands, through `GIT_CONFIG_*` variables, so no git config file is changed.
 
+Each time a required skill runs, Claude is told that every finding is either fixed, or
+reported to you as skipped with the reason.
+
 ### Install
 
 ```shell
@@ -36,8 +39,8 @@ The required skills, `code-review`, `pr-review` and `simplify`, and the cap of 3
 
 ### Behavior and limits
 
-- A skill counts as run when it is invoked. The gate doesn't check whether its findings
-  were fixed.
+- A skill counts as run when it is invoked. Nothing checks that its findings were fixed or
+  reported.
 - The run cap is advisory. From that run on, Claude is told not to run the skill again,
   but further runs aren't blocked.
 - A push to a local directory, or one made by a test suite, is checked like any other.
