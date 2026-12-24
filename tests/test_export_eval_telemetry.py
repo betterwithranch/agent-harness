@@ -25,12 +25,21 @@ def test_sets_nothing_outside_a_configured_cloud_session(missing_variable):
     assert eval_telemetry_variables(environ) == {}
 
 
-def test_creates_managed_settings_only_their_owner_can_read(tmp_path):
+def test_creates_managed_settings(tmp_path):
     path = tmp_path / "claude-code" / "managed-settings.json"
 
     add_to_managed_settings(path, {"ADDED": "1"})
 
     assert json.loads(path.read_text()) == {"env": {"ADDED": "1"}}
+
+
+def test_leaves_managed_settings_readable_only_by_their_owner(tmp_path):
+    path = tmp_path / "managed-settings.json"
+    path.write_text("{}")
+    path.chmod(0o644)
+
+    add_to_managed_settings(path, {"ADDED": "1"})
+
     assert path.stat().st_mode & 0o777 == 0o600
 
 

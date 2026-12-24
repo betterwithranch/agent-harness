@@ -3,6 +3,8 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
+from json_file import replace_json_file
+
 # `claude plugin eval` drops OTEL_* variables, but its runs load managed settings.
 MANAGED_SETTINGS_PATH = Path("/etc/claude-code/managed-settings.json")
 
@@ -26,9 +28,7 @@ def eval_telemetry_variables(environ: Mapping[str, str]) -> dict[str, str]:
 def add_to_managed_settings(path: Path, variables: Mapping[str, str]) -> None:
     settings = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     settings["env"] = {**settings.get("env", {}), **variables}
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.touch(mode=0o600)
-    path.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    replace_json_file(path, settings)
 
 
 def main() -> None:

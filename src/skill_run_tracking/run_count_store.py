@@ -1,11 +1,11 @@
 import fcntl
 import json
-import os
-import tempfile
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+
+from json_file import replace_json_file
 
 PLUGIN_DATA_DIRECTORY_VARIABLE = "CLAUDE_PLUGIN_DATA"
 
@@ -32,12 +32,4 @@ class RunCountStore:
         return json.loads(self.path.read_text()) if self.path.exists() else {}
 
     def write(self, counts_by_skill: dict[str, int]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        # Replace the file whole: an interrupted write would leave JSON that no later hook can read.
-        with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as temporary_file:
-            temporary_path = Path(temporary_file.name)
-        try:
-            temporary_path.write_text(json.dumps(counts_by_skill))
-            os.replace(temporary_path, self.path)
-        finally:
-            temporary_path.unlink(missing_ok=True)
+        replace_json_file(self.path, counts_by_skill)
