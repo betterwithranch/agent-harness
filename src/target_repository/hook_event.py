@@ -2,7 +2,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from target_repository.matcher import Matcher
+from target_repository.claude_code_matcher import ClaudeCodeMatcher
 
 _MATCHER_FIELD_BY_EVENT = {"PostToolUse": "tool_name", "SessionStart": "source"}
 
@@ -35,7 +35,7 @@ class HookEvent:
     def takes_plain_output_as_context(self) -> bool:
         return self.name == "SessionStart"
 
-    def is_matched_by(self, matcher: Matcher) -> bool:
+    def is_matched_by(self, matcher: ClaudeCodeMatcher) -> bool:
         return self.matcher_value is None or matcher.matches(self.matcher_value)
 
     def applies_to(self, directory: Path) -> bool:

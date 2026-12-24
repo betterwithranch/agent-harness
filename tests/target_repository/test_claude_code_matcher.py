@@ -1,6 +1,6 @@
 import pytest
 
-from target_repository.matcher import Matcher
+from target_repository.claude_code_matcher import ClaudeCodeMatcher
 
 
 @pytest.mark.parametrize(
@@ -16,4 +16,4 @@ from target_repository.matcher import Matcher
     ],
 )
 def test_matches(pattern, value, matches):
-    assert Matcher(pattern).matches(value) is matches
+    assert ClaudeCodeMatcher(pattern).matches(value) is matches

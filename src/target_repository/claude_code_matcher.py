@@ -5,9 +5,7 @@ _NAME_LIST = re.compile(r"[A-Za-z0-9_\- ,|]+")
 
 
 @dataclass(frozen=True)
-class Matcher:
-    """Follows Claude Code, so a hook runs here when it would run there."""
-
+class ClaudeCodeMatcher:
     pattern: str
 
     def matches(self, value: str) -> bool:

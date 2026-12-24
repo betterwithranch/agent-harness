@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from target_repository.hook_event import HookEvent
-from target_repository.matcher import Matcher
+from target_repository.claude_code_matcher import ClaudeCodeMatcher
 
 
 @pytest.mark.parametrize(
@@ -30,4 +30,4 @@ def test_from_json_reads_the_matcher_value_and_the_edited_file(payload, matcher_
 
 
 def test_an_event_with_nothing_to_match_is_matched_by_every_matcher():
-    assert HookEvent("Stop", None, None, "").is_matched_by(Matcher("Bash"))
+    assert HookEvent("Stop", None, None, "").is_matched_by(ClaudeCodeMatcher("Bash"))

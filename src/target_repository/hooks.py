@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from target_repository.hook import Hook
 from target_repository.hook_event import HookEvent
-from target_repository.matcher import Matcher
+from target_repository.claude_code_matcher import ClaudeCodeMatcher
 from target_repository.repository import Repository
 
 
@@ -21,7 +21,7 @@ class Hooks:
         return [
             Hook(hook["command"])
             for group in self.groups_by_event.get(event.name, [])
-            if event.is_matched_by(Matcher(group.get("matcher", "")))
+            if event.is_matched_by(ClaudeCodeMatcher(group.get("matcher", "")))
             for hook in group["hooks"]
             if hook["type"] == "command"
         ]
