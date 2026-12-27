@@ -1,31 +1,69 @@
 # PR review
 
-`/agent-harness:pr-review [pr-number]` reviews a pull request, or the current branch's, against
-its base branch for framework misuse, reinvented functionality, speculative code, poorly
-structured code and tests, and comments that narrate code.
+The `pr-review` skill has Claude review the changes on your branch, or in a GitHub pull request,
+before someone else does. It looks for five kinds of problem:
 
-## Behavior and limits
+- a framework used the wrong way
+- new code that does what the project or one of its dependencies already does
+- comments that repeat the code or make up for unclear names, and code that could be simpler
+- code that nothing uses yet
+- code or tests that are badly organized, such as one function doing several jobs or tests that
+  repeat each other
 
-- It needs `git` and a signed-in GitHub CLI (`gh`).
-- It fetches the base and the PR's head without changing the working tree. Uncommitted changes
-  aren't reviewed, and neither are commits that only one of the checkout and the PR's head has.
-  The report says when there are any.
-- Without a number, the PR is found by the local branch's name and the owner it pushes to. When
-  they don't match the PR's, such as a branch pushed under another name, run it again with the
-  number.
-- Remotes must name the repository's GitHub host. SSH host aliases and `ssh.github.com` aren't
-  recognised.
-- `gh` picks the repository from the `upstream`, `github` or `origin` remote, in that order, so
-  a fork clone needs `upstream` to find PRs on the parent.
-- For GitHub Enterprise, set `GH_HOST`.
+Each finding names the problem and the change to make, usually at a file and line. Problems that
+involve several files come first.
 
-## Evals
+## Run a review
 
-The cases are in [`evals/`](../evals). They are billed model runs, and on Linux need
-`bubblewrap` and `socat`:
+Ask Claude to review your branch or pull request, or type the command:
 
-```shell
-claude plugin eval . --scaffold --allow-tools Bash --judge-model sonnet
+```text
+/agent-harness:pr-review
+/agent-harness:pr-review 123
 ```
 
-The fetch in the diff script isn't covered, because the test repositories aren't on GitHub.
+You need `git` and the GitHub CLI (`gh`), signed in.
+
+## What gets reviewed
+
+| You run it | Claude reviews | The report warns you about |
+| --- | --- | --- |
+| without a number | the commits on your current branch, pushed or not | uncommitted changes, and commits on the pull request that you don't have |
+| with a pull request number | that pull request as it is on GitHub | uncommitted changes, and, if you're on its branch, commits you haven't pushed |
+
+Without a number, your branch is compared with the base branch of its open pull request. If none
+is found, it's compared with the repository's default branch, and the report says so.
+
+The review doesn't change your files or branches. It does download the latest commits from
+GitHub, and the full history if your clone is shallow.
+
+## If your pull request isn't found
+
+Run the command again with the pull request's number. This can happen when:
+
+- the branch has a different name on GitHub than on your machine
+- you pushed to a fork without `git push -u`
+- the branch has more than one open pull request
+
+Also check these:
+
+- **Forks:** name the original repository's remote `upstream`. Without it, only pull requests
+  opened on your fork are found.
+- **SSH:** remote URLs must use GitHub's own host name. SSH host aliases and `ssh.github.com`
+  don't work.
+- **GitHub Enterprise:** set `GH_HOST` to your server's host name.
+
+## Test changes to the skill
+
+This section is for people changing the plugin. The skill's test cases are the `review-*` and
+`trigger-*` folders in [`evals/`](../evals). Running them makes billed model calls, and on Linux
+needs `bubblewrap` and `socat`. From the repository root:
+
+```shell
+claude plugin eval . --scaffold --allow-tools Bash --judge-model sonnet --case 'review-*'
+claude plugin eval . --scaffold --allow-tools Bash --judge-model sonnet --case 'trigger-*'
+```
+
+These cases don't test how the skill finds a pull request and downloads its changes, because
+their sample repositories aren't on GitHub. The `pytest` tests cover that code with `git` and
+`gh` replaced by mocks.
