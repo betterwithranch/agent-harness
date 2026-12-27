@@ -1,11 +1,13 @@
 # Hook loading
 
-Which of a repository's hooks a Claude Code session runs depends on where the session starts.
+Use this to decide whether the hooks in a `<directory>/.claude/settings.json` run in a
+repository's sessions. Claude Code reads that file when a session starts in `<directory>`. It
+isn't inherited by sessions that start below it.
 
-- Project settings, hooks included, come from the directory the session starts in and aren't
-  inherited from parent directories.
-- Cloud project threads and sessions with several repositories don't run the hooks in a
-  repository's `.claude/settings.json` on their own.
-- Installed plugins' hooks run in all of these.
-- In cloud sessions, the agent-harness plugin forwards some of each repository's command hooks.
-  [Hook forwarding](hook-forwarding.md) says which.
+| Where the session starts | Do those hooks run? |
+| --- | --- |
+| In `<directory>`, in a local terminal | Yes |
+| In any other directory, above or below it | No |
+| In a cloud project thread, or with several repositories | No. In a cloud session, the agent-harness plugin forwards some of them: [Hook forwarding](hook-forwarding.md) says which |
+
+Hooks from installed plugins run wherever the session starts.
