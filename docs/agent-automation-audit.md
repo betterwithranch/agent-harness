@@ -9,71 +9,62 @@ To run it, ask Claude to "audit this repo's agent setup".
 
 ## What it checks
 
-| Check | It holds when |
+| Check | It passes when |
 | --- | --- |
 | Verify skill and script | A skill tells the agent to run a script that starts the app, tries it and fails if it is broken |
-| Review gate on push | A hook blocks `git push` until the code has been reviewed |
-| Hooks load | The repository's hooks run in the sessions that start on it |
+| Review gate on push | Something blocks `git push` until the code has been reviewed |
+| Hooks load | The repository's [hooks](https://code.claude.com/docs/en/hooks) run in the sessions that work on it |
 | Lean `CLAUDE.md` | The file holds only what Claude can't work out from the repository |
-| Local secrets reach worktrees | Files such as `.env` are copied into new worktrees |
+| Local secrets reach worktrees | Files such as `.env` are copied into new [git worktrees](https://git-scm.com/docs/git-worktree) |
 | Draft pull requests | Agents open them as drafts, and costly CI jobs skip drafts |
 
 The exact expectations are in the [skill](../skills/agent-automation-audit/SKILL.md).
 
 ## What you get back
 
-A table with all six checks. Each is marked `holds`, `gap` (it falls short) or `n/a` (there is
-nothing to check, such as no app in a documentation repository), with the file or command that
-shows it. Claude then takes you through the gaps one at a time, and you choose whether to fix
-each one.
+A table with all six checks. Each one is marked:
+
+- `holds`: it passes.
+- `gap`: it falls short.
+- `n/a`: there is nothing to check, such as no app in a documentation repository.
+
+Each row also names the file or command that shows the result. Claude then takes you through the
+gaps one at a time, and you choose whether to fix each one.
 
 ## What it runs on your machine
 
-- **Your git `pre-push` hooks run for real**, as they would on the first push of a new branch.
-  Nothing is pushed by git, but a hook that runs tests runs them, and a hook that uploads files,
-  such as Git LFS, uploads them.
-- **Your verify script runs** in a temporary git worktree, where Claude also breaks the app on
-  purpose to see the script fail. Your own checkout is not changed.
+- **Your push hooks run for real.** These are the scripts git runs before a push. The audit runs
+  them as if you were pushing a new branch. Git pushes nothing, but a hook that runs tests runs
+  them, and a hook that uploads files, such as Git LFS, uploads them.
+- **Your verify script runs** in a temporary copy of the repository (a git worktree). There
+  Claude also breaks the app on purpose, to see the script fail. Your own files are not changed.
 
-## How it works
+## Who decides each result
 
-A script, [`src/report_repository_facts.py`](../src/report_repository_facts.py), collects the
-facts that have one right answer. Claude reads them and judges everything else. You can run the
-script from the root of any repository to see what Claude is given:
+A [script](../src/report_repository_facts.py) first collects the facts that have only one right
+answer:
 
-```shell
-python3 <path to agent-harness>/src/report_repository_facts.py
-```
+- which push hooks are turned on or off, and what the ones that are on do to a push
+- which settings files set up Claude Code hooks
+- which ignored files and folders a new worktree would be missing
 
-It prints JSON with these fields:
+Claude reads those facts and judges everything else, so two audits of the same repository can
+word or weigh a judgment differently.
 
-| Field | What it holds |
-| --- | --- |
-| `git_push_hooks.turned_on` | The `pre-push` hooks git would run |
-| `git_push_hooks.turned_off` | The `pre-push` hooks that are set up but disabled. These are not run |
-| `git_push_hooks.blocks` | Whether the hooks stopped the trial push |
-| `git_push_hooks.output` | What the hooks printed |
-| `git_push_hooks.asks_for_reviews` | Whether they stopped the push and named `/code-review`, `/pr-review` and `/simplify` |
-| `declared_hooks` | Each `.claude/settings.json` file that sets up hooks, and the events they run on |
-| `uncopied_ignored_paths` | Ignored files and folders that `.worktreeinclude` doesn't copy |
+## Testing a change to the audit
 
-`asks_for_reviews` looks only for those three names, so Claude still judges whether a
-repository's own convention skills are required and whether the number of review rounds is
-capped. A gate built as a Claude Code `PreToolUse` hook is left to Claude too, because which of
-those run depends on the session.
+- `pytest` tests the script.
+- Eval cases test what Claude does with the skill. Each case builds a small made-up repository,
+  asks Claude to audit it and grades the answer.
 
-## Testing a change
-
-`pytest` tests the script. Eval cases test what Claude does with the skill: each one builds a
-small made-up repository, asks for an audit and grades the answer. Run them from the root of
-agent-harness:
+To run the eval cases, from the root of agent-harness:
 
 ```shell
 claude plugin eval . --scaffold --allow-tools Bash --judge-model sonnet --ablation none --runs 3 --case 'audit-*'
 ```
 
-This costs a few dollars. The plugin's [requirements](../README.md#requirements) apply, and on
-Linux you also need `bubblewrap` and `socat`.
+This costs a few dollars. You need the plugin's [requirements](../README.md#requirements), and on
+Linux also `bubblewrap` and `socat`.
 
-The eval runner turns git hooks off, so in an eval the audit sees agent-harness's own push hooks
-as disabled.
+The eval runner turns git hooks off. In an eval, the audit therefore reports agent-harness's own
+push hooks as turned off.
