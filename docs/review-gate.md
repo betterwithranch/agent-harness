@@ -1,33 +1,42 @@
 # Review gate
 
-A git `pre-push` hook blocks a push until every required skill has been run in the session.
-At session start the plugin adds the hook to the git configuration of the session's shell
-commands, through `GIT_CONFIG_*` variables, so no git config file is changed. In a session
-where that did not happen, such as when the plugin was installed after the session started,
-every prompt is blocked until `/clear` or a new session.
+Claude can't push code until `/code-review`, `/pr-review` and `/simplify` have each run in the
+session. A push that comes too early is blocked with a message naming the skills still to run.
 
-Each time a required skill runs, Claude is told that every finding is either fixed, or
-reported to you as skipped with the reason.
+Each time one of them runs, Claude is told to either fix every finding, or tell you which ones
+it skipped and why.
 
-## Configuration
+The gate applies to pushes made by the session's shell commands, not to pushes from your own
+terminal.
 
-The [required skills](../README.md#requirements) and the cap of 3 runs are constants in
-`src/review_policy/`.
+## If every prompt is blocked
 
-## Behavior and limits
+The gate is set up when a session starts. If you install or update the plugin during a
+session, every prompt is blocked until you run `/clear` or start a new session.
 
-- A skill counts as run when it is invoked. Nothing checks that its findings were fixed or
+## What it doesn't enforce
+
+- A skill counts as run as soon as it starts. Nothing checks that its findings were fixed or
   reported.
-- The run cap is advisory. From that run on, Claude is told not to run the skill again,
-  but further runs aren't blocked.
-- A push to a local directory, or one made by a test suite, is checked like any other.
-- A command that drops or overwrites the `GIT_CONFIG_*` variables pushes unchecked.
-- The git version is read with the hook's `PATH`. A shell that finds an older git pushes
+- From a skill's third run on, Claude is told not to run it again, but nothing stops it.
+- A command that removes or overwrites the `GIT_CONFIG_*` environment variables pushes
   unchecked.
-- Disabling the plugin needs a new session.
+- A shell that finds a git older than 2.54 pushes unchecked.
 
-## Resetting the count
+Pushes to a local directory and pushes made by a test suite are checked like any other.
 
-Run counts are stored per session in
-`${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`. Deleting that file resets them,
-which also blocks pushes again until every required skill is run again.
+## Turning it off
+
+Disable the plugin, then start a new session.
+
+## Resetting the run limit
+
+The session's run counts are in `${CLAUDE_PLUGIN_DATA}/review-gate/<session_id>.json`.
+Deleting that file starts the counts again, so pushes are blocked until all three skills have
+run again.
+
+## How it works
+
+At session start, the plugin adds a git `pre-push` hook to the session's shell commands
+through `GIT_CONFIG_*` environment variables, so no git config file is changed. The list of
+required skills and the limit of three runs are constants in `src/review_policy/`.

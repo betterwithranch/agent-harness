@@ -1,20 +1,32 @@
 # Hook forwarding
 
-A cloud project thread doesn't run the hooks in a repository's `.claude/settings.json`
-([docs](https://code.claude.com/docs/en/claude-projects)). In a cloud session, this forwards
-these events to each repository's command hooks:
+A repository can define hooks in its `.claude/settings.json`, but a thread in a Claude Code
+cloud project [doesn't run them](https://code.claude.com/docs/en/claude-projects). In cloud
+sessions, the plugin runs them for you.
 
-| Event | Repositories | What is passed back |
+It looks in the session's project directory if that is a repository, and otherwise in each
+repository directly inside it. It runs command hooks for three events:
+
+| Event | Which repositories' hooks run | What happens with their results |
 | --- | --- | --- |
-| `SessionStart` | all | what a hook prints or adds as `additionalContext`, to Claude; a failure with exit 2, to you |
-| `PostToolUse` after `Edit` or `Write` | the one holding the edited file | exit 2, `"decision": "block"` and `additionalContext`, to Claude |
-| `Stop` | all | exit 2 and `"decision": "block"`, which send the agent back to work, and `additionalContext` |
+| `SessionStart` | all | Claude sees what a hook prints or adds as `additionalContext`. You see the error from a hook that exits 2. |
+| `PostToolUse`, after `Edit` or `Write` | the one holding the edited file | Claude sees the error from a hook that exits 2 or returns `"decision": "block"`, and any `additionalContext`. |
+| `Stop` | all | A hook that exits 2 or returns `"decision": "block"` sends Claude back to work. Claude sees any `additionalContext`. |
 
-A hook's `systemMessage` is passed back for every event, and a crash while forwarding exits 2.
-Matchers apply as they do in Claude Code.
+For every event, you see a hook's `systemMessage`. Matchers work as they do in Claude Code.
 
-The hooks and their settings come from the checked-out branch and run with no trust prompt.
-`Stop` hooks run at every stop, whether or not anything changed. Every other hook field is
-ignored, and nothing else a hook prints is passed back. A repository added after the session
-started doesn't get its `SessionStart` hooks, and a file changed by a shell command isn't
-followed by `PostToolUse` hooks.
+## Before you rely on it
+
+The hooks come from whatever branch is checked out, and they run without asking you to trust
+them.
+
+## What differs from Claude Code
+
+- `Stop` hooks run every time Claude stops, even if nothing changed.
+- Hook settings other than `command` and `matcher` are ignored.
+- Other output from a hook is dropped, including the error from a hook that fails with an exit
+  code other than 2.
+- A repository added after the session started doesn't get its `SessionStart` hooks run.
+- A file changed by a shell command doesn't trigger `PostToolUse` hooks.
+
+If forwarding itself crashes, the plugin's hook exits 2.

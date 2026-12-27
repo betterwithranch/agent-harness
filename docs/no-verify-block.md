@@ -1,11 +1,21 @@
 # `--no-verify` block
 
-A `PreToolUse` hook blocks a git command in Bash that has `--no-verify`, such as a push or a
-commit, so the git hooks can't be skipped that way. Its `if` condition is
-`Bash(git * --no-veri*)`, and the script blocks what holds `--no-veri`, so shortened forms of
-`--no-verify` are blocked too. `--no-verify-signatures` and its shortened forms pass.
+Claude can't use `--no-verify` to skip git hooks. A git command that has the flag, such as
+`git commit --no-verify` or `git push --no-verify`, is blocked before it runs, and Claude is
+told to run it without the flag. Shortened forms such as `--no-veri` are blocked too.
+`--no-verify-signatures`, a different flag, is allowed.
 
-- Missed: `git commit -n`, the shorter forms `git am` accepts such as `--no-ver`, `bash -c '…'`,
-  a script, git called by its path, and a git alias that adds the flag.
-- Wrongly blocked: a git command that only mentions the flag, such as in a commit message, and
-  some commands with `$(…)` or a variable that mention it.
+## What gets through
+
+The block reads the command's text, so it misses:
+
+- `git commit -n`, the short form of the flag
+- shorter forms that `git am` accepts, such as `--no-ver`
+- a command run through `bash -c '…'` or a script
+- git called by its path, such as `/usr/bin/git`
+- a git alias that adds the flag
+
+## What is blocked by mistake
+
+A git command that only mentions the flag is blocked too, for example in a commit message.
+So are some commands that mention it and also use `$(…)` or a variable.

@@ -1,22 +1,29 @@
 # Walk-through
 
-The `agent-harness:walk-through` skill takes a list of findings, recommendations or tasks
-one item at a time. For each it shows the details and a recommendation, and offers to fix it,
-skip it or stop. A plain reply such as `fix` or `skip` is enough. Stopping, or finishing the
-last item, ends with a summary.
+Ask Claude to walk through a list, such as review findings, recommendations or tasks, and it
+takes one item at a time. You can also run `/agent-harness:walk-through`. If there's no list
+to work from, Claude asks for one.
 
-## Behavior and limits
+For each item, Claude shows where you are in the list, the details and what it recommends.
+Then you choose:
 
-- With no list to take, it asks for one.
-- Acting only after you decide is an instruction to Claude, so nothing enforces it.
-- The choices are buttons when the session has a tool for them, and text otherwise.
-- Items are tracked as tasks when `TaskCreate` is available. Stopping marks the unreviewed
-  ones `deleted`.
+- **fix**: Claude makes the change and moves to the next item.
+- **skip**: Claude moves on without changing anything.
+- **stop**: the walk-through ends.
 
-## Evals
+Pick a button if Claude shows them, or type the word. You can also ask a question about the
+item first. When you stop, or finish the last item, Claude summarizes what was reviewed and
+changed.
 
-The cases are in `evals/walk-through/`. Running them makes billed model calls, and on Linux
-needs `bubblewrap` and `socat`:
+Waiting for your choice is an instruction to Claude, so nothing enforces it.
+
+If Claude has a task list in the session, each item appears as a task. Stopping removes the
+ones you didn't review.
+
+## Testing the skill
+
+This section is for people changing the plugin. The eval cases are in `evals/walk-through/`.
+Running them makes billed model calls, and on Linux needs `bubblewrap` and `socat`:
 
 ```shell
 claude plugin eval . --scaffold --allow-tools Edit Write Bash -j 4

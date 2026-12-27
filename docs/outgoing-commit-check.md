@@ -1,52 +1,70 @@
 # Outgoing commit check
 
-A second git `pre-push` hook runs [Betterleaks](https://github.com/betterleaks/betterleaks)
-over the commits being pushed and blocks the push if it finds:
+A push from a session is blocked if the commits being pushed contain:
 
-- a secret matched by Betterleaks' default rules, in any repository
-- your account email or full name, unless `gh` reports the repository as private
+- a secret, such as an API key, in any repository
+- your account email or full name, unless the repository is private
 
-It is added to the git configuration the same way as the [review gate](review-gate.md).
+[Betterleaks](https://github.com/betterleaks/betterleaks) does the search, with its default
+rules for secrets. It has to be [installed](../README.md#requirements): without it, every
+prompt is blocked, and so is any push with new commits.
 
-The email is read from `CLAUDE_CODE_USER_EMAIL` and the name from your GitHub profile. A value
-that can't be read isn't checked. When a repository's visibility can't be determined, such as
-with no `gh`, another host or a local path, both are checked.
+## If your push is blocked
 
-Without `betterleaks` installed ([Requirements](../README.md#requirements)) every prompt is
-blocked, and a push with new commits is blocked too.
+Change the line so it no longer matches, and rewrite the commit that added it: use
+`git commit --amend` for the last commit, or `git rebase -i` for an earlier one. Removing the
+line in a later commit doesn't help, because every commit being pushed is checked.
 
-- The commits checked are those on no remote-tracking branch of the remote being pushed to. A
-  push to a URL checks the whole history of what is pushed.
-- A merge commit is checked against its first parent, so merging in another branch checks what
-  that branch brings.
-- Commit authors and committers, annotated tag messages, binary files and the new name of a
-  file renamed with no other change aren't checked.
-- Files that Betterleaks' default rules skip, such as lockfiles, `go.sum`, `node_modules` and
-  images, aren't checked for secrets or personal details.
-- A `betterleaks:allow` or `gitleaks:allow` comment doesn't skip a line.
-- The limits on `GIT_CONFIG_*` and disabling the plugin in the [review gate](review-gate.md),
-  and on the [`--no-verify` block](no-verify-block.md), apply here too.
+### Keeping a secret match that is a false positive
 
-## False positives
+1. List the findings in your unpushed commits:
 
-Change the line so it no longer matches, and rewrite the commit that added it, with
-`git commit --amend` for the last commit or `git rebase -i` for an earlier one. Removing the
-line in a later commit doesn't help, because each commit being pushed is checked.
+   ```shell
+   betterleaks git . --revision=origin/main..HEAD --include=merges,commit-messages \
+     --no-allow-signatures --redact --jsonl -o -
+   ```
 
-To keep a value that Betterleaks' default rules matched, list the unpushed findings and copy
-the `finding.match.fingerprint` of that one into a file:
+2. Copy the `finding.match.fingerprint` of the one to keep into a file.
+3. Name that file when you push:
 
-```shell
-betterleaks git . --revision=origin/main..HEAD --include=merges,commit-messages \
-  --no-allow-signatures --redact --jsonl -o -
-```
+   ```shell
+   BETTERLEAKS_IGNORE_FILE=<file> git push
+   ```
 
-Then name the file when pushing. The fingerprint allows that value in every file and commit of
-the push, not only on that line.
+The fingerprint allows that value in every file and commit of the push, not only on that line.
+A `.betterleaksignore` file in the repository is read only if you name it this way, and a
+`betterleaks:allow` or `gitleaks:allow` comment does nothing.
 
-```shell
-BETTERLEAKS_IGNORE_FILE=<file> git push
-```
+These steps don't work for a match on your email or name, so change those instead.
 
-A `.betterleaksignore` file in the repository isn't read without that variable. A match on your
-email or name can't be kept this way with that command, so change it instead.
+## Which commits and files are checked
+
+- The commits checked are the ones that aren't on any branch of the remote you're pushing to,
+  as of your last fetch. A push to a URL instead of a named remote checks the whole history
+  being pushed.
+- For a merge commit, the check covers what the merged branch brings in.
+
+These aren't checked:
+
+- commit authors and committers
+- annotated tag messages
+- binary files
+- the new name of a file that was renamed and not otherwise changed
+- files that Betterleaks' default rules skip, such as lockfiles, `go.sum`, `node_modules` and
+  images
+
+## Where your email and name come from
+
+The email is the one on your Claude Code account (`CLAUDE_CODE_USER_EMAIL`). The name is the
+one on your GitHub profile, read with `gh`. If either can't be read, it isn't checked.
+
+The check asks `gh` whether the repository is private. When `gh` can't say, for example
+because it isn't installed, the repository isn't on GitHub or the remote is a local path, your
+email and name are checked.
+
+## Other limits
+
+This check is set up the same way as the [review gate](review-gate.md), so the same things
+[get past it](review-gate.md#what-it-doesnt-enforce) as far as they concern `GIT_CONFIG_*`
+and git versions, and you [turn it off](review-gate.md#turning-it-off) the same way. The
+[`--no-verify` block](no-verify-block.md) stops Claude from skipping it with that flag.

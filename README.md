@@ -11,26 +11,27 @@ claude plugin install agent-harness@betterwithranch
 
 ## What's in it
 
+To list the plugin's skills and the events its hooks run on:
+
 ```shell
 claude plugin details agent-harness
 ```
 
-That lists the skills and hook events. Behavior and limits are in [`docs/`](docs/).
+[`docs/`](docs/) describes what they do and what they miss.
 
 ## Requirements
 
-Every prompt is checked for git, Betterleaks and the registration of the push hooks. It is
-blocked with one message naming everything missing, or if the check itself fails.
-
 - Claude Code 2.1.295 or later.
 - `python3` 3.10 or later on `PATH`.
-- git 2.54 or later. With an older git, every prompt is blocked until git is upgraded and a
-  new session starts.
-- The `code-review`, `pr-review` and `simplify` skills available in the session.
-- [Betterleaks](https://github.com/betterleaks/betterleaks) on `PATH`, for the outgoing commit
-  check.
-  In a cloud environment's setup script, `pip install betterleaks-cli`. On a Mac,
-  `brew install betterleaks`.
+- git 2.54 or later.
+- The `code-review`, `pr-review` and `simplify` skills available in your session.
+- [Betterleaks](https://github.com/betterleaks/betterleaks) on `PATH`. On a Mac, run
+  `brew install betterleaks`. In a cloud environment, add `pip install betterleaks-cli` to
+  its setup script.
+
+Each time you send a prompt, the plugin checks your git version, that Betterleaks is installed
+and that its push checks are set up in the session. If one of these fails, or the check itself
+does, it blocks the prompt and says why.
 
 ## Development
 
