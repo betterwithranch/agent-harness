@@ -6,8 +6,8 @@ The outgoing commit check blocks a push from a session if the commits being push
 - your account email or full name, unless the repository is private
 
 [Betterleaks](https://github.com/betterleaks/betterleaks) does the search, with its default
-rules for secrets. It has to be [installed](../README.md#requirements): without it, every
-prompt is blocked, and so is any push with new commits.
+rules for secrets. It has to be [installed](../README.md#requirements): without it, a push
+with new commits is blocked.
 
 ## If your push is blocked
 
@@ -15,7 +15,11 @@ Change the line so it no longer matches, and rewrite the commit that added it: u
 `git commit --amend` for the last commit, or `git rebase -i` for an earlier one. Removing the
 line in a later commit doesn't help, because every commit being pushed is checked.
 
-### If the match isn't really a secret
+A match on your email or name can only be fixed this way.
+
+### If a secret match is a false positive
+
+You can keep the value:
 
 1. List the findings in your unpushed commits:
 
@@ -36,8 +40,6 @@ The fingerprint allows that value in every file and commit of the push, not only
 A `.betterleaksignore` file in the repository is read only if you name it this way, and a
 `betterleaks:allow` or `gitleaks:allow` comment does nothing.
 
-These steps don't work for a match on your email or name, so change those instead.
-
 ## Which commits and files are checked
 
 - The commits checked are the ones that aren't on any branch of the remote you're pushing to,
@@ -56,19 +58,14 @@ These aren't checked:
 
 ## Where your email and name come from
 
-The email is the one on your Claude Code account (`CLAUDE_CODE_USER_EMAIL`). The name is the
-one on your GitHub profile, read with `gh`. If either can't be read, it isn't checked, so
-without `gh` your name isn't checked.
+Your email comes from your Claude Code account (`CLAUDE_CODE_USER_EMAIL`) and your name from
+your GitHub profile. Either one is skipped if it can't be read.
 
-The check asks `gh` whether the repository is private. `gh` can't answer if it isn't installed,
-the repository isn't on GitHub or the remote is a local path. The repository is then treated as
-public, and your email and name are checked if they can be read.
+A repository counts as private only if `gh` confirms it, so one that isn't on GitHub, or a
+remote that is a local path, is checked for both. Without `gh`, your name can't be read, so
+only your email is checked.
 
-## Getting around it
+## Getting past it and turning it off
 
-As with the [review gate](review-gate.md), a command that removes or overwrites the
-`GIT_CONFIG_*` environment variables, or that runs a git older than 2.54, pushes unchecked. The
-[`--no-verify` block](no-verify-block.md) stops Claude from skipping the check with that flag,
-but [not in every command form](no-verify-block.md#what-gets-through).
-
-To turn the check off, disable the plugin and start a new session.
+The ways to push unchecked, and how to turn the check off, are the same as for the
+[review gate](review-gate.md#what-it-doesnt-enforce).

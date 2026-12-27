@@ -11,12 +11,12 @@ told to run it without the flag. Shortened forms such as `--no-veri` are blocked
 The block reads the command's text, so it misses:
 
 - `git commit -n`, the short form of the flag
-- shorter forms that `git am` accepts, such as `--no-ver`
+- abbreviations shorter than `--no-veri` that `git am` accepts, such as `--no-ver`
 - a command run through `bash -c '…'` or a script
 - git called by its path, such as `/usr/bin/git`
 - a git alias that adds the flag
 
 ## What is blocked by mistake
 
-A git command that only mentions the flag is blocked too, for example in a commit message.
-So are some commands that mention it and also use `$(…)` or a variable.
+Mentioning the flag can be enough to block a git command, for example in a commit message or
+in some commands that use `$(…)` or a variable.

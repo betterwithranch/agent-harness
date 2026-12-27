@@ -16,7 +16,7 @@ touched.
 
 ## Removing the rules
 
-Disabling or uninstalling the plugin leaves the file in place. After you do either, delete it:
+Disabling or uninstalling the plugin leaves the file in place. To remove it:
 
 ```shell
 rm "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/rules/agent-harness.md"

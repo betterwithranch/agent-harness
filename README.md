@@ -30,8 +30,9 @@ claude plugin details agent-harness
   its setup script.
 
 Each time you send a prompt, the plugin checks your git version, that Betterleaks is installed
-and that its push checks are set up in the session. If one of these fails, or the check itself
-does, it blocks the prompt and says why.
+and that its push checks are set up in the session. If something is
+missing, or the check can't run, it blocks the prompt and says why. If you install the plugin
+during a session, run `/clear` or start a new session to set up the push checks.
 
 ## Development
 
