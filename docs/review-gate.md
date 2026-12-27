@@ -11,8 +11,7 @@ terminal.
 
 ## If every prompt is blocked
 
-The gate is set up when a session starts. If you install or update the plugin during a
-session, every prompt is blocked until you run `/clear` or start a new session.
+The gate is set up when a session starts. If you install the plugin during a session, every prompt is blocked until you run `/clear` or start a new session.
 
 ## What it doesn't enforce
 
@@ -24,6 +23,9 @@ session, every prompt is blocked until you run `/clear` or start a new session.
 - A shell that finds a git older than 2.54 pushes unchecked.
 
 Pushes to a local directory and pushes made by a test suite are checked like any other.
+
+Claude is also stopped from skipping git hooks with a flag, but
+[not in every command form](no-verify-block.md#what-gets-through).
 
 ## Turning it off
 

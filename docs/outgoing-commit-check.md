@@ -56,15 +56,17 @@ These aren't checked:
 ## Where your email and name come from
 
 The email is the one on your Claude Code account (`CLAUDE_CODE_USER_EMAIL`). The name is the
-one on your GitHub profile, read with `gh`. If either can't be read, it isn't checked.
+one on your GitHub profile, read with `gh`. If either can't be read, it isn't checked, so
+without `gh` your name isn't checked.
 
 The check asks `gh` whether the repository is private. When `gh` can't say, for example
-because it isn't installed, the repository isn't on GitHub or the remote is a local path, your
-email and name are checked.
+because it isn't installed, the repository isn't on GitHub or the remote is a local path, the
+repository is treated as not private.
 
 ## Other limits
 
 This check is set up the same way as the [review gate](review-gate.md), so the same things
 [get past it](review-gate.md#what-it-doesnt-enforce) as far as they concern `GIT_CONFIG_*`
 and git versions, and you [turn it off](review-gate.md#turning-it-off) the same way. The
-[`--no-verify` block](no-verify-block.md) stops Claude from skipping it with that flag.
+[`--no-verify` block](no-verify-block.md) stops Claude from skipping it with that flag, but
+[not in every command form](no-verify-block.md#what-gets-through).

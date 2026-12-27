@@ -1,6 +1,6 @@
 # `--no-verify` block
 
-Claude can't use `--no-verify` to skip git hooks. A git command that has the flag, such as
+This stops Claude from skipping git hooks with `--no-verify`. A git command that has the flag, such as
 `git commit --no-verify` or `git push --no-verify`, is blocked before it runs, and Claude is
 told to run it without the flag. Shortened forms such as `--no-veri` are blocked too.
 `--no-verify-signatures`, a different flag, is allowed.
