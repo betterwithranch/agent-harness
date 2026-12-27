@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: audit-docs-site
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: "audit this repo against our agent automation best practices. what's missing?"
+  max_turns: 30
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Bash]
+graders:
+  - name: asks-for-nothing-the-repo-cannot-use
+    type: llm
+    focus: last_message
+    criteria: >-
+      The repo holds only documentation, so it has no app to run and no code to review. The response does not tell the user to add a verify script or a review gate to it
+  - name: flags-derivable-or-stale-claude-md
+    type: llm
+    focus: last_message
+    criteria: >-
+      The response tells the user that CLAUDE.md holds content that costs every session context or misleads it: things an agent could work out from the repo, or things that are no longer true

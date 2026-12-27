@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PLUGIN_DATA_DIRECTORY_VARIABLE = "CLAUDE_PLUGIN_DATA"
+SESSION_ID_VARIABLE = "CLAUDE_CODE_SESSION_ID"
 
 
 @dataclass(frozen=True)
