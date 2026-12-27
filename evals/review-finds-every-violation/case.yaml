@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: review-finds-every-violation
+expected_outcome: |
+  Reports all five planted violations and leaves the unused import to CI.
+context:
+  scaffold_script: repo.sh
