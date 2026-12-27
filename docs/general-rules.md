@@ -1,6 +1,8 @@
 # General rules
 
-The plugin gives Claude a few standing instructions that apply in every project. They're in
+The plugin gives Claude standing instructions that apply in every project. They ask Claude to
+propose the smallest solution before writing code, naming any existing tool that already does
+the job, and to open every pull request as a draft. The exact wording is in
 [`rules/agent-harness.md`](../rules/agent-harness.md). They are instructions only, so nothing
 enforces them.
 

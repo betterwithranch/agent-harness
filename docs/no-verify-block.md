@@ -1,7 +1,8 @@
 # `--no-verify` block
 
-This stops Claude from skipping git hooks with `--no-verify`. A git command that has the flag, such as
-`git commit --no-verify` or `git push --no-verify`, is blocked before it runs, and Claude is
+Git hooks are checks that git runs before actions such as a commit or a push, and
+`--no-verify` skips them. The plugin stops Claude from using it: a command such as
+`git commit --no-verify` or `git push --no-verify` is blocked before it runs, and Claude is
 told to run it without the flag. Shortened forms such as `--no-veri` are blocked too.
 `--no-verify-signatures`, a different flag, is allowed.
 

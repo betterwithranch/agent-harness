@@ -15,7 +15,7 @@ repository directly inside it. It runs command hooks for three events:
 
 For every event, you see a hook's `systemMessage`. Matchers work as they do in Claude Code.
 
-## Before you rely on it
+## Trust
 
 The hooks come from whatever branch is checked out, and they run without asking you to trust
 them.
@@ -29,4 +29,5 @@ them.
 - A repository added after the session started doesn't get its `SessionStart` hooks run.
 - A file changed by a shell command doesn't trigger `PostToolUse` hooks.
 
-If forwarding itself crashes, the plugin's hook exits 2.
+If the plugin crashes while running your hooks, it exits 2, which Claude Code treats as a
+blocking error.

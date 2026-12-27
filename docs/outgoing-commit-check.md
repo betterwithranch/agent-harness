@@ -1,6 +1,6 @@
 # Outgoing commit check
 
-A push from a session is blocked if the commits being pushed contain:
+The outgoing commit check blocks a push from a session if the commits being pushed contain:
 
 - a secret, such as an API key, in any repository
 - your account email or full name, unless the repository is private
@@ -15,7 +15,7 @@ Change the line so it no longer matches, and rewrite the commit that added it: u
 `git commit --amend` for the last commit, or `git rebase -i` for an earlier one. Removing the
 line in a later commit doesn't help, because every commit being pushed is checked.
 
-### Keeping a secret match that is a false positive
+### If the match isn't really a secret
 
 1. List the findings in your unpushed commits:
 
@@ -24,7 +24,8 @@ line in a later commit doesn't help, because every commit being pushed is checke
      --no-allow-signatures --redact --jsonl -o -
    ```
 
-2. Copy the `finding.match.fingerprint` of the one to keep into a file.
+2. Each line of the output is one finding. Copy the `finding.match.fingerprint` value of the
+   one you want to keep into a file.
 3. Name that file when you push:
 
    ```shell
@@ -59,14 +60,15 @@ The email is the one on your Claude Code account (`CLAUDE_CODE_USER_EMAIL`). The
 one on your GitHub profile, read with `gh`. If either can't be read, it isn't checked, so
 without `gh` your name isn't checked.
 
-The check asks `gh` whether the repository is private. When `gh` can't say, for example
-because it isn't installed, the repository isn't on GitHub or the remote is a local path, the
-repository is treated as not private.
+The check asks `gh` whether the repository is private. `gh` can't answer if it isn't installed,
+the repository isn't on GitHub or the remote is a local path. The repository is then treated as
+public, and your email and name are checked if they can be read.
 
-## Other limits
+## Getting around it
 
-This check is set up the same way as the [review gate](review-gate.md), so the same things
-[get past it](review-gate.md#what-it-doesnt-enforce) as far as they concern `GIT_CONFIG_*`
-and git versions, and you [turn it off](review-gate.md#turning-it-off) the same way. The
-[`--no-verify` block](no-verify-block.md) stops Claude from skipping it with that flag, but
-[not in every command form](no-verify-block.md#what-gets-through).
+As with the [review gate](review-gate.md), a command that removes or overwrites the
+`GIT_CONFIG_*` environment variables, or that runs a git older than 2.54, pushes unchecked. The
+[`--no-verify` block](no-verify-block.md) stops Claude from skipping the check with that flag,
+but [not in every command form](no-verify-block.md#what-gets-through).
+
+To turn the check off, disable the plugin and start a new session.

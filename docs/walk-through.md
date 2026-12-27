@@ -17,8 +17,8 @@ changed.
 
 Waiting for your choice is an instruction to Claude, so nothing enforces it.
 
-If Claude has a task list in the session, each item appears as a task. Stopping removes the
-ones you didn't review.
+When Claude Code's task list is available, each item appears on it as a task. Stopping removes
+the ones you didn't review.
 
 ## Testing the skill
 
