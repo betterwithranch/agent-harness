@@ -7,6 +7,12 @@ def _is_ref_deletion(local_sha: str) -> bool:
     return not local_sha.strip("0")
 
 
+def _list_revisions(arguments: list[str]) -> list[str]:
+    return subprocess.run(
+        ["git", "rev-list", *arguments], capture_output=True, text=True, check=True
+    ).stdout.split()
+
+
 @dataclass(frozen=True)
 class OutgoingPush:
     remote_name: str
@@ -23,20 +29,10 @@ class OutgoingPush:
     def find_new_commits(self) -> list[str]:
         if not self.pushed_shas:
             return []
-        return subprocess.run(
-            ["git", "rev-list", *self.pushed_shas, "--not", f"--remotes={self.remote_name}"],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.split()
+        return _list_revisions([*self.pushed_shas, "--not", f"--remotes={self.remote_name}"])
 
     def find_new_tips(self) -> set[str]:
         if not self.pushed_shas:
             return set()
-        tips = subprocess.run(
-            ["git", "rev-list", "--no-walk", *self.pushed_shas],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.split()
+        tips = _list_revisions(["--no-walk", *self.pushed_shas])
         return set(tips) & set(self.find_new_commits())

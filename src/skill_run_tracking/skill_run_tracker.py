@@ -12,12 +12,14 @@ class SkillRunTracker:
     def for_session(cls, environ: Mapping[str, str], session_id: str) -> "SkillRunTracker":
         return cls(SkillRunStore.for_session(environ, session_id))
 
+    def _runs_of(self, skill_name: str) -> list[list[str]]:
+        return self.skill_run_store.read().get(skill_name, [])
+
     def count_of(self, skill_name: str) -> int:
-        return len(self.skill_run_store.read().get(skill_name, []))
+        return len(self._runs_of(skill_name))
 
     def commits_seen_by(self, skill_name: str) -> set[str]:
-        runs = self.skill_run_store.read().get(skill_name, [])
-        return {commit for checked_out_commits in runs for commit in checked_out_commits}
+        return {commit for run in self._runs_of(skill_name) for commit in run}
 
     def add_run(self, skill_name: str, checked_out_commits: list[str]) -> int:
         with self.skill_run_store.exclusive_access():
