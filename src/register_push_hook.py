@@ -4,7 +4,7 @@ import sys
 
 from push_hook_registration_record import PushHookRegistrationRecord
 from push_hooks import format_registrations
-from skill_run_tracking.run_count_store import PLUGIN_DATA_DIRECTORY_VARIABLE
+from skill_run_tracking.skill_run_store import PLUGIN_DATA_DIRECTORY_VARIABLE
 
 
 def main() -> None:

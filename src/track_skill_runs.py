@@ -1,14 +1,16 @@
 import json
 import os
 import sys
+from pathlib import Path
 
+from checked_out_commits import find_checked_out_commits
 from review_policy import (
     FINDINGS_REQUIREMENT,
     REQUIRED_SKILLS,
     format_run_cap_notice,
     is_run_cap_reached,
 )
-from skill_run_tracking import RunCountTracker, parse_skill_name
+from skill_run_tracking import SkillRunTracker, parse_skill_name
 
 
 def main() -> None:
@@ -19,8 +21,9 @@ def main() -> None:
     skill_name = parse_skill_name(skill_reference)
     if skill_name not in REQUIRED_SKILLS:
         return
-    run_count_tracker = RunCountTracker.for_session(os.environ, payload["session_id"])
-    run_count = run_count_tracker.add_run(skill_name)
+    skill_run_tracker = SkillRunTracker.for_session(os.environ, payload["session_id"])
+    checked_out_commits = find_checked_out_commits(Path(payload["cwd"]))
+    run_count = skill_run_tracker.add_run(skill_name, checked_out_commits)
     notices = [FINDINGS_REQUIREMENT]
     if is_run_cap_reached(run_count):
         notices.append(format_run_cap_notice(skill_name, run_count))

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from skill_run_tracking import RunCountTracker
+from skill_run_tracking import SkillRunTracker
 
 
 @pytest.fixture(autouse=True)
@@ -36,8 +36,8 @@ def session_id():
 
 
 @pytest.fixture
-def run_count_tracker(plugin_data_directory, session_id):
-    return RunCountTracker.for_session(os.environ, session_id)
+def skill_run_tracker(plugin_data_directory, session_id):
+    return SkillRunTracker.for_session(os.environ, session_id)
 
 
 @pytest.fixture

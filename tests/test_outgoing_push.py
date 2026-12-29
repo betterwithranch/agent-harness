@@ -54,3 +54,18 @@ def test_finds_the_commits_git_lists(run_git):
 
 def test_finds_no_commits_when_nothing_is_pushed(run_git):
     assert OutgoingPush("origin", "a-url", []).find_new_commits() == []
+
+
+def test_asks_git_for_the_commit_behind_each_pushed_sha(run_git):
+    OutgoingPush("origin", "a-url", [PUSHED_SHA]).find_pushed_commits()
+
+    run_git.assert_called_once_with(
+        ["git", "rev-parse", f"{PUSHED_SHA}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+
+def test_has_no_pushed_commits_when_nothing_is_pushed(run_git):
+    assert OutgoingPush("origin", "a-url", []).find_pushed_commits() == set()

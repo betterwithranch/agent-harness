@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from skill_run_tracking.run_count_store import PLUGIN_DATA_DIRECTORY_VARIABLE
+from skill_run_tracking.skill_run_store import PLUGIN_DATA_DIRECTORY_VARIABLE
 
 
 @dataclass(frozen=True)
