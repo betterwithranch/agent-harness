@@ -6,6 +6,7 @@ EFFORT_REQUIREMENT = (
 
 
 def is_effort_too_low(skill_name: str, skill_args: str) -> bool:
+    arguments = skill_args.split()
     return skill_name == "code-review" and (
-        skill_args.split()[:1] not in [[level] for level in SUFFICIENT_EFFORT_LEVELS]
+        not arguments or arguments[0] not in SUFFICIENT_EFFORT_LEVELS
     )

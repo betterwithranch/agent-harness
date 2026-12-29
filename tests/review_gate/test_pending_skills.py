@@ -13,3 +13,7 @@ def test_the_notice_names_the_pending_skills_the_run_cap_and_the_findings_requir
         "Before pushing, run /code-review, /pr-review in this session. Run each at most 3 "
         f"times. {EFFORT_REQUIREMENT} {FINDINGS_REQUIREMENT}"
     )
+
+
+def test_the_notice_leaves_out_the_effort_requirement_when_code_review_has_run():
+    assert EFFORT_REQUIREMENT not in format_pending_skills_notice(("simplify",))

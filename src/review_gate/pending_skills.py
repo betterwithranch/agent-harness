@@ -11,7 +11,8 @@ def find_pending_skills(run_count_tracker: RunCountTracker) -> tuple[str, ...]:
 
 def format_pending_skills_notice(skill_names: tuple[str, ...]) -> str:
     slash_commands = ", ".join(f"/{skill_name}" for skill_name in skill_names)
+    effort_requirement = f"{EFFORT_REQUIREMENT} " if "code-review" in skill_names else ""
     return (
         f"Before pushing, run {slash_commands} in this session. "
-        f"Run each at most {RUN_CAP} times. {EFFORT_REQUIREMENT} {FINDINGS_REQUIREMENT}"
+        f"Run each at most {RUN_CAP} times. {effort_requirement}{FINDINGS_REQUIREMENT}"
     )
