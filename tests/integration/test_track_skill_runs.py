@@ -17,8 +17,8 @@ from review_policy import FINDINGS_REQUIREMENT, format_run_cap_notice
 def test_adds_the_cap_to_the_context_of_the_event_that_ran_the_skill(
     skill_run_tracker, session_id, event_fields, run_hook_script, tmp_path
 ):
-    skill_run_tracker.add_run("code-review", [])
-    skill_run_tracker.add_run("code-review", [])
+    skill_run_tracker.add_run("code-review", "")
+    skill_run_tracker.add_run("code-review", "")
 
     payload = {"session_id": session_id, "cwd": str(tmp_path)} | event_fields
 
@@ -70,18 +70,15 @@ def test_does_not_count_a_skill_that_is_not_required(
     assert skill_run_tracker.count_of("walk-through") == 0
 
 
-@pytest.mark.parametrize("directory_name", ["repository", "."])
-def test_records_the_commit_checked_out_in_or_directly_inside_the_working_directory(
-    directory_name,
+def test_records_the_commit_checked_out_in_the_working_directory(
     committed_repository,
     skill_run_tracker,
     slash_command_payload,
     run_hook_script,
-    tmp_path,
 ):
     payload = slash_command_payload | {
         "command_name": "code-review",
-        "cwd": str(tmp_path / directory_name),
+        "cwd": str(committed_repository),
     }
 
     run_hook_script(track_skill_runs, payload)

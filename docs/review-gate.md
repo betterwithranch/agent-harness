@@ -1,8 +1,8 @@
 # Review gate
 
 A git `pre-push` hook blocks a push until every required skill has been run in the session
-on the tip of each branch or tag being pushed. A tip the remote already has needs no run on
-it.
+on the tip of each branch or tag being pushed. A tip needs no run of its own when the remote
+already has it or another pushed tip contains it.
 At session start the plugin adds the hook to the git configuration of the session's shell
 commands, through `GIT_CONFIG_*` variables, so no git config file is changed. In a session
 where that did not happen, such as when the plugin was installed after the session started,
@@ -21,8 +21,8 @@ The [required skills](../README.md#requirements) and the cap of 3 runs are const
 - A run counts for the commit checked out in the session's working directory when the skill
   is tracked. A new commit, including a fix or a merge, needs the skills run again. Changes
   that were uncommitted during a run count as unreviewed once committed.
-- When the working directory isn't a repository, the run counts for the checked-out commit of
-  every repository directly inside it.
+- A run made where no commit is checked out, such as in a directory that holds several
+  repositories, counts for none. `cd` into the checkout being pushed first.
 - A run given a branch, PR or path to review still counts for the checked-out commit.
 - A skill that has run 3 times is no longer required to have seen the pushed commit.
 - A skill counts as run when it is invoked. Nothing checks that its findings were fixed or

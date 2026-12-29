@@ -3,7 +3,7 @@ import os
 import sys
 from pathlib import Path
 
-from checked_out_commits import find_checked_out_commits
+from checked_out_commit import find_checked_out_commit
 from review_policy import (
     FINDINGS_REQUIREMENT,
     REQUIRED_SKILLS,
@@ -13,7 +13,8 @@ from review_policy import (
 from skill_run_tracking import SkillRunTracker, parse_skill_name
 
 NO_COMMIT_NOTICE = (
-    "This run counts for no commit, because git found none checked out in the working directory."
+    "This run counts for no commit, because the working directory has none checked out. "
+    "`cd` into the checkout you will push before running the skill."
 )
 
 
@@ -26,10 +27,10 @@ def main() -> None:
     if skill_name not in REQUIRED_SKILLS:
         return
     skill_run_tracker = SkillRunTracker.for_session(os.environ, payload["session_id"])
-    checked_out_commits = find_checked_out_commits(Path(payload["cwd"]))
-    run_count = skill_run_tracker.add_run(skill_name, checked_out_commits)
+    checked_out_commit = find_checked_out_commit(Path(payload["cwd"]))
+    run_count = skill_run_tracker.add_run(skill_name, checked_out_commit)
     notices = [FINDINGS_REQUIREMENT]
-    if not checked_out_commits:
+    if not checked_out_commit:
         notices.append(NO_COMMIT_NOTICE)
     if is_run_cap_reached(run_count):
         notices.append(format_run_cap_notice(skill_name, run_count))

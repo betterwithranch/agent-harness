@@ -34,7 +34,7 @@ def test_fails_and_names_the_pending_skills():
 @pytest.mark.usefixtures("push_of_one_commit")
 def test_passes_after_every_required_skill_saw_the_pushed_commit(skill_run_tracker):
     for skill_name in REQUIRED_SKILLS:
-        skill_run_tracker.add_run(skill_name, ["pushed-commit"])
+        skill_run_tracker.add_run(skill_name, "pushed-commit")
 
     check_required_skills.main()
 

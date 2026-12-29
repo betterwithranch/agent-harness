@@ -28,10 +28,10 @@ class SkillRunStore:
             fcntl.flock(lock_file, fcntl.LOCK_EX)
             yield
 
-    def read(self) -> dict[str, list[list[str]]]:
+    def read(self) -> dict[str, list[str]]:
         return json.loads(self.path.read_text()) if self.path.exists() else {}
 
-    def write(self, runs_by_skill: dict[str, list[list[str]]]) -> None:
+    def write(self, runs_by_skill: dict[str, list[str]]) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         # Replace the file whole: an interrupted write would leave JSON that no later hook can read.
         with tempfile.NamedTemporaryFile(dir=self.path.parent, delete=False) as temporary_file:
