@@ -6,18 +6,17 @@ from review_policy import (
     FINDINGS_REQUIREMENT,
     REQUIRED_SKILLS,
     format_run_cap_notice,
+    is_effort_too_low,
     is_run_cap_reached,
 )
-from skill_run_tracking import RunCountTracker, parse_skill_name
+from skill_run_tracking import RunCountTracker, SkillInvocation
 
 
 def main() -> None:
     payload = json.load(sys.stdin)
-    skill_reference = (
-        payload["command_name"] if "command_name" in payload else payload["tool_input"]["skill"]
-    )
-    skill_name = parse_skill_name(skill_reference)
-    if skill_name not in REQUIRED_SKILLS:
+    invocation = SkillInvocation.from_hook_payload(payload)
+    skill_name = invocation.skill_name
+    if skill_name not in REQUIRED_SKILLS or is_effort_too_low(skill_name, invocation.skill_args):
         return
     run_count_tracker = RunCountTracker.for_session(os.environ, payload["session_id"])
     run_count = run_count_tracker.add_run(skill_name)
