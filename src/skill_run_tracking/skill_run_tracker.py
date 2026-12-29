@@ -12,8 +12,7 @@ class SkillRunTracker:
     def for_session(cls, environ: Mapping[str, str], session_id: str) -> "SkillRunTracker":
         return cls(SkillRunStore.for_session(environ, session_id))
 
-    def runs_of(self, skill_name: str) -> list[str]:
-        """The commit checked out at each run, empty where there was none."""
+    def checked_out_commits_of(self, skill_name: str) -> list[str]:
         return self.skill_run_store.read().get(skill_name, [])
 
     def add_run(self, skill_name: str, checked_out_commit: str) -> None:

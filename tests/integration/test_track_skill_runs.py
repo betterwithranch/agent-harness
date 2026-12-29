@@ -45,7 +45,7 @@ def test_does_not_count_a_skill_that_is_not_required(
     result = run_hook_script(track_skill_runs, payload)
 
     assert (result.returncode, result.stdout) == (0, "")
-    assert skill_run_tracker.runs_of("walk-through") == []
+    assert skill_run_tracker.checked_out_commits_of("walk-through") == []
 
 
 def test_records_the_commit_checked_out_in_the_working_directory(
@@ -62,4 +62,4 @@ def test_records_the_commit_checked_out_in_the_working_directory(
 
     run_hook_script(track_skill_runs, payload)
 
-    assert skill_run_tracker.runs_of("code-review") == [head_commit]
+    assert skill_run_tracker.checked_out_commits_of("code-review") == [head_commit]
