@@ -24,10 +24,11 @@ def find_pending_skills(
     )
 
 
-def format_pending_skills_notice(skill_names: tuple[str, ...]) -> str:
+def format_pending_skills_notice(skill_names: tuple[str, ...], pushed_commits: set[str]) -> str:
     slash_commands = ", ".join(f"/{skill_name}" for skill_name in skill_names)
+    pushed = "".join(f" {commit[:12]}" for commit in sorted(pushed_commits))
     return (
-        f"Before pushing, commit your changes, then run {slash_commands} in this session, from "
+        f"Before pushing{pushed}, commit your changes, then run {slash_commands} in this session, from "
         "the checkout you are pushing. A run counts only for the commit checked out when it "
         f"ran. Run each at most {RUN_CAP} times. {FINDINGS_REQUIREMENT}"
     )

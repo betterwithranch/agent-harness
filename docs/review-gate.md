@@ -1,8 +1,8 @@
 # Review gate
 
 A git `pre-push` hook blocks a push until every required skill has been run in the session
-on the tip of each branch or tag being pushed. A tip needs no run of its own when the remote
-already has it or another pushed tip contains it.
+on the tip of each branch or tag being pushed. A tip needs no run of its own when the
+remote-tracking branches already have it or another pushed tip contains it.
 At session start the plugin adds the hook to the git configuration of the session's shell
 commands, through `GIT_CONFIG_*` variables, so no git config file is changed. In a session
 where that did not happen, such as when the plugin was installed after the session started,

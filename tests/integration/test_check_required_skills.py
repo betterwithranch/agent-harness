@@ -28,7 +28,7 @@ def test_fails_and_names_the_pending_skills():
     with pytest.raises(SystemExit) as blocked:
         check_required_skills.main()
 
-    assert blocked.value.code == format_pending_skills_notice(REQUIRED_SKILLS)
+    assert blocked.value.code == format_pending_skills_notice(REQUIRED_SKILLS, {"pushed-commit"})
 
 
 @pytest.mark.usefixtures("push_of_one_commit")
@@ -59,5 +59,5 @@ def test_blocks_a_pushed_ref_read_from_the_hook_arguments_and_input(committed_re
 
     assert (result.returncode, result.stderr) == (
         1,
-        f"{format_pending_skills_notice(REQUIRED_SKILLS)}\n",
+        f"{format_pending_skills_notice(REQUIRED_SKILLS, {head})}\n",
     )
