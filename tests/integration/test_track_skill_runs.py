@@ -70,19 +70,6 @@ def test_does_not_count_a_skill_that_is_not_required(
     assert skill_run_tracker.count_of("walk-through") == 0
 
 
-@pytest.fixture
-def committed_repository(tmp_path):
-    repository = tmp_path / "repository"
-    identity = ["-c", "user.name=a-name", "-c", "user.email=a-name@example.com"]
-    subprocess.run(["git", "init", "--quiet", repository], check=True)
-    subprocess.run(
-        ["git", *identity, "commit", "--quiet", "--allow-empty", "--message=a-commit"],
-        cwd=repository,
-        check=True,
-    )
-    return repository
-
-
 @pytest.mark.parametrize("directory_name", ["repository", "."])
 def test_records_the_commit_checked_out_in_or_directly_inside_the_working_directory(
     directory_name,
