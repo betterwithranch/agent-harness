@@ -31,3 +31,14 @@ def committed_repository(tmp_path):
         check=True,
     )
     return repository
+
+
+@pytest.fixture
+def head_commit(committed_repository):
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=committed_repository,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()

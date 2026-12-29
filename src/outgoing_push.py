@@ -38,6 +38,6 @@ class OutgoingPush:
             return set()
         tips = _list_revisions(["rev-list", "--no-walk", *self.pushed_shas])
         new_tips = set(tips) & set(self.find_new_commits())
-        if not new_tips:
-            return set()
+        if len(new_tips) <= 1:
+            return new_tips
         return set(_list_revisions(["merge-base", "--independent", *new_tips]))

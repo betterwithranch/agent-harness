@@ -39,19 +39,14 @@ def test_passes_after_every_required_skill_saw_the_pushed_commit(skill_run_track
     check_required_skills.main()
 
 
-def test_blocks_a_pushed_ref_read_from_the_hook_arguments_and_input(committed_repository):
-    head = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=committed_repository,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
+def test_blocks_a_pushed_ref_read_from_the_hook_arguments_and_input(
+    committed_repository, head_commit
+):
 
     result = subprocess.run(
         [sys.executable, check_required_skills.__file__, "origin", "a-url"],
         cwd=committed_repository,
-        input=f"refs/heads/a {head} refs/heads/a {'0' * 40}\n",
+        input=f"refs/heads/a {head_commit} refs/heads/a {'0' * 40}\n",
         capture_output=True,
         text=True,
         check=False,
@@ -59,5 +54,5 @@ def test_blocks_a_pushed_ref_read_from_the_hook_arguments_and_input(committed_re
 
     assert (result.returncode, result.stderr) == (
         1,
-        f"{format_pending_skills_notice(REQUIRED_SKILLS, {head})}\n",
+        f"{format_pending_skills_notice(REQUIRED_SKILLS, {head_commit})}\n",
     )

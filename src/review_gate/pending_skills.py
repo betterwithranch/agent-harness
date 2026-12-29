@@ -5,9 +5,8 @@ from skill_run_tracking import SkillRunTracker
 def _is_pending(
     skill_run_tracker: SkillRunTracker, skill_name: str, pushed_commits: set[str]
 ) -> bool:
-    if not skill_run_tracker.has_run(skill_name):
-        return True
-    return not pushed_commits <= skill_run_tracker.commits_seen_by(skill_name)
+    runs = skill_run_tracker.runs_of(skill_name)
+    return not runs or not pushed_commits <= set(runs)
 
 
 def find_pending_skills(

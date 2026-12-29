@@ -1,5 +1,4 @@
 import json
-import subprocess
 
 import pytest
 
@@ -46,11 +45,12 @@ def test_does_not_count_a_skill_that_is_not_required(
     result = run_hook_script(track_skill_runs, payload)
 
     assert (result.returncode, result.stdout) == (0, "")
-    assert skill_run_tracker.has_run("walk-through") is False
+    assert skill_run_tracker.runs_of("walk-through") == []
 
 
 def test_records_the_commit_checked_out_in_the_working_directory(
     committed_repository,
+    head_commit,
     skill_run_tracker,
     slash_command_payload,
     run_hook_script,
@@ -62,11 +62,4 @@ def test_records_the_commit_checked_out_in_the_working_directory(
 
     run_hook_script(track_skill_runs, payload)
 
-    head = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=committed_repository,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
-    assert skill_run_tracker.commits_seen_by("code-review") == {head}
+    assert skill_run_tracker.runs_of("code-review") == [head_commit]
