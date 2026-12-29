@@ -1,5 +1,5 @@
 from review_gate import find_pending_skills, format_pending_skills_notice
-from review_policy import FINDINGS_REQUIREMENT, REQUIRED_SKILLS
+from review_policy import EFFORT_REQUIREMENT, FINDINGS_REQUIREMENT, REQUIRED_SKILLS
 
 
 def test_a_skill_that_ran_is_not_pending(run_count_tracker):
@@ -11,5 +11,5 @@ def test_a_skill_that_ran_is_not_pending(run_count_tracker):
 def test_the_notice_names_the_pending_skills_the_run_cap_and_the_findings_requirement():
     assert format_pending_skills_notice(("code-review", "pr-review")) == (
         "Before pushing, run /code-review, /pr-review in this session. Run each at most 3 "
-        f"times. {FINDINGS_REQUIREMENT}"
+        f"times. {EFFORT_REQUIREMENT} {FINDINGS_REQUIREMENT}"
     )

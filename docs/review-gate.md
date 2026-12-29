@@ -9,6 +9,10 @@ every prompt is blocked until `/clear` or a new session.
 Each time a required skill runs, Claude is told that every finding is either fixed, or
 reported to you as skipped with the reason.
 
+`/code-review` is blocked unless its first argument is `medium`, `high`, `xhigh`, `max` or
+`ultra`, whether you type it or Claude calls it. A run with no level is blocked too, because
+it reuses the level typed last. A blocked run does not count.
+
 ## Configuration
 
 The [required skills](../README.md#requirements) and the cap of 3 runs are constants in

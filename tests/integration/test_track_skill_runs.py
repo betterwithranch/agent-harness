@@ -9,8 +9,15 @@ from review_policy import FINDINGS_REQUIREMENT, format_run_cap_notice
 @pytest.mark.parametrize(
     "event_fields",
     [
-        {"hook_event_name": "UserPromptExpansion", "command_name": "code-review"},
-        {"hook_event_name": "PostToolUse", "tool_input": {"skill": "code-review:code-review"}},
+        {
+            "hook_event_name": "UserPromptExpansion",
+            "command_name": "code-review",
+            "command_args": "medium",
+        },
+        {
+            "hook_event_name": "PostToolUse",
+            "tool_input": {"skill": "code-review:code-review", "args": "high"},
+        },
     ],
 )
 def test_adds_the_cap_to_the_context_of_the_event_that_ran_the_skill(
@@ -39,7 +46,7 @@ def slash_command_payload(session_id):
 def test_gives_only_the_findings_requirement_below_the_cap(
     plugin_data_directory, slash_command_payload, run_hook_script
 ):
-    payload = slash_command_payload | {"command_name": "code-review"}
+    payload = slash_command_payload | {"command_name": "code-review", "command_args": "medium"}
 
     result = run_hook_script(track_skill_runs, payload)
 
@@ -54,9 +61,20 @@ def test_gives_only_the_findings_requirement_below_the_cap(
 def test_does_not_count_a_skill_that_is_not_required(
     run_count_tracker, slash_command_payload, run_hook_script
 ):
-    payload = slash_command_payload | {"command_name": "walk-through"}
+    payload = slash_command_payload | {"command_name": "walk-through", "command_args": ""}
 
     result = run_hook_script(track_skill_runs, payload)
 
     assert (result.returncode, result.stdout) == (0, "")
     assert run_count_tracker.count_of("walk-through") == 0
+
+
+def test_does_not_count_a_blocked_low_effort_review(
+    run_count_tracker, slash_command_payload, run_hook_script
+):
+    payload = slash_command_payload | {"command_name": "code-review", "command_args": "low"}
+
+    result = run_hook_script(track_skill_runs, payload)
+
+    assert (result.returncode, result.stdout) == (0, "")
+    assert run_count_tracker.count_of("code-review") == 0
