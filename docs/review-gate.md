@@ -13,7 +13,7 @@ reported to you as skipped with the reason.
 
 ## Configuration
 
-The [required skills](../README.md#requirements) and the cap of 3 runs are constants in
+The [required skills](../README.md#requirements) are constants in
 `src/review_policy/`.
 
 ## Behavior and limits
@@ -24,19 +24,10 @@ The [required skills](../README.md#requirements) and the cap of 3 runs are const
 - A run made where no commit is checked out, such as in a directory that holds several
   repositories, counts for none. `cd` into the checkout being pushed first.
 - A run given a branch, PR or path to review still counts for the checked-out commit.
-- A skill that has run 3 times is no longer required to have seen the pushed commit.
 - A skill counts as run when it is invoked. Nothing checks that its findings were fixed or
   reported.
-- The run cap is advisory. From that run on, Claude is told not to run the skill again,
-  but further runs aren't blocked.
 - A push to a local directory, or one made by a test suite, is checked like any other.
 - A command that drops or overwrites the `GIT_CONFIG_*` variables pushes unchecked.
 - The git version is read with the hook's `PATH`. A shell that finds an older git pushes
   unchecked.
 - Disabling the plugin needs a new session.
-
-## Resetting the count
-
-Runs and their commits are stored per session in
-`${CLAUDE_PLUGIN_DATA}/skill-runs/<session_id>.json`. Deleting that file resets them,
-which also blocks pushes again until every required skill is run again.

@@ -4,7 +4,7 @@ import subprocess
 import pytest
 
 import track_skill_runs
-from review_policy import FINDINGS_REQUIREMENT, format_run_cap_notice
+from review_policy import FINDINGS_REQUIREMENT
 
 
 @pytest.mark.parametrize(
@@ -14,12 +14,9 @@ from review_policy import FINDINGS_REQUIREMENT, format_run_cap_notice
         {"hook_event_name": "PostToolUse", "tool_input": {"skill": "code-review:code-review"}},
     ],
 )
-def test_adds_the_cap_to_the_context_of_the_event_that_ran_the_skill(
-    skill_run_tracker, session_id, event_fields, run_hook_script, tmp_path
+def test_adds_the_requirement_to_the_context_of_the_event_that_ran_the_skill(
+    plugin_data_directory, session_id, event_fields, run_hook_script, tmp_path
 ):
-    skill_run_tracker.add_run("code-review", "")
-    skill_run_tracker.add_run("code-review", "")
-
     payload = {"session_id": session_id, "cwd": str(tmp_path)} | event_fields
 
     result = run_hook_script(track_skill_runs, payload)
@@ -27,10 +24,7 @@ def test_adds_the_cap_to_the_context_of_the_event_that_ran_the_skill(
     assert json.loads(result.stdout) == {
         "hookSpecificOutput": {
             "hookEventName": event_fields["hook_event_name"],
-            "additionalContext": (
-                f"{FINDINGS_REQUIREMENT} {track_skill_runs.NO_COMMIT_NOTICE} "
-                f"{format_run_cap_notice('code-review', 3)}"
-            ),
+            "additionalContext": f"{FINDINGS_REQUIREMENT} {track_skill_runs.NO_COMMIT_NOTICE}",
         }
     }
 
@@ -44,21 +38,6 @@ def slash_command_payload(session_id, tmp_path):
     }
 
 
-def test_gives_only_the_findings_requirement_below_the_cap(
-    plugin_data_directory, slash_command_payload, run_hook_script
-):
-    payload = slash_command_payload | {"command_name": "code-review"}
-
-    result = run_hook_script(track_skill_runs, payload)
-
-    assert json.loads(result.stdout) == {
-        "hookSpecificOutput": {
-            "hookEventName": "UserPromptExpansion",
-            "additionalContext": f"{FINDINGS_REQUIREMENT} {track_skill_runs.NO_COMMIT_NOTICE}",
-        }
-    }
-
-
 def test_does_not_count_a_skill_that_is_not_required(
     skill_run_tracker, slash_command_payload, run_hook_script
 ):
@@ -67,7 +46,7 @@ def test_does_not_count_a_skill_that_is_not_required(
     result = run_hook_script(track_skill_runs, payload)
 
     assert (result.returncode, result.stdout) == (0, "")
-    assert skill_run_tracker.count_of("walk-through") == 0
+    assert skill_run_tracker.has_run("walk-through") is False
 
 
 def test_records_the_commit_checked_out_in_the_working_directory(
