@@ -24,9 +24,10 @@ def run_hook_script():
 def committed_repository(tmp_path):
     repository = tmp_path / "repository"
     identity = ["-c", "user.name=a-name", "-c", "user.email=a-name@example.com"]
+    unsigned = ["-c", "commit.gpgsign=false"]
     subprocess.run(["git", "init", "--quiet", repository], check=True)
     subprocess.run(
-        ["git", *identity, "commit", "--quiet", "--allow-empty", "--message=a-commit"],
+        ["git", *identity, *unsigned, "commit", "--quiet", "--allow-empty", "--message=a-commit"],
         cwd=repository,
         check=True,
     )
