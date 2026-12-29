@@ -28,7 +28,8 @@ def test_adds_the_cap_to_the_context_of_the_event_that_ran_the_skill(
         "hookSpecificOutput": {
             "hookEventName": event_fields["hook_event_name"],
             "additionalContext": (
-                f"{FINDINGS_REQUIREMENT} {format_run_cap_notice('code-review', 3)}"
+                f"{FINDINGS_REQUIREMENT} {track_skill_runs.NO_COMMIT_NOTICE} "
+                f"{format_run_cap_notice('code-review', 3)}"
             ),
         }
     }
@@ -53,7 +54,7 @@ def test_gives_only_the_findings_requirement_below_the_cap(
     assert json.loads(result.stdout) == {
         "hookSpecificOutput": {
             "hookEventName": "UserPromptExpansion",
-            "additionalContext": FINDINGS_REQUIREMENT,
+            "additionalContext": f"{FINDINGS_REQUIREMENT} {track_skill_runs.NO_COMMIT_NOTICE}",
         }
     }
 

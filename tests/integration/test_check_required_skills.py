@@ -19,7 +19,7 @@ def claude_code_session(plugin_data_directory, session_id, monkeypatch):
 def push_of_one_commit(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["hook", "origin", "a-url"])
     monkeypatch.setattr(sys, "stdin", io.StringIO(""))
-    monkeypatch.setattr(OutgoingPush, "find_pushed_commits", Mock(return_value={"pushed-commit"}))
+    monkeypatch.setattr(OutgoingPush, "find_new_tips", Mock(return_value={"pushed-commit"}))
 
 
 def test_fails_and_names_the_pending_skills():

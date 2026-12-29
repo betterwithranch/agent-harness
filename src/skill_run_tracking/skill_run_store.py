@@ -17,7 +17,7 @@ class SkillRunStore:
     @classmethod
     def for_session(cls, environ: Mapping[str, str], session_id: str) -> "SkillRunStore":
         return cls(
-            Path(environ[PLUGIN_DATA_DIRECTORY_VARIABLE]) / "review-gate" / f"{session_id}.json"
+            Path(environ[PLUGIN_DATA_DIRECTORY_VARIABLE]) / "skill-runs" / f"{session_id}.json"
         )
 
     @contextmanager

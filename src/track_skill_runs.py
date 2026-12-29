@@ -12,6 +12,10 @@ from review_policy import (
 )
 from skill_run_tracking import SkillRunTracker, parse_skill_name
 
+NO_COMMIT_NOTICE = (
+    "This run counts for no commit, because git found none checked out in the working directory."
+)
+
 
 def main() -> None:
     payload = json.load(sys.stdin)
@@ -25,6 +29,8 @@ def main() -> None:
     checked_out_commits = find_checked_out_commits(Path(payload["cwd"]))
     run_count = skill_run_tracker.add_run(skill_name, checked_out_commits)
     notices = [FINDINGS_REQUIREMENT]
+    if not checked_out_commits:
+        notices.append(NO_COMMIT_NOTICE)
     if is_run_cap_reached(run_count):
         notices.append(format_run_cap_notice(skill_name, run_count))
     hook_output = {

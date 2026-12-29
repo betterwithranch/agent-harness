@@ -56,16 +56,15 @@ def test_finds_no_commits_when_nothing_is_pushed(run_git):
     assert OutgoingPush("origin", "a-url", []).find_new_commits() == []
 
 
-def test_asks_git_for_the_commit_behind_each_pushed_sha(run_git):
-    OutgoingPush("origin", "a-url", [PUSHED_SHA]).find_pushed_commits()
+def test_new_tips_are_the_pushed_commits_missing_from_the_remote(monkeypatch):
+    def run(command, **_):
+        listed = [PUSHED_SHA, REMOTE_SHA] if "--no-walk" in command else [PUSHED_SHA, NEW_COMMIT]
+        return subprocess.CompletedProcess(command, 0, stdout="\n".join(listed))
 
-    run_git.assert_called_once_with(
-        ["git", "rev-parse", f"{PUSHED_SHA}^{{commit}}"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+    monkeypatch.setattr(subprocess, "run", Mock(side_effect=run))
+
+    assert OutgoingPush("origin", "a-url", [PUSHED_SHA, REMOTE_SHA]).find_new_tips() == {PUSHED_SHA}
 
 
-def test_has_no_pushed_commits_when_nothing_is_pushed(run_git):
-    assert OutgoingPush("origin", "a-url", []).find_pushed_commits() == set()
+def test_has_no_new_tips_when_nothing_is_pushed(run_git):
+    assert OutgoingPush("origin", "a-url", []).find_new_tips() == set()

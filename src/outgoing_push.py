@@ -20,19 +20,6 @@ class OutgoingPush:
         pushed_shas = [sha for sha in local_shas if not _is_ref_deletion(sha)]
         return cls(remote_name, remote_url, pushed_shas)
 
-    def find_pushed_commits(self) -> set[str]:
-        if not self.pushed_shas:
-            return set()
-        peeled_revisions = [f"{sha}^{{commit}}" for sha in self.pushed_shas]
-        return set(
-            subprocess.run(
-                ["git", "rev-parse", *peeled_revisions],
-                capture_output=True,
-                text=True,
-                check=True,
-            ).stdout.split()
-        )
-
     def find_new_commits(self) -> list[str]:
         if not self.pushed_shas:
             return []
@@ -42,3 +29,14 @@ class OutgoingPush:
             text=True,
             check=True,
         ).stdout.split()
+
+    def find_new_tips(self) -> set[str]:
+        if not self.pushed_shas:
+            return set()
+        tips = subprocess.run(
+            ["git", "rev-list", "--no-walk", *self.pushed_shas],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+        return set(tips) & set(self.find_new_commits())
