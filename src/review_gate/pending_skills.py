@@ -26,8 +26,8 @@ def format_pending_skills_notice(skill_names: tuple[str, ...], pushed_commits: s
     pushed = "".join(f" {commit[:12]}" for commit in sorted(pushed_commits))
     return (
         f"Before pushing{pushed}, run {slash_commands} in this session, from the checkout you "
-        "are pushing. code-review and pr-review must have seen the files being pushed, committed "
-        "or not, so commit only when the push is ready. simplify runs once for the work since "
+        "are pushing. code-review must have seen the files being pushed, committed or not, so "
+        "commit only when the push is ready. pr-review and simplify run once for the work since "
         "your last push. Before running them, `git stash -u`, remove, or list in "
         f"`.git/info/exclude` the files you aren't pushing. {FINDINGS_REQUIREMENT}"
     )

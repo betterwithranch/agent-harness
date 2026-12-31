@@ -14,8 +14,9 @@ REVIEW_SCOPE_NOTICE = (
     "changes and untracked files too. Committing them doesn't need another run."
 )
 ONCE_PER_PUSH_NOTICE = (
-    "This run counts for your unpushed work, including later changes to it. New work after a "
-    "push needs another run. With no unpushed or uncommitted work, it counts for nothing."
+    "This run counts for your unpushed work, including later changes to it, so review uncommitted "
+    "changes and untracked files too. New work after a push needs another run. With no unpushed "
+    "or uncommitted work, it counts for nothing."
 )
 
 
