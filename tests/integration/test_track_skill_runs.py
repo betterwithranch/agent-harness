@@ -59,7 +59,7 @@ def test_does_not_count_a_skill_that_is_not_required(
     result = run_hook_script(track_skill_runs, payload)
 
     assert (result.returncode, result.stdout) == (0, "")
-    assert skill_run_tracker.reviewed_trees_of("walk-through") == []
+    assert skill_run_tracker.coverage_of("walk-through") == []
 
 
 def test_records_the_tree_of_the_uncommitted_files_without_staging_them(
@@ -80,7 +80,46 @@ def test_records_the_tree_of_the_uncommitted_files_without_staging_them(
     status = run_git_in_repository("status", "--porcelain")
     run_git_in_repository("add", "--all")
     staged_tree = run_git_in_repository("write-tree")
-    assert (status, skill_run_tracker.reviewed_trees_of("code-review")) == (
+    assert (status, skill_run_tracker.coverage_of("code-review")) == (
         "?? a-file",
         [staged_tree],
     )
+
+
+def test_records_the_pushed_commit_the_work_starts_from_for_a_once_per_push_skill(
+    committed_repository,
+    head_commit,
+    skill_run_tracker,
+    slash_command_payload,
+    run_hook_script,
+    run_git_in_repository,
+):
+    run_git_in_repository("update-ref", "refs/remotes/origin/main", head_commit)
+    run_git_in_repository("commit", "--allow-empty", "--message=unpushed")
+    payload = slash_command_payload | {
+        "command_name": "simplify",
+        "cwd": str(committed_repository),
+    }
+
+    run_hook_script(track_skill_runs, payload)
+
+    assert skill_run_tracker.coverage_of("simplify") == [head_commit]
+
+
+def test_a_once_per_push_skill_run_with_no_new_work_covers_nothing(
+    committed_repository,
+    head_commit,
+    skill_run_tracker,
+    slash_command_payload,
+    run_hook_script,
+    run_git_in_repository,
+):
+    run_git_in_repository("update-ref", "refs/remotes/origin/main", head_commit)
+    payload = slash_command_payload | {
+        "command_name": "simplify",
+        "cwd": str(committed_repository),
+    }
+
+    run_hook_script(track_skill_runs, payload)
+
+    assert skill_run_tracker.coverage_of("simplify") == [""]

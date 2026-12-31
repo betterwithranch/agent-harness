@@ -24,6 +24,7 @@ def push_of_one_commit(monkeypatch):
     monkeypatch.setattr(
         check_required_skills, "find_committed_tree", Mock(return_value="pushed-tree")
     )
+    monkeypatch.setattr(check_required_skills, "find_pushed_base", Mock(return_value="pushed-base"))
 
 
 @pytest.mark.usefixtures("push_of_one_commit")
@@ -38,6 +39,7 @@ def test_fails_and_names_the_pending_skills():
 def test_passes_after_every_required_skill_saw_the_pushed_files(skill_run_tracker):
     for skill_name in REQUIRED_SKILLS:
         skill_run_tracker.add_run(skill_name, "pushed-tree")
+    skill_run_tracker.add_run("simplify", "pushed-base")
 
     check_required_skills.main()
 
@@ -45,7 +47,6 @@ def test_passes_after_every_required_skill_saw_the_pushed_files(skill_run_tracke
 def test_blocks_a_pushed_ref_read_from_the_hook_arguments_and_input(
     committed_repository, head_commit
 ):
-
     result = subprocess.run(
         [sys.executable, check_required_skills.__file__, "origin", "a-url"],
         cwd=committed_repository,
@@ -66,6 +67,7 @@ def test_passes_a_commit_that_changes_no_file_after_the_runs(
 ):
     for skill_name in REQUIRED_SKILLS:
         skill_run_tracker.add_run(skill_name, head_tree)
+    skill_run_tracker.add_run("simplify", f"unpushed-history:{committed_repository / '.git'}")
     run_git_in_repository("commit", "--amend", "--allow-empty", "--message=reworded")
 
     result = subprocess.run(

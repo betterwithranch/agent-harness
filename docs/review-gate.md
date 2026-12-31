@@ -9,19 +9,33 @@ commands, through `GIT_CONFIG_*` variables, so no git config file is changed. In
 where that did not happen, such as when the plugin was installed after the session started,
 every prompt is blocked until `/clear` or a new session.
 
-Each time a required skill runs, Claude is told that every finding is either fixed, or
-reported to you as skipped with the reason.
+`code-review` and `pr-review` must have seen the files being pushed. `simplify` runs once for
+the work since the last push.
+
+Each time a required skill runs, Claude is told what to fix:
+
+- `code-review`: the findings it marks important, and any unmarked bug.
+- `pr-review`: every rule break.
+- `simplify`: what it applies itself.
+
+Every finding left unfixed is reported to you as skipped, with the reason. Rounds of
+`code-review` and `pr-review` end when one of them changes no file.
 
 ## Configuration
 
-The [required skills](../README.md#requirements) are constants in
+The [required skills](../README.md#requirements), and which of them run once, are constants in
 `src/review_policy/`.
 
 ## Behavior and limits
 
-- A run counts for the files in the session's working directory when the skill is tracked,
-  committed or not. Committing exactly those files, or rewording a commit, needs no new run.
+- A `code-review` or `pr-review` run counts for the files in the session's working directory
+  when the skill is tracked, committed or not. Committing exactly those files, or rewording a commit, needs no new run.
   Changing a file does, including by a fix or a merge.
+- A `simplify` run counts for the unpushed work on top of the pushed commit it starts from.
+  Later commits, fixes, merges and amends of unpushed commits keep it. A push, a rebase onto
+  newer commits, or rewriting a pushed commit needs another run. Two branches started from the
+  same pushed commit share it. A run with no unpushed or uncommitted work counts for nothing.
+- A push by URL updates no tracking branch, so a `simplify` run keeps counting after it.
 - Untracked files that git doesn't ignore are part of what a run saw. To leave one out of the
   commit, `git stash -u` it, remove it, or list it in `.git/info/exclude`, and run the skills
   again.

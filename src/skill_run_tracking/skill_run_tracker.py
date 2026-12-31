@@ -12,11 +12,11 @@ class SkillRunTracker:
     def for_session(cls, environ: Mapping[str, str], session_id: str) -> "SkillRunTracker":
         return cls(SkillRunStore.for_session(environ, session_id))
 
-    def reviewed_trees_of(self, skill_name: str) -> list[str]:
+    def coverage_of(self, skill_name: str) -> list[str]:
         return self.skill_run_store.read().get(skill_name, [])
 
-    def add_run(self, skill_name: str, reviewed_tree: str) -> None:
+    def add_run(self, skill_name: str, covered: str) -> None:
         with self.skill_run_store.exclusive_access():
             runs_by_skill = self.skill_run_store.read()
-            runs = [*runs_by_skill.get(skill_name, []), reviewed_tree]
+            runs = [*runs_by_skill.get(skill_name, []), covered]
             self.skill_run_store.write(runs_by_skill | {skill_name: runs})
