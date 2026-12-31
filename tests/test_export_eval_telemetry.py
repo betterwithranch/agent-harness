@@ -1,8 +1,14 @@
 import json
+import subprocess
 
 import pytest
 
-from export_eval_telemetry import add_to_managed_settings, eval_telemetry_variables
+from export_eval_telemetry import (
+    STAND_INS_DIRECTORY,
+    add_to_managed_settings,
+    eval_telemetry_variables,
+    put_stand_ins_first_on_path,
+)
 
 CLOUD_ENVIRON = {
     "CLAUDE_CODE_REMOTE": "true",
@@ -53,3 +59,14 @@ def test_keeps_existing_managed_settings(tmp_path):
         "model": "sonnet",
         "env": {"EXISTING": "1", "ADDED": "1"},
     }
+
+
+def test_puts_the_claude_stand_in_before_the_real_claude(tmp_path):
+    env_file_path = tmp_path / "env.sh"
+    env_file_path.write_text("export SET_BY_ANOTHER_HOOK=1\n")
+
+    put_stand_ins_first_on_path(env_file_path)
+
+    script = f'. "{env_file_path}"; echo "$SET_BY_ANOTHER_HOOK"; command -v claude'
+    output = subprocess.run(["sh", "-c", script], capture_output=True, text=True, check=True).stdout
+    assert output.splitlines() == ["1", str(STAND_INS_DIRECTORY / "claude")]

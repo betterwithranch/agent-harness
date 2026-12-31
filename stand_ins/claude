@@ -1,0 +1,13 @@
+#!/bin/sh
+# Drop this directory from PATH, so that `claude` below is the real one.
+PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$(dirname "$0")" | paste -sd: -)
+export PATH
+
+case "$1 $2 $3" in
+"plugin eval init" | "plugins eval init") ;;
+"plugin eval "* | "plugins eval "*)
+    shift 2
+    exec python3 "$(dirname "$0")/../src/run_plugin_eval.py" "$@"
+    ;;
+esac
+exec claude "$@"

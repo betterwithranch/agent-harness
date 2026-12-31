@@ -1,0 +1,49 @@
+import os
+import re
+import signal
+import subprocess
+import sys
+from pathlib import Path
+from typing import IO
+
+from grader_cost import GraderCost
+
+REPORT_LINE = re.compile(rb"^Report: (.+)$", re.MULTILINE)
+READ_SIZE = 65536
+
+
+def relay_to_stderr(stream: IO[bytes]) -> bytes:
+    output = b""
+    while chunk := os.read(stream.fileno(), READ_SIZE):
+        sys.stderr.buffer.write(chunk)
+        sys.stderr.flush()
+        output += chunk
+    return output
+
+
+def send_grader_cost(report_path: Path) -> None:
+    grader_cost = GraderCost.from_results(report_path.with_name("aggregate-result.json"))
+    if grader_cost.usd:
+        grader_cost.send(
+            os.environ["EVAL_OTEL_EXPORTER_OTLP_ENDPOINT"],
+            os.environ["EVAL_OTEL_EXPORTER_OTLP_HEADERS"],
+        )
+
+
+def main() -> int:
+    process = subprocess.Popen(["claude", "plugin", "eval", *sys.argv[1:]], stderr=subprocess.PIPE)
+    # An interrupted eval still reports the runs it finished, so outlive it.
+    signal.signal(signal.SIGINT, lambda *_: None)
+    signal.signal(signal.SIGTERM, lambda *_: process.terminate())
+    report_line = REPORT_LINE.search(relay_to_stderr(process.stderr))
+    exit_code = process.wait()
+    if report_line:
+        try:
+            send_grader_cost(Path(os.fsdecode(report_line[1])))
+        except (OSError, KeyError, ValueError) as error:
+            sys.stderr.write(f"The grader cost wasn't sent: {error!r}\n")
+    return exit_code if exit_code >= 0 else 128 - exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
