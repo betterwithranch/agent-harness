@@ -1,6 +1,7 @@
-import subprocess
 from collections.abc import Iterable
 from dataclasses import dataclass
+
+from git_command import run_git
 
 
 def _is_ref_deletion(local_sha: str) -> bool:
@@ -23,9 +24,15 @@ class OutgoingPush:
     def find_new_commits(self) -> list[str]:
         if not self.pushed_shas:
             return []
-        return subprocess.run(
-            ["git", "rev-list", *self.pushed_shas, "--not", f"--remotes={self.remote_name}"],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.split()
+        return run_git(
+            ["rev-list", *self.pushed_shas, "--not", f"--remotes={self.remote_name}"]
+        ).split()
+
+    def find_new_tips(self) -> set[str]:
+        if not self.pushed_shas:
+            return set()
+        tips = run_git(["rev-list", "--no-walk", *self.pushed_shas]).split()
+        new_tips = set(tips) & set(self.find_new_commits())
+        if len(new_tips) <= 1:
+            return new_tips
+        return set(run_git(["merge-base", "--independent", *new_tips]).split())

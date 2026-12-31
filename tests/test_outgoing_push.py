@@ -9,6 +9,7 @@ PUSHED_SHA = "a" * 40
 REMOTE_SHA = "b" * 40
 NEW_COMMIT = "c" * 40
 DELETED_REF_SHA = "0" * 40
+OLDER_SHA = "d" * 40
 HOOK_ARGUMENTS = ["hook", "origin", "a-url"]
 
 
@@ -54,3 +55,31 @@ def test_finds_the_commits_git_lists(run_git):
 
 def test_finds_no_commits_when_nothing_is_pushed(run_git):
     assert OutgoingPush("origin", "a-url", []).find_new_commits() == []
+
+
+@pytest.fixture
+def git_listings(monkeypatch):
+    listings = {
+        "--no-walk": [PUSHED_SHA, REMOTE_SHA, OLDER_SHA],
+        "--not": [PUSHED_SHA, OLDER_SHA],
+        "--independent": [PUSHED_SHA],
+    }
+
+    def run(command, **_):
+        listed = next(shas for option, shas in listings.items() if option in command)
+        return subprocess.CompletedProcess(command, 0, stdout="\n".join(listed))
+
+    run_git = Mock(side_effect=run)
+    monkeypatch.setattr(subprocess, "run", run_git)
+    return run_git
+
+
+def test_new_tips_leave_out_what_the_remote_has_and_what_another_tip_contains(git_listings):
+    push = OutgoingPush("origin", "a-url", [PUSHED_SHA, REMOTE_SHA, OLDER_SHA])
+
+    assert push.find_new_tips() == {PUSHED_SHA}
+    assert set(git_listings.call_args.args[0][3:]) == {PUSHED_SHA, OLDER_SHA}
+
+
+def test_has_no_new_tips_when_nothing_is_pushed(run_git):
+    assert OutgoingPush("origin", "a-url", []).find_new_tips() == set()
