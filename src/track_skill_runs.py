@@ -14,10 +14,10 @@ REVIEW_SCOPE_NOTICE = (
     "changes and untracked files too. Committing them doesn't need another run."
 )
 ONCE_PER_PUSH_NOTICE = (
-    "This run counts for your unpushed work, including later changes to it. Review all of it from "
-    "the local checkout, not from an open PR's head on GitHub: unpushed commits, uncommitted "
-    "changes and untracked files. New work after a push needs another run. With no unpushed or "
-    "uncommitted work, it counts for nothing."
+    "This run counts for your unpushed work, including later changes to it. When reviewing your "
+    "own work, read all of it from the local checkout, not from an open PR's head on GitHub: "
+    "unpushed commits, uncommitted changes and untracked files. New work after a push needs "
+    "another run. With no unpushed or uncommitted work, it counts for nothing."
 )
 
 

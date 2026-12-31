@@ -37,8 +37,7 @@ def test_fails_and_names_the_pending_skills():
 
 @pytest.mark.usefixtures("push_of_one_commit")
 def test_passes_after_every_required_skill_saw_the_pushed_files(skill_run_tracker):
-    for skill_name in REQUIRED_SKILLS:
-        skill_run_tracker.add_run(skill_name, "pushed-tree")
+    skill_run_tracker.add_run("code-review", "pushed-tree")
     skill_run_tracker.add_run("pr-review", "pushed-base")
     skill_run_tracker.add_run("simplify", "pushed-base")
 
@@ -66,8 +65,7 @@ def test_blocks_a_pushed_ref_read_from_the_hook_arguments_and_input(
 def test_passes_a_commit_that_changes_no_file_after_the_runs(
     committed_repository, head_tree, skill_run_tracker, run_git_in_repository
 ):
-    for skill_name in REQUIRED_SKILLS:
-        skill_run_tracker.add_run(skill_name, head_tree)
+    skill_run_tracker.add_run("code-review", head_tree)
     for skill_name in ONCE_PER_PUSH_SKILLS:
         skill_run_tracker.add_run(skill_name, f"unpushed-history:{committed_repository / '.git'}")
     run_git_in_repository("commit", "--amend", "--allow-empty", "--message=reworded")

@@ -48,7 +48,7 @@ The [required skills](../README.md#requirements), and which of them run once, ar
 - Commit changes inside a submodule before the run. The snapshot holds only its commit.
 - The snapshot writes changed and untracked files into the repository's object database,
   where git prunes them later. They aren't pushed.
-- A run given a branch, PR or path to review still counts for the working directory's files.
+- A run given a branch, PR or path to review still counts for the checkout's work, as above.
 - A skill that is tracked after it finishes, such as `code-review`, also counts for the edits
   it made.
 - A skill counts as run when it is invoked. Nothing checks that its findings were fixed or
