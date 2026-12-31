@@ -8,7 +8,8 @@ from typing import IO
 
 from grader_cost import GraderCost
 
-REPORT_LINE = re.compile(rb"^Report: (.+)$", re.MULTILINE)
+REPORT_LINE = re.compile(rb"^Report: (.+?)(?: \(kept local.*)?$", re.MULTILINE)
+PUBLISHED_LINE = re.compile(rb"^Published: ", re.MULTILINE)
 READ_SIZE = 65536
 
 
@@ -33,15 +34,18 @@ def send_grader_cost(report_path: Path) -> None:
 def main() -> int:
     process = subprocess.Popen(["claude", "plugin", "eval", *sys.argv[1:]], stderr=subprocess.PIPE)
     # An interrupted eval still reports the runs it finished, so outlive it.
-    signal.signal(signal.SIGINT, lambda *_: None)
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, lambda *_: process.terminate())
-    report_line = REPORT_LINE.search(relay_to_stderr(process.stderr))
+    output = relay_to_stderr(process.stderr)
+    report_line = REPORT_LINE.search(output)
     exit_code = process.wait()
     if report_line:
         try:
             send_grader_cost(Path(os.fsdecode(report_line[1])))
         except (OSError, KeyError, ValueError) as error:
             sys.stderr.write(f"The grader cost wasn't sent: {error!r}\n")
+    elif PUBLISHED_LINE.search(output):
+        sys.stderr.write("The grader cost wasn't sent: the eval didn't say where its results are\n")
     return exit_code if exit_code >= 0 else 128 - exit_code
 
 

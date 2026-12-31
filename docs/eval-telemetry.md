@@ -22,8 +22,9 @@ Metrics and logs are sent as OTLP over `http/protobuf`.
 ## Limits
 
 - Grader cost has no token counts. Its `model` is what `--judge-model` was, or `haiku` without it.
-- Grader cost is missed when `claude` is called by its path, when `PATH` is reset, and when
-  `--report` puts the report outside the results directory.
+- Grader cost is missed when `claude` is called by its path, when `PATH` is reset, when
+  `--report` puts the report outside the results directory, and when a published eval prints no
+  `Report:` line. The last two print a message.
 - Eval usage has no `ccr.session.id`, so it can't be traced to the session that ran the eval.
 - The headers, including any token, are stored in that file in the session's container. Only
   the user that Claude Code runs as can read it.

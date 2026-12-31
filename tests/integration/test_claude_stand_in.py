@@ -47,20 +47,18 @@ def results_directory(tmp_path):
 
 @pytest.fixture
 def run_claude(tmp_path, results_directory, telemetry_endpoint):
-    def run(*arguments, endpoint=telemetry_endpoint):
+    def run(*arguments, endpoint=telemetry_endpoint, last_line=None):
+        last_line = last_line or f"Report: {results_directory}/report.html"
         real_directory = tmp_path / "real"
         real_directory.mkdir()
         real_claude = real_directory / "claude"
-        real_claude.write_text(
-            f'#!/bin/sh\necho "real $*"\necho "Report: {results_directory}/report.html" >&2\nexit 3\n'
-        )
+        real_claude.write_text(f'#!/bin/sh\necho "real $*"\necho "{last_line}" >&2\nexit 3\n')
         real_claude.chmod(0o755)
         environ = {
             **os.environ,
             "PATH": os.pathsep.join(
                 [str(STAND_INS_DIRECTORY), str(real_directory), os.environ["PATH"]]
             ),
-            "NO_PROXY": "127.0.0.1",
             "no_proxy": "127.0.0.1",
             "EVAL_OTEL_EXPORTER_OTLP_ENDPOINT": endpoint,
             "EVAL_OTEL_EXPORTER_OTLP_HEADERS": "Authorization=Bearer%20example",
@@ -82,6 +80,26 @@ def test_sends_the_grader_cost_of_an_eval(run_claude, received_requests):
     assert authorization == "Bearer example"
     assert metric["name"] == "claude_code.cost.usage"
     assert data_point["asDouble"] == 0.25
+
+
+def test_sends_the_grader_cost_of_an_eval_whose_report_was_kept_local(
+    run_claude, received_requests, results_directory
+):
+    run_claude(
+        "plugin",
+        "eval",
+        last_line=f"Report: {results_directory}/report.html (kept local: this run appears to have"
+        " been started by a Claude Code session rather than a person)",
+    )
+
+    assert len(received_requests) == 1
+
+
+def test_says_when_a_published_eval_does_not_name_its_results(run_claude, received_requests):
+    result = run_claude("plugin", "eval", last_line="Published: https://example.com/report")
+
+    assert "The grader cost wasn't sent" in result.stderr
+    assert received_requests == []
 
 
 def test_an_eval_behaves_as_the_real_command_does(run_claude, results_directory):
