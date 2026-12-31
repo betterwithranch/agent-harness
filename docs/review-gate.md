@@ -41,8 +41,8 @@ The [required skills](../README.md#requirements), and which of them run once, ar
 - A push by URL updates no tracking branch, so a `pr-review` or `simplify` run keeps counting
   after it.
 - Untracked files that git doesn't ignore are part of what a run saw. To leave one out of the
-  commit, `git stash -u` it, remove it, or list it in `.git/info/exclude`, and run the skills
-  again.
+  commit, `git stash -u` it, remove it, or list it in `.git/info/exclude`, and run
+  `code-review` again.
 - A run counts for nothing where git can't snapshot the files, such as outside a checkout or
   in a directory that holds several repositories. `cd` into the checkout being pushed first.
 - Commit changes inside a submodule before the run. The snapshot holds only its commit.
