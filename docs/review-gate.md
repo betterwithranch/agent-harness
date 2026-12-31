@@ -1,7 +1,7 @@
 # Review gate
 
 A git `pre-push` hook blocks a push until every required skill has been run in the session
-on the tip of each branch or tag being pushed. A tip needs no run of its own when a
+on the files of the tip of each branch or tag being pushed. A tip needs no run of its own when a
 tracking branch of the remote being pushed to already has it, or another pushed tip contains it.
 A push by URL has no tracking branches.
 At session start the plugin adds the hook to the git configuration of the session's shell
@@ -19,12 +19,20 @@ The [required skills](../README.md#requirements) are constants in
 
 ## Behavior and limits
 
-- A run counts for the commit checked out in the session's working directory when the skill
-  is tracked. A new commit, including a fix or a merge, needs the skills run again. Changes
-  that were uncommitted during a run count as unreviewed once committed.
-- A run made where no commit is checked out, such as in a directory that holds several
-  repositories, counts for none. `cd` into the checkout being pushed first.
-- A run given a branch, PR or path to review still counts for the checked-out commit.
+- A run counts for the files in the session's working directory when the skill is tracked,
+  committed or not. Committing exactly those files, or rewording a commit, needs no new run.
+  Changing a file does, including by a fix or a merge.
+- Untracked files that git doesn't ignore are part of what a run saw. To leave one out of the
+  commit, `git stash -u` it, remove it, or list it in `.git/info/exclude`, and run the skills
+  again.
+- A run counts for nothing where git can't snapshot the files, such as outside a checkout or
+  in a directory that holds several repositories. `cd` into the checkout being pushed first.
+- Commit changes inside a submodule before the run. The snapshot holds only its commit.
+- The snapshot writes changed and untracked files into the repository's object database,
+  where git prunes them later. They aren't pushed.
+- A run given a branch, PR or path to review still counts for the working directory's files.
+- A skill that is tracked after it finishes, such as `code-review`, also counts for the edits
+  it made.
 - A skill counts as run when it is invoked. Nothing checks that its findings were fixed or
   reported.
 - A push to a local directory, or one made by a test suite, is checked like any other.
