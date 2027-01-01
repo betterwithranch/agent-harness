@@ -5,7 +5,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from json_file import write_json_atomically
+from atomic_file import write_text_atomically
 
 PLUGIN_DATA_DIRECTORY_VARIABLE = "CLAUDE_PLUGIN_DATA"
 
@@ -32,4 +32,4 @@ class RunCountStore:
         return json.loads(self.path.read_text()) if self.path.exists() else {}
 
     def write(self, counts_by_skill: dict[str, int]) -> None:
-        write_json_atomically(self.path, counts_by_skill)
+        write_text_atomically(self.path, json.dumps(counts_by_skill))

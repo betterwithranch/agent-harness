@@ -1,16 +1,14 @@
-import json
 import os
 import tempfile
-from collections.abc import Mapping
 from pathlib import Path
 
 
-def write_json_atomically(path: Path, content: Mapping[str, object]) -> None:
+def write_text_atomically(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temporary_file:
         temporary_path = Path(temporary_file.name)
     try:
-        temporary_path.write_text(json.dumps(content), encoding="utf-8")
+        temporary_path.write_text(text, encoding="utf-8")
         os.replace(temporary_path, path)
     finally:
         temporary_path.unlink(missing_ok=True)
