@@ -12,7 +12,7 @@ MANAGED_SETTINGS_PATH = Path("/etc/claude-code/managed-settings.json")
 class ManagedSettings:
     path: Path
 
-    def add_environment_variables(self, variables: Mapping[str, str]) -> None:
+    def update_env(self, variables: Mapping[str, str]) -> None:
         settings = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
         settings["env"] = {**settings.get("env", {}), **variables}
         atomic_write(self.path, json.dumps(settings))

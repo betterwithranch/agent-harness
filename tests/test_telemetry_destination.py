@@ -9,7 +9,7 @@ def test_points_claude_code_at_the_configured_destination():
         }
     )
 
-    variables = destination.to_claude_code_variables()
+    variables = destination.to_claude_code_env()
 
     assert variables["OTEL_EXPORTER_OTLP_ENDPOINT"] == "https://telemetry.example.com"
     assert variables["OTEL_EXPORTER_OTLP_HEADERS"] == "Authorization=example"

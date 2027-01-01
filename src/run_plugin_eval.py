@@ -11,12 +11,12 @@ from telemetry_destination import TelemetryDestination
 
 REPORT_LINE = re.compile(rb"^Report: (.+?)(?: \(kept local.*)?$", re.MULTILINE)
 PUBLISHED_LINE = re.compile(rb"^Published: ", re.MULTILINE)
-READ_SIZE = 65536
+CHUNK_SIZE = 65536
 
 
-def relay_to_stderr(stream: IO[bytes]) -> bytes:
+def tee_to_stderr(stream: IO[bytes]) -> bytes:
     output = b""
-    while chunk := os.read(stream.fileno(), READ_SIZE):
+    while chunk := os.read(stream.fileno(), CHUNK_SIZE):
         sys.stderr.buffer.write(chunk)
         sys.stderr.flush()
         output += chunk
@@ -30,15 +30,15 @@ def send_grader_cost(report_path: Path) -> None:
         destination.send_metrics(grader_cost.to_otlp_metrics())
 
 
-def let_interrupted_eval_report_finished_runs(process: subprocess.Popen) -> None:
+def defer_signals_to(process: subprocess.Popen) -> None:
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, lambda *_: process.terminate())
 
 
 def main() -> int:
     process = subprocess.Popen(["claude", "plugin", "eval", *sys.argv[1:]], stderr=subprocess.PIPE)
-    let_interrupted_eval_report_finished_runs(process)
-    output = relay_to_stderr(process.stderr)
+    defer_signals_to(process)
+    output = tee_to_stderr(process.stderr)
     report_line = REPORT_LINE.search(output)
     exit_code = process.wait()
     if report_line:

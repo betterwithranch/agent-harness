@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from urllib.parse import unquote
 
-SEND_TIMEOUT_SECONDS = 10
+TIMEOUT_SECONDS = 10
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,7 @@ class TelemetryDestination:
         headers = environ.get("EVAL_OTEL_EXPORTER_OTLP_HEADERS")
         return cls(endpoint, headers) if endpoint and headers else None
 
-    def to_claude_code_variables(self) -> dict[str, str]:
+    def to_claude_code_env(self) -> dict[str, str]:
         return {
             "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
             "OTEL_METRICS_EXPORTER": "otlp",
@@ -34,7 +34,7 @@ class TelemetryDestination:
             data=json.dumps(metrics).encode(),
             headers={**self._parsed_headers, "Content-Type": "application/json"},
         )
-        urllib.request.urlopen(request, timeout=SEND_TIMEOUT_SECONDS).close()
+        urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS).close()
 
     @property
     def _parsed_headers(self) -> dict[str, str]:
