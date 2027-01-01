@@ -1,14 +1,15 @@
 import json
 import os
+from collections.abc import Mapping
 from pathlib import Path
 
 SETTINGS_PATH = Path("/etc/claude-code/managed-settings.d/agent-harness.json")
 
 
-def main() -> None:
-    is_cloud_session = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
-    endpoint = os.environ.get("EVAL_OTEL_EXPORTER_OTLP_ENDPOINT")
-    headers = os.environ.get("EVAL_OTEL_EXPORTER_OTLP_HEADERS")
+def enable_eval_reporting(environ: Mapping[str, str], settings_path: Path) -> None:
+    is_cloud_session = environ.get("CLAUDE_CODE_REMOTE") == "true"
+    endpoint = environ.get("EVAL_OTEL_EXPORTER_OTLP_ENDPOINT")
+    headers = environ.get("EVAL_OTEL_EXPORTER_OTLP_HEADERS")
     if not (is_cloud_session and endpoint and headers):
         return
     env = {
@@ -18,10 +19,10 @@ def main() -> None:
         "OTEL_EXPORTER_OTLP_ENDPOINT": endpoint,
         "OTEL_EXPORTER_OTLP_HEADERS": headers,
     }
-    SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SETTINGS_PATH.touch(mode=0o600)
-    SETTINGS_PATH.write_text(json.dumps({"env": env}), encoding="utf-8")
+    settings_path.parent.mkdir(parents=True, exist_ok=True)
+    settings_path.touch(mode=0o600)
+    settings_path.write_text(json.dumps({"env": env}), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main()
+    enable_eval_reporting(os.environ, SETTINGS_PATH)
