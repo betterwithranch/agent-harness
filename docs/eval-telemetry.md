@@ -21,7 +21,7 @@ Metrics and logs are sent as OTLP over `http/protobuf`.
 
 ## Limits
 
-- Grader cost has no token counts. Its `model` is what `--judge-model` was, or `haiku` without it.
+- Grader cost has no token counts. It has a `model` only when `--judge-model` was passed.
 - Grader cost is missed when `claude` is called by its path, when `PATH` is reset, when
   `--report` puts the report outside the results directory, and when a published eval prints no
   `Report:` line. The last two print a message.

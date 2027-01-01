@@ -4,14 +4,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-DEFAULT_GRADER_MODEL = "haiku"
 DELTA_TEMPORALITY = 1
 
 
 @dataclass(frozen=True)
 class GraderCost:
     usd: float
-    model: str
+    model: str | None
 
     @classmethod
     def from_results(cls, path: Path) -> "GraderCost":
@@ -19,18 +18,19 @@ class GraderCost:
         runs = [run for case in results["cases"] for arm in case["arms"].values() for run in arm]
         return cls(
             usd=sum(run["judgeCostUsd"] for run in runs),
-            model=results["suite"].get("judgeModel", DEFAULT_GRADER_MODEL),
+            model=results["suite"].get("judgeModel"),
         )
 
     def to_otlp_metrics(self) -> dict[str, object]:
         now = str(time.time_ns())
+        attributes = {"query_source": "plugin_eval_grader"}
+        if self.model:
+            attributes["model"] = self.model
         data_point = {
             "asDouble": self.usd,
             "startTimeUnixNano": now,
             "timeUnixNano": now,
-            "attributes": _to_otlp_attributes(
-                {"model": self.model, "query_source": "plugin_eval_grader"}
-            ),
+            "attributes": _to_otlp_attributes(attributes),
         }
         metric = {
             "name": "claude_code.cost.usage",
