@@ -12,7 +12,6 @@ def main() -> None:
     if not (is_cloud_session and endpoint and headers):
         return
     env = {
-        "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
         "OTEL_METRICS_EXPORTER": "otlp",
         "OTEL_LOGS_EXPORTER": "otlp",
         "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",

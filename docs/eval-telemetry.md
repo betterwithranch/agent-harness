@@ -5,7 +5,8 @@ drops them too, so eval runs report no usage. In a cloud session, the plugin wri
 telemetry settings to `/etc/claude-code/managed-settings.d/agent-harness.json`, which the agent
 running each eval case loads.
 
-Set both variables in the cloud environment. Without them the plugin writes nothing.
+Set both variables in the cloud environment. Without them the plugin writes nothing. Eval runs
+also need `CLAUDE_CODE_ENABLE_TELEMETRY=1` there, which Claude Code does pass on.
 
 | Variable | Value |
 |---|---|
