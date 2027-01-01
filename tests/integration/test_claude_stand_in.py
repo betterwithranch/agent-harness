@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from export_eval_telemetry import STAND_INS_DIRECTORY
+from enable_eval_reporting import STAND_INS_DIRECTORY
 
 
 @pytest.fixture

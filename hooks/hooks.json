@@ -55,7 +55,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/src/export_eval_telemetry.py"
+              "${CLAUDE_PLUGIN_ROOT}/src/enable_eval_reporting.py"
             ]
           },
           {

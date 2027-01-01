@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import IO
 
 from grader_cost import GraderCost
+from telemetry_destination import TelemetryDestination
 
 REPORT_LINE = re.compile(rb"^Report: (.+?)(?: \(kept local.*)?$", re.MULTILINE)
 PUBLISHED_LINE = re.compile(rb"^Published: ", re.MULTILINE)
@@ -24,11 +25,9 @@ def relay_to_stderr(stream: IO[bytes]) -> bytes:
 
 def send_grader_cost(report_path: Path) -> None:
     grader_cost = GraderCost.from_results(report_path.with_name("aggregate-result.json"))
-    if grader_cost.usd:
-        grader_cost.send(
-            os.environ["EVAL_OTEL_EXPORTER_OTLP_ENDPOINT"],
-            os.environ["EVAL_OTEL_EXPORTER_OTLP_HEADERS"],
-        )
+    destination = TelemetryDestination.from_environ(os.environ)
+    if destination and grader_cost.usd:
+        destination.send_metrics(grader_cost.to_otlp_metrics())
 
 
 def main() -> int:
