@@ -40,13 +40,13 @@ def test_adds_the_telemetry_variables_to_managed_settings(managed_settings_path,
     assert variables["OTEL_EXPORTER_OTLP_ENDPOINT"] == "https://telemetry.example.com"
 
 
-def test_puts_the_claude_stand_in_before_the_real_claude(managed_settings_path, env_file_path):
+def test_puts_the_claude_shim_before_the_real_claude(managed_settings_path, env_file_path):
     enable_eval_reporting.main()
 
     script = f'. "{env_file_path}"; echo "$SET_BY_ANOTHER_HOOK"; command -v claude'
     output = subprocess.run(["sh", "-c", script], capture_output=True, text=True, check=True).stdout
-    stand_in = enable_eval_reporting.STAND_INS_DIRECTORY / "claude"
-    assert output.splitlines() == ["1", str(stand_in)]
+    shim = enable_eval_reporting.SHIMS_DIRECTORY / "claude"
+    assert output.splitlines() == ["1", str(shim)]
 
 
 @pytest.mark.parametrize("missing_variable", CLOUD_ENVIRON)

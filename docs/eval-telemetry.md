@@ -12,7 +12,7 @@ Set both variables in the cloud environment. Without them the plugin writes noth
 | `EVAL_OTEL_EXPORTER_OTLP_HEADERS` | The value of `OTEL_EXPORTER_OTLP_HEADERS` |
 
 LLM graders run inside `claude plugin eval` itself, which reports nothing. So the plugin also puts
-[`stand_ins/claude`](../stand_ins/claude) first on the `PATH` of Bash commands. It runs
+[`shims/claude`](../shims/claude) first on the `PATH` of Bash commands. It runs
 `claude plugin eval` through a script that sends the eval's grader cost when it ends, and passes
 every other command to the real `claude`. The cost is a `claude_code.cost.usage` metric whose
 `query_source` is `plugin_eval_grader`.

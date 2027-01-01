@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
-from enable_eval_reporting import STAND_INS_DIRECTORY
+from enable_eval_reporting import SHIMS_DIRECTORY
 
 
 @pytest.fixture
@@ -57,7 +57,7 @@ def run_claude(tmp_path, results_directory, telemetry_endpoint):
         environ = {
             **os.environ,
             "PATH": os.pathsep.join(
-                [str(STAND_INS_DIRECTORY), str(real_directory), os.environ["PATH"]]
+                [str(SHIMS_DIRECTORY), str(real_directory), os.environ["PATH"]]
             ),
             "no_proxy": "127.0.0.1",
             "EVAL_OTEL_EXPORTER_OTLP_ENDPOINT": endpoint,
