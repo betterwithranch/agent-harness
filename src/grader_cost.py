@@ -4,7 +4,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-# The results name the grader model only when `--judge-model` was passed.
 DEFAULT_GRADER_MODEL = "haiku"
 DELTA_TEMPORALITY = 1
 

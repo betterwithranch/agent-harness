@@ -5,9 +5,8 @@ from collections.abc import Mapping
 from pathlib import Path
 
 
-def replace_json_file(path: Path, content: Mapping[str, object]) -> None:
+def write_json_atomically(path: Path, content: Mapping[str, object]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Replace the file whole: an interrupted write would leave JSON that no later hook can read.
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temporary_file:
         temporary_path = Path(temporary_file.name)
     try:

@@ -1,14 +1,14 @@
 #!/bin/sh
-directory=$(dirname "$0")
-# Drop this directory from PATH, so that `claude` below is the real one.
-PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$directory" | paste -sd: -)
+shims_directory=$(dirname "$0")
+path_without_shims=$(printf '%s' "$PATH" | tr ':' '\n' | grep -vxF "$shims_directory" | paste -sd: -)
+PATH=$path_without_shims
 export PATH
 
 case "$1 $2 $3" in
 "plugin eval init" | "plugins eval init") ;;
 "plugin eval "* | "plugins eval "*)
     shift 2
-    exec python3 "$directory/../src/run_plugin_eval.py" "$@"
+    exec python3 "$shims_directory/../src/run_plugin_eval.py" "$@"
     ;;
 esac
 exec claude "$@"

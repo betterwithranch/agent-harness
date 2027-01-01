@@ -30,11 +30,14 @@ def send_grader_cost(report_path: Path) -> None:
         destination.send_metrics(grader_cost.to_otlp_metrics())
 
 
-def main() -> int:
-    process = subprocess.Popen(["claude", "plugin", "eval", *sys.argv[1:]], stderr=subprocess.PIPE)
-    # An interrupted eval still reports the runs it finished, so outlive it.
+def let_interrupted_eval_report_finished_runs(process: subprocess.Popen) -> None:
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     signal.signal(signal.SIGTERM, lambda *_: process.terminate())
+
+
+def main() -> int:
+    process = subprocess.Popen(["claude", "plugin", "eval", *sys.argv[1:]], stderr=subprocess.PIPE)
+    let_interrupted_eval_report_finished_runs(process)
     output = relay_to_stderr(process.stderr)
     report_line = REPORT_LINE.search(output)
     exit_code = process.wait()
