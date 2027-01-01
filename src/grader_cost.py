@@ -10,7 +10,7 @@ DELTA_TEMPORALITY = 1
 @dataclass(frozen=True)
 class GraderCost:
     usd: float
-    model: str | None
+    model: str
 
     @classmethod
     def from_results(cls, path: Path) -> "GraderCost":
@@ -18,19 +18,18 @@ class GraderCost:
         runs = [run for case in results["cases"] for arm in case["arms"].values() for run in arm]
         return cls(
             usd=sum(run["judgeCostUsd"] for run in runs),
-            model=results["suite"].get("judgeModel"),
+            model=results["suite"].get("judgeModel", "unknown"),
         )
 
     def to_otlp_metrics(self) -> dict[str, object]:
         now = str(time.time_ns())
-        attributes = {"query_source": "plugin_eval_grader"}
-        if self.model:
-            attributes["model"] = self.model
         data_point = {
             "asDouble": self.usd,
             "startTimeUnixNano": now,
             "timeUnixNano": now,
-            "attributes": _to_otlp_attributes(attributes),
+            "attributes": _to_otlp_attributes(
+                {"model": self.model, "query_source": "plugin_eval_grader"}
+            ),
         }
         metric = {
             "name": "claude_code.cost.usage",

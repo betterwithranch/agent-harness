@@ -26,17 +26,9 @@ def test_adds_up_the_grader_cost_of_every_run_in_every_arm_and_case(write_result
 
 
 @pytest.mark.parametrize(
-    ("suite", "model_attributes"),
-    [
-        ({"judgeModel": "sonnet"}, [{"key": "model", "value": {"stringValue": "sonnet"}}]),
-        ({}, []),
-    ],
+    ("suite", "model"), [({"judgeModel": "sonnet"}, "sonnet"), ({}, "unknown")]
 )
-def test_reports_the_grader_model_only_when_the_results_name_it(
-    write_results, suite, model_attributes
+def test_reports_the_grader_model_as_unknown_unless_the_results_name_it(
+    write_results, suite, model
 ):
-    metrics = GraderCost.from_results(write_results(suite, [0.25])).to_otlp_metrics()
-
-    [metric] = metrics["resourceMetrics"][0]["scopeMetrics"][0]["metrics"]
-    [data_point] = metric["sum"]["dataPoints"]
-    assert [a for a in data_point["attributes"] if a["key"] == "model"] == model_attributes
+    assert GraderCost.from_results(write_results(suite, [0.25])).model == model
