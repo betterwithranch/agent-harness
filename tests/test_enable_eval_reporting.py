@@ -11,14 +11,20 @@ CONFIGURED_CLOUD_ENVIRON = {
 }
 
 
-def test_points_claude_code_at_the_configured_destination(tmp_path):
+def test_writes_the_configured_destination(tmp_path):
     settings_path = tmp_path / "managed-settings.d" / "agent-harness.json"
 
     enable_eval_reporting(CONFIGURED_CLOUD_ENVIRON, settings_path)
 
-    env = json.loads(settings_path.read_text())["env"]
-    assert env["OTEL_EXPORTER_OTLP_ENDPOINT"] == "https://telemetry.example.com"
-    assert env["OTEL_EXPORTER_OTLP_HEADERS"] == "Authorization=example"
+    assert json.loads(settings_path.read_text()) == {
+        "env": {
+            "OTEL_METRICS_EXPORTER": "otlp",
+            "OTEL_LOGS_EXPORTER": "otlp",
+            "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
+            "OTEL_EXPORTER_OTLP_ENDPOINT": "https://telemetry.example.com",
+            "OTEL_EXPORTER_OTLP_HEADERS": "Authorization=example",
+        }
+    }
 
 
 def test_leaves_the_settings_readable_only_by_their_owner(tmp_path):
