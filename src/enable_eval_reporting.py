@@ -1,24 +1,27 @@
+import json
 import os
-import shlex
 from pathlib import Path
 
-from managed_settings import MANAGED_SETTINGS_PATH, ManagedSettings
-from telemetry_destination import TelemetryDestination
-
-SHIMS_DIRECTORY = Path(__file__).resolve().parent.parent / "shims"
-
-
-def prepend_shims_to_path(env_file_path: Path) -> None:
-    with env_file_path.open("a", encoding="utf-8") as env_file:
-        env_file.write(f'export PATH={shlex.quote(str(SHIMS_DIRECTORY))}:"$PATH"\n')
+SETTINGS_PATH = Path("/etc/claude-code/managed-settings.d/agent-harness.json")
 
 
 def main() -> None:
     is_cloud_session = os.environ.get("CLAUDE_CODE_REMOTE") == "true"
-    destination = TelemetryDestination.from_environ(os.environ)
-    if is_cloud_session and destination:
-        ManagedSettings(MANAGED_SETTINGS_PATH).update_env(destination.to_claude_code_env())
-        prepend_shims_to_path(Path(os.environ["CLAUDE_ENV_FILE"]))
+    endpoint = os.environ.get("EVAL_OTEL_EXPORTER_OTLP_ENDPOINT")
+    headers = os.environ.get("EVAL_OTEL_EXPORTER_OTLP_HEADERS")
+    if not (is_cloud_session and endpoint and headers):
+        return
+    env = {
+        "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+        "OTEL_METRICS_EXPORTER": "otlp",
+        "OTEL_LOGS_EXPORTER": "otlp",
+        "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
+        "OTEL_EXPORTER_OTLP_ENDPOINT": endpoint,
+        "OTEL_EXPORTER_OTLP_HEADERS": headers,
+    }
+    SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    SETTINGS_PATH.touch(mode=0o600)
+    SETTINGS_PATH.write_text(json.dumps({"env": env}), encoding="utf-8")
 
 
 if __name__ == "__main__":

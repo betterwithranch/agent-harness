@@ -1,5 +1,4 @@
 import json
-import subprocess
 
 import pytest
 
@@ -13,17 +12,9 @@ CLOUD_ENVIRON = {
 
 
 @pytest.fixture
-def managed_settings_path(tmp_path, monkeypatch):
-    path = tmp_path / "managed-settings.json"
-    monkeypatch.setattr(enable_eval_reporting, "MANAGED_SETTINGS_PATH", path)
-    return path
-
-
-@pytest.fixture
-def env_file_path(tmp_path, monkeypatch):
-    path = tmp_path / "env.sh"
-    path.write_text("export SET_BY_ANOTHER_HOOK=1\n")
-    monkeypatch.setenv("CLAUDE_ENV_FILE", str(path))
+def settings_path(tmp_path, monkeypatch):
+    path = tmp_path / "managed-settings.d" / "agent-harness.json"
+    monkeypatch.setattr(enable_eval_reporting, "SETTINGS_PATH", path)
     return path
 
 
@@ -33,29 +24,26 @@ def cloud_session(monkeypatch):
         monkeypatch.setenv(name, value)
 
 
-def test_adds_the_telemetry_variables_to_managed_settings(managed_settings_path, env_file_path):
+def test_points_claude_code_at_the_configured_destination(settings_path):
     enable_eval_reporting.main()
 
-    variables = json.loads(managed_settings_path.read_text())["env"]
-    assert variables["OTEL_EXPORTER_OTLP_ENDPOINT"] == "https://telemetry.example.com"
+    env = json.loads(settings_path.read_text())["env"]
+    assert env["OTEL_EXPORTER_OTLP_ENDPOINT"] == "https://telemetry.example.com"
+    assert env["OTEL_EXPORTER_OTLP_HEADERS"] == "Authorization=example"
 
 
-def test_puts_the_claude_shim_before_the_real_claude(managed_settings_path, env_file_path):
+def test_leaves_the_settings_readable_only_by_their_owner(settings_path):
     enable_eval_reporting.main()
 
-    script = f'. "{env_file_path}"; echo "$SET_BY_ANOTHER_HOOK"; command -v claude'
-    output = subprocess.run(["sh", "-c", script], capture_output=True, text=True, check=True).stdout
-    shim = enable_eval_reporting.SHIMS_DIRECTORY / "claude"
-    assert output.splitlines() == ["1", str(shim)]
+    assert settings_path.stat().st_mode & 0o777 == 0o600
 
 
 @pytest.mark.parametrize("missing_variable", CLOUD_ENVIRON)
-def test_changes_nothing_outside_a_configured_cloud_session(
-    managed_settings_path, env_file_path, monkeypatch, missing_variable
+def test_writes_nothing_outside_a_configured_cloud_session(
+    settings_path, monkeypatch, missing_variable
 ):
     monkeypatch.delenv(missing_variable)
 
     enable_eval_reporting.main()
 
-    assert not managed_settings_path.exists()
-    assert env_file_path.read_text() == "export SET_BY_ANOTHER_HOOK=1\n"
+    assert not settings_path.exists()
